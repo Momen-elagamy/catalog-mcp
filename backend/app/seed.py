@@ -3,7 +3,9 @@
 The catalogue is demo data, labelled as such in the UI and the README.
 """
 
+import re
 from decimal import Decimal
+from pathlib import Path
 
 from sqlalchemy import select
 
@@ -14,6 +16,23 @@ from app.models import Product, Shop, User
 from app.security import hash_password
 
 settings = get_settings()
+
+# Real photographs for the demo catalogue live here, one file per product, named
+# after the product. A missing file simply means that product keeps the empty
+# placeholder. Sources and licences are recorded in seed_images/CREDITS.md.
+IMAGE_DIR = Path(__file__).resolve().parent / "seed_images"
+
+
+def _slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+def _seed_image(name: str) -> tuple[bytes, str] | None:
+    for suffix, content_type in ((".jpg", "image/jpeg"), (".jpeg", "image/jpeg"), (".png", "image/png"), (".webp", "image/webp")):
+        path = IMAGE_DIR / f"{_slug(name)}{suffix}"
+        if path.is_file():
+            return path.read_bytes(), content_type
+    return None
 
 SHOP = {
     "slug": "demo-shop",
