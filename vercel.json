@@ -1,15 +1,15 @@
 {
-  "buildCommand": "bash scripts/vercel-build.sh",
-  "outputDirectory": "public",
-  "functions": {
-    "api/index.py": {
-      "includeFiles": "backend/**"
-    }
+  "services": {
+    "web": { "root": "frontend", "framework": "vite", "outputDirectory": "dist" },
+    "api": { "root": "backend", "framework": "fastapi", "entrypoint": "app.main:app" }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/shops/(.*)", "destination": "/api/index" },
-    { "source": "/mcp", "destination": "/api/index" },
-    { "source": "/mcp/(.*)", "destination": "/api/index" }
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/shops/(.*)", "destination": { "service": "api" } },
+    { "source": "/mcp(/.*)?", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
+  "redirects": [
+    { "source": "/mcp", "destination": "/mcp/", "permanent": false }
   ]
 }
