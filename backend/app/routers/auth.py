@@ -130,13 +130,14 @@ def signup(payload: SignupIn, db: Session = Depends(get_db)) -> CodeSentOut:
     email = payload.email.strip().lower()
     if db.scalar(select(User).where(User.email == email)) is not None:
         raise HTTPException(status_code=409, detail="That email already has an account. Sign in instead.")
+    # No role is granted here. The address is only a claim until a code sent to
+    # it comes back, so elevation waits for verify().
     user = User(
         email=email,
         name=payload.name.strip(),
         password_hash=hash_password(payload.password),
         is_verified=False,
     )
-    _promote_admin(user)
     db.add(user)
     db.commit()
     db.refresh(user)

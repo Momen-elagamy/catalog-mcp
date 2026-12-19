@@ -7,6 +7,8 @@ os.environ["CELERY_EAGER"] = "true"
 os.environ["JWT_SECRET"] = "test-secret"
 os.environ["DEMO_EMAIL"] = "demo@catalog.dev"
 os.environ["DEMO_PASSWORD"] = "demo1234"
+# Tests read the code from the response; production never returns it.
+os.environ["OTP_DEBUG"] = "true"
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

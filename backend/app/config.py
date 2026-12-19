@@ -29,7 +29,10 @@ class Settings(BaseSettings):
     otp_provider: str = "console"  # console | resend | smtp
     otp_from_email: str = "Catalog MCP <no-reply@catalog.local>"
     otp_ttl_minutes: int = 10
-    otp_debug: bool = True  # return the code in the response while on the console adapter
+    # Never return one-time codes in an API response unless a developer turns
+    # this on locally. A code in the response would let anyone finish a sign-up
+    # or reset a password for an address they do not own.
+    otp_debug: bool = False
     resend_api_key: str = ""
     smtp_host: str = ""
     smtp_port: int = 587

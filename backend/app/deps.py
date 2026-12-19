@@ -26,7 +26,9 @@ def get_current_user(
 
 
 def get_current_admin(user: User = Depends(get_current_user)) -> User:
-    if user.role != "admin":
+    # Checked on every request against the stored user row: the client cannot
+    # send a role, and an unverified account never reaches admin.
+    if user.role != "admin" or not user.is_verified:
         raise HTTPException(status_code=403, detail="Admin only")
     if user.is_disabled:
         raise HTTPException(status_code=403, detail="This account is switched off")
