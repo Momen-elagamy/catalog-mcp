@@ -1,0 +1,95 @@
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.deps import get_current_user, get_owned_shop
+from app.events import hub
+from app.models import Product, Question, User
+
+router = APIRouter(tags=["dashboard"])
+
+
+@router.get("/shops/{slug}/dashboard")
+def dashboard(
+    slug: str,
+    days: int = Query(default=7, ge=1, le=90),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    shop = get_owned_shop(slug, db, user)
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+
+    window = list(
+        db.scalars(
+            select(Question)
+            .where(Question.shop_id == shop.id, Question.created_at >= since)
+            .order_by(Question.created_at.desc())
+            .limit(500)
+        ).all()
+    )
+
+    grouped: dict[str, dict] = {}
+    for question in window:  # newest first, so the first wording seen is the latest
+        key = question.query.strip().lower()
+        entry = grouped.get(key)
+        if entry is None:
+            entry = grouped[key] = {
+                "query": question.query.strip(),
+                "count": 0,
+                "last_asked": question.created_at,
+                "results": [],
+            }
+        entry["count"] += 1
+        entry["results"].append(question.result)
+
+    ordered = sorted(grouped.values(), key=lambda item: (-item["count"], item["query"]))
+    top_questions = [
+        {"query": item["query"], "count": item["count"], "last_asked": item["last_asked"]}
+        for item in ordered[:8]
+    ]
+    not_in_catalog = [
+        {"query": item["query"], "count": item["count"], "last_asked": item["last_asked"]}
+        for item in ordered
+        if all(result == "no_match" for result in item["results"])
+    ][:8]
+
+    totals = {"questions": len(window), "answered": 0, "no_match": 0, "out_of_stock": 0}
+    for question in window:
+        if question.result in totals:
+            totals[question.result] += 1
+
+    out_of_stock = list(
+        db.scalars(
+            select(Product)
+            .where(Product.shop_id == shop.id, Product.stock <= 0, Product.active.is_(True))
+            .order_by(Product.name)
+            .limit(10)
+        ).all()
+    )
+    asked_ids = {q.product_id for q in window if q.result == "out_of_stock"}
+
+    return {
+        "shop": {"slug": shop.slug, "name": shop.name, "currency": shop.currency},
+        "window_days": days,
+        "totals": totals,
+        "top_questions": top_questions,
+        "not_in_catalog": not_in_catalog,
+        "ran_out": [
+            {"id": p.id, "name": p.name, "price": float(p.price), "asked": p.id in asked_ids}
+            for p in out_of_stock
+        ],
+        "recent": [
+            {
+                "id": q.id,
+                "query": q.query,
+                "result": q.result,
+                "source": q.source,
+                "created_at": q.created_at,
+            }
+            for q in window[:15]
+        ],
+        "live_viewers": hub.count(shop.slug),
+    }

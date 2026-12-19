@@ -1,0 +1,172 @@
+import io
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.deps import get_current_user, get_owned_shop
+from app.ingest import parse_rows
+from app.models import Product, User
+from app.schemas import ImportIn, ImportOut, ProductIn, ProductOut, ProductPatch
+from app.tasks import schedule_rebuild
+
+router = APIRouter(prefix="/shops/{slug}/products", tags=["products"])
+
+
+def _upsert(db: Session, shop_id: int, rows: list[dict]) -> tuple[int, int]:
+    created = 0
+    updated = 0
+    for row in rows:
+        existing = db.scalar(select(Product).where(Product.shop_id == shop_id, Product.name == row["name"]))
+        if existing is None:
+            db.add(Product(shop_id=shop_id, **row))
+            created += 1
+        else:
+            existing.price = row["price"]
+            existing.stock = row["stock"]
+            if row.get("description"):
+                existing.description = row["description"]
+            if row.get("category"):
+                existing.category = row["category"]
+            if row.get("sku"):
+                existing.sku = row["sku"]
+            existing.active = True
+            updated += 1
+    db.commit()
+    return created, updated
+
+
+def _xlsx_to_csv(content: bytes) -> str:
+    """Flatten the first sheet of an .xlsx into CSV text for the shared parser."""
+    try:
+        from openpyxl import load_workbook
+    except ImportError as exc:  # pragma: no cover - optional dependency
+        raise HTTPException(status_code=415, detail="XLSX support is not installed on this server") from exc
+
+    workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    sheet = workbook.worksheets[0]
+    lines = []
+    for row in sheet.iter_rows(values_only=True):
+        if row is None:
+            continue
+        cells = ["" if cell is None else str(cell) for cell in row]
+        if not any(cell.strip() for cell in cells):
+            continue
+        lines.append("|".join(cells))
+    workbook.close()
+    return "\n".join(lines)
+
+
+@router.get("", response_model=list[ProductOut])
+def list_products(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[Product]:
+    shop = get_owned_shop(slug, db, user)
+    return list(
+        db.scalars(
+            select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name)
+        ).all()
+    )
+
+
+@router.post("", response_model=ProductOut, status_code=201)
+def create_product(
+    slug: str, payload: ProductIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Product:
+    shop = get_owned_shop(slug, db, user)
+    name = payload.name.strip()
+    if db.scalar(select(Product).where(Product.shop_id == shop.id, Product.name == name)) is not None:
+        raise HTTPException(status_code=409, detail="A product with this name already exists")
+    product = Product(
+        shop_id=shop.id,
+        name=name,
+        price=payload.price,
+        stock=payload.stock,
+        description=payload.description,
+        category=payload.category,
+        sku=payload.sku,
+    )
+    db.add(product)
+    db.commit()
+    db.refresh(product)
+    schedule_rebuild(shop.slug)
+    return product
+
+
+@router.patch("/{product_id}", response_model=ProductOut)
+def update_product(
+    slug: str,
+    product_id: int,
+    payload: ProductPatch,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Product:
+    shop = get_owned_shop(slug, db, user)
+    product = db.scalar(select(Product).where(Product.id == product_id, Product.shop_id == shop.id))
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        if value is not None:
+            setattr(product, field, value)
+    db.commit()
+    db.refresh(product)
+    schedule_rebuild(shop.slug)
+    return product
+
+
+@router.delete("/{product_id}", status_code=204)
+def delete_product(
+    slug: str, product_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> None:
+    shop = get_owned_shop(slug, db, user)
+    product = db.scalar(select(Product).where(Product.id == product_id, Product.shop_id == shop.id))
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    db.delete(product)
+    db.commit()
+    schedule_rebuild(shop.slug)
+
+
+@router.post("/import", response_model=ImportOut)
+async def import_products(
+    slug: str,
+    file: UploadFile | None = File(default=None),
+    text: str | None = Form(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ImportOut:
+    shop = get_owned_shop(slug, db, user)
+    raw = ""
+    if file is not None:
+        content = await file.read()
+        if (file.filename or "").lower().endswith((".xlsx", ".xlsm")):
+            raw = _xlsx_to_csv(content)
+        else:
+            raw = content.decode("utf-8-sig", errors="replace")
+    elif text:
+        raw = text
+    rows = parse_rows(raw)
+    if not rows:
+        raise HTTPException(status_code=422, detail="No product rows found in that text or file")
+    created, updated = _upsert(db, shop.id, rows)
+    schedule_rebuild(shop.slug)
+    products = db.scalars(
+        select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name)
+    ).all()
+    return ImportOut(created=created, updated=updated, products=list(products))
+
+
+@router.post("/import-text", response_model=ImportOut)
+def import_products_json(
+    slug: str, payload: ImportIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> ImportOut:
+    """Same as /import, for a JSON body instead of a form upload."""
+    shop = get_owned_shop(slug, db, user)
+    rows = parse_rows(payload.text)
+    if not rows:
+        raise HTTPException(status_code=422, detail="No product rows found in that text")
+    created, updated = _upsert(db, shop.id, rows)
+    schedule_rebuild(shop.slug)
+    products = db.scalars(
+        select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name)
+    ).all()
+    return ImportOut(created=created, updated=updated, products=list(products))
