@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type Order, type PublicShop as ShopData } from "./api";
 import { Photo } from "./art";
-import { applyLang, storedLang, translator, type Lang } from "./i18n";
+import { applyLang, categoryLabel, storedLang, translator, type Lang } from "./i18n";
 import { MoonIcon, PlusIcon, SunIcon, XIcon } from "./icons";
 
 type Props = {
@@ -52,7 +52,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
     if (!shop) return [];
     const needle = query.trim().toLowerCase();
     return shop.products.filter((product) => {
-      const hit = !needle || `${product.name} ${product.category}`.toLowerCase().includes(needle);
+      const hit = !needle || `${product.name} ${categoryLabel(product.category, lang)}`.toLowerCase().includes(needle);
       const stock = filter === "all" || (filter === "in" ? product.stock > 0 : product.stock <= 0);
       return hit && stock;
     });
@@ -137,7 +137,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
             </div>
           </div>
           <div className="shop-head-actions">
-            <div className="lang-switch" role="group" aria-label="Language">
+            <div className="lang-switch" role="group" aria-label={t("language")}>
               <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>
                 عربي
               </button>
@@ -145,7 +145,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                 EN
               </button>
             </div>
-            <button className="icon-button" onClick={onToggleTheme} aria-label="Theme">
+            <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
               {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
             <button className="btn btn-primary cart-button" onClick={() => setCartOpen(true)}>
@@ -245,7 +245,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                       <Photo src={product.image} className="product-photo" />
                       <div className="product-body">
                         <h3 className="product-name">{product.name}</h3>
-                        <p className="product-cat">{product.category}</p>
+                        <p className="product-cat">{categoryLabel(product.category, lang)}</p>
                         <p className="product-desc">{product.description}</p>
                       </div>
                       <div className="product-foot">
@@ -286,7 +286,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
           <div className="dialog cart-dialog">
             <div className="cart-head">
               <h2>{checkout ? t("your_name") : t("cart")}</h2>
-              <button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close">
+              <button className="icon-button" onClick={() => setCartOpen(false)} aria-label={t("close")}>
                 <XIcon size={14} />
               </button>
             </div>

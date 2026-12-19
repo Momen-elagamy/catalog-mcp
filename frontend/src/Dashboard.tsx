@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
-import { translator, type Lang } from "./i18n";
+import { counted, translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
@@ -12,8 +12,8 @@ type FeedItem = { key: string; query: string; result: string; at: string };
 
 const RESULT_LABEL: Record<string, string> = {
   answered: "answered",
-  no_match: "not stocked",
-  out_of_stock: "out of stock",
+  no_match: "not_stocked",
+  out_of_stock: "ran_out",
 };
 
 function useCountUp(value: number) {
@@ -39,16 +39,17 @@ function useCountUp(value: number) {
   return display;
 }
 
-function timeLabel(iso: string) {
+function timeLabel(iso: string, lang: Lang) {
   // The API returns naive UTC timestamps on some hosts; read those as UTC.
   const normalised = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
   const then = new Date(normalised).getTime();
   if (!then) return "";
   const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
-  if (seconds < 45) return "just now";
-  if (seconds < 3600) return `${Math.round(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.round(seconds / 3600)}h ago`;
-  return `${Math.round(seconds / 86400)}d ago`;
+  const t = translator(lang);
+  if (seconds < 45) return t("just_now");
+  if (seconds < 3600) return counted(t("minutes_ago"), Math.round(seconds / 60));
+  if (seconds < 86400) return counted(t("hours_ago"), Math.round(seconds / 3600));
+  return counted(t("days_ago"), Math.round(seconds / 86400));
 }
 
 export default function Dashboard({ shop, lang }: Props) {
@@ -68,7 +69,7 @@ export default function Dashboard({ shop, lang }: Props) {
       setData(await api.dashboard(shop.slug));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the dashboard");
+      setError(err instanceof Error ? err.message : t("error_dashboard"));
     }
   }, [shop.slug]);
 
@@ -219,18 +220,16 @@ export default function Dashboard({ shop, lang }: Props) {
           <h1 className="page-title">{t("overview")}</h1>
           <p className="page-sub">
             <span>
-              Last {data?.window_days ?? 7} days · {questions.toLocaleString()} questions
+              {t("last")} {data?.window_days ?? 7} {t("days")} · {questions.toLocaleString()} {t("asked")}
             </span>
             <span className="dot">·</span>
-            <span className="ar small faint" lang="ar" dir="rtl">
-              لوحة صاحب المحل
-            </span>
+            <span className="small faint">{t("dashboard_title")}</span>
           </p>
         </div>
         <div className="page-actions">
           <span className="live-pill">
             <span className={live ? "live-dot on" : "live-dot"} aria-hidden="true" />
-            {live ? (realtime === false ? "Live · polling" : "Live · streaming") : "Reconnecting"}
+            {live ? (realtime === false ? t("live_polling") : t("live_streaming")) : t("reconnecting")}
           </span>
         </div>
       </div>
@@ -265,7 +264,7 @@ export default function Dashboard({ shop, lang }: Props) {
         </div>
       </section>
 
-      <section className="panel" style={{ marginBottom: 16 }} aria-label="Where the questions landed">
+      <section className="panel" style={{ marginBottom: 16 }} aria-label={t("where_landed")}>
         <div className="panel-head">
           <div className="panel-title">{t("where_landed")}</div>
           <span className="panel-label">
@@ -326,7 +325,7 @@ export default function Dashboard({ shop, lang }: Props) {
           <div className="panel-head">
             <div className="panel-title">{t("latest_questions")}</div>
             <span className="panel-label">
-              {live ? (realtime === false ? t("refreshing") : "streaming") : "—"}
+              {live ? (realtime === false ? t("refreshing") : t("streaming_note")) : "—"}
             </span>
           </div>
           <ul className="list">
@@ -336,9 +335,9 @@ export default function Dashboard({ shop, lang }: Props) {
                   <span className="list-text" title={item.query} dir="auto">
                     {item.query}
                   </span>
-                  <span className="feed-time">{timeLabel(item.at)}</span>
+                  <span className="feed-time">{timeLabel(item.at, lang)}</span>
                   <span className={item.result === "answered" ? "chip chip-good" : "chip chip-out"}>
-                    {RESULT_LABEL[item.result] ?? item.result}
+                    {RESULT_LABEL[item.result] ? t(RESULT_LABEL[item.result]) : item.result}
                   </span>
                 </li>
               ))
@@ -360,11 +359,11 @@ export default function Dashboard({ shop, lang }: Props) {
                   <span className="list-text" title={item.query} dir="auto">
                     {item.query}
                   </span>
-                  <span className="chip chip-out">not stocked</span>
+                  <span className="chip chip-out">{t("not_stocked")}</span>
                 </li>
               ))
             ) : (
-              <li className="empty">Nothing asked for that you don't stock.</li>
+              <li className="empty">{t("nothing_missing")}</li>
             )}
           </ul>
         </section>
@@ -380,9 +379,9 @@ export default function Dashboard({ shop, lang }: Props) {
                 <li key={item.id}>
                   <span className="list-text latin">
                     {item.name}
-                    {item.asked && <span className="faint small"> · asked for</span>}
+                    {item.asked && <span className="faint small">{t("asked_for")}</span>}
                   </span>
-                  <span className="chip chip-out">0 left</span>
+                  <span className="chip chip-out">{t("none_left")}</span>
                 </li>
               ))
             ) : (

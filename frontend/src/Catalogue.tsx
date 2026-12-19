@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
-import { selectionLabel, translator, type Lang } from "./i18n";
+import { categoryLabel, selectionLabel, translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
@@ -238,9 +238,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               {rows.length} {t("products")} · {inStock} {t("in_stock")} · {outOfStock} {t("out")}
             </span>
             <span className="dot">·</span>
-            <span className="ar small faint" lang="ar" dir="rtl">
-              كتالوج المحل
-            </span>
+            <span className="small faint">{t("catalogue_sub")}</span>
           </p>
         </div>
         <div className="page-actions">
@@ -277,11 +275,11 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("search_products")}
-            aria-label="Search products"
+            aria-label={t("search_products")}
             type="search"
           />
         </label>
-        <div className="filters" role="group" aria-label="Filter products">
+        <div className="filters" role="group" aria-label={t("filter_products")}>
           <button className={filter === "all" ? "filter on" : "filter"} onClick={() => setFilter("all")}>
             {t("all")} <b>{rows.length}</b>
           </button>
@@ -347,7 +345,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               className="check"
               checked={allOnPage}
               onChange={togglePage}
-              aria-label="Select all products on this page"
+              aria-label={t("select_all")}
             />
           </span>
           <span />
@@ -417,7 +415,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               </span>
               <span className="cell-name" title={row.name}>
                 <span className="name-text">{row.name}</span>
-                <span className="cell-cat">{row.category || "—"}</span>
+                <span className="cell-cat">{row.category ? categoryLabel(row.category, lang) : "—"}</span>
               </span>
               <div className="cell-nums">
                 <label className="cell-field cell-price">
@@ -521,7 +519,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               <input
                 className="text-input"
                 placeholder={t("add_product")}
-                aria-label="New product name"
+                aria-label={t("new_product_name")}
                 value={newRow.name}
                 onChange={(event) => setNewRow({ ...newRow, name: event.target.value })}
                 onKeyDown={(event) => {
@@ -538,7 +536,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                     className="num-input"
                     type="number"
                     min="0"
-                    aria-label={`${t("price")} new product`}
+                    aria-label={t("new_product_price")}
                     value={newRow.price}
                     onChange={(event) => setNewRow({ ...newRow, price: event.target.value })}
                   />
@@ -551,7 +549,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                     className="num-input"
                     type="number"
                     min="0"
-                    aria-label={`${t("stock")} new product`}
+                    aria-label={t("new_product_stock")}
                     value={newRow.stock}
                     onChange={(event) => setNewRow({ ...newRow, stock: event.target.value })}
                   />
@@ -559,7 +557,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               </label>
             </div>
             <span className="cell-status">
-              <button className="btn btn-quiet" onClick={addProduct} aria-label="Add product">
+              <button className="btn btn-quiet" onClick={addProduct} aria-label={t("add_product_btn")}>
                 <PlusIcon size={14} />
               </button>
             </span>
@@ -700,7 +698,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       )}
 
       {pasteOpen && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label="Paste the product list">
+        <div className="overlay" role="dialog" aria-modal="true" aria-label={t("paste_product_list")}>
           <div className="dialog">
             <h2>{t("paste_title")}</h2>
             <p className="muted small" style={{ marginTop: 4 }}>

@@ -122,7 +122,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
             Catalog <span>MCP</span>
           </span>
           <span className="auth-theme">
-            <span className="lang-switch" role="group" aria-label="Language">
+            <span className="lang-switch" role="group" aria-label={t("language")}>
               <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>
                 عربي
               </button>
@@ -277,7 +277,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
 
         {mode === "signin" && (
           <p className="demo-note">
-            <span className="faint">DEMO</span>
+            <span className="faint">{t("demo_badge")}</span>
             <span>
               <b>demo@catalog.dev</b> / <b>demo1234</b>
             </span>

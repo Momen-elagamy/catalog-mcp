@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { api, setToken } from "./api";
 import { BrandMark } from "./icons";
+import { translator, type Lang } from "./i18n";
 
 type Props = {
+  lang: Lang;
   onSignedIn: (slug: string) => void;
   initialError?: string | null;
   themeButton?: React.ReactNode;
 };
 
-export default function Login({ onSignedIn, initialError, themeButton }: Props) {
+export default function Login({ lang, onSignedIn, initialError, themeButton }: Props) {
+  const t = translator(lang);
   const [email, setEmail] = useState("demo@catalog.dev");
   const [password, setPassword] = useState("demo1234");
   const [busy, setBusy] = useState(false);
@@ -40,15 +43,12 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
           <span className="auth-theme">{themeButton}</span>
         </div>
 
-        <h1 className="auth-title">Your shop, readable by every AI assistant.</h1>
-        <p className="auth-sub">
-          One catalogue. A page people read, a machine file any assistant can query, and a record of what buyers ask
-          for.
-        </p>
+        <h1 className="auth-title">{t("signin_title")}</h1>
+        <p className="auth-sub">{t("signin_sub")}</p>
 
         <form className="form" onSubmit={submit}>
           <label className="field">
-            <span className="field-label">Email</span>
+            <span className="field-label">{t("email")}</span>
             <input
               className="input"
               value={email}
@@ -58,7 +58,7 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
             />
           </label>
           <label className="field">
-            <span className="field-label">Password</span>
+            <span className="field-label">{t("password")}</span>
             <input
               className="input"
               type="password"
@@ -74,12 +74,12 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
             </p>
           )}
           <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
+            {busy ? t("signing_in") : t("sign_in")}
           </button>
         </form>
 
         <p className="demo-note">
-          <span className="faint">DEMO</span>
+          <span className="faint">{t("demo_badge")}</span>
           <span>
             <b>demo@catalog.dev</b> / <b>demo1234</b>
           </span>

@@ -116,7 +116,7 @@ export default function App() {
   );
 
   const langSwitch = (
-    <div className="lang-switch" role="group" aria-label="Language">
+    <div className="lang-switch" role="group" aria-label={t("language")}>
       <button aria-pressed={lang === "ar"} onClick={() => chooseLang("ar")}>
         عربي
       </button>
@@ -175,7 +175,7 @@ export default function App() {
           </span>
         </div>
 
-        <nav className="sidenav" aria-label="Sections">
+        <nav className="sidenav" aria-label={t("sections")}>
           <p className="side-label">{t("shop")}</p>
           {tabs.map((item) => {
             const Icon = item.icon;
@@ -237,7 +237,7 @@ export default function App() {
         </main>
       </div>
 
-      <nav className="tabbar" aria-label="Sections">
+      <nav className="tabbar" aria-label={t("sections")}>
         {tabs.map((item) => {
           const Icon = item.icon;
           return (

@@ -154,7 +154,7 @@ export default function CatalogPage({ shop, lang }: Props) {
             <div className="panel-title">
               <span className="panel-label">{t("machine_sees")}</span>
             </div>
-            <div className="seg" role="group" aria-label="View">
+            <div className="seg" role="group" aria-label={t("view")}>
               <button aria-pressed={view === "json"} onClick={() => setView("json")}>
                 JSON
               </button>
@@ -174,7 +174,7 @@ export default function CatalogPage({ shop, lang }: Props) {
             </div>
           </div>
 
-          {!catalog && <p className="panel-body muted small">Loading…</p>}
+          {!catalog && <p className="panel-body muted small">{t("loading")}</p>}
 
           {catalog && view === "json" && <JsonView data={catalog} />}
 
@@ -219,7 +219,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                     if (event.key === "Enter") ask();
                   }}
                   placeholder={t("ask_placeholder")}
-                  aria-label="Ask the shop a question"
+                  aria-label={t("ask_placeholder")}
                 />
                 <button className="btn btn-primary" onClick={ask} disabled={asking}>
                   {asking ? "…" : t("ask")}
@@ -229,7 +229,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                 <div className="answer">
                   <p className="answer-text">“{answer.text}”</p>
                   <p className="answer-meta">
-                    <span>from the page on the left</span>
+                    <span>{t("from_left_page")}</span>
                     <span>·</span>
                     <span>result: {answer.result.replace("_", " ")}</span>
                   </p>
@@ -252,7 +252,7 @@ export default function CatalogPage({ shop, lang }: Props) {
             <div className="panel-body">
               <div className="mcp-line">
                 <span title={mcpUrl}>{mcpUrl}</span>
-                <button className="btn btn-quiet" onClick={() => copy("mcp")} aria-label="Copy the MCP endpoint">
+                <button className="btn btn-quiet" onClick={() => copy("mcp")} aria-label={t("copy_mcp")}>
                   {copied === "mcp" ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
                 </button>
               </div>
