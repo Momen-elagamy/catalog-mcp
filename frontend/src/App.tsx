@@ -190,7 +190,7 @@ export default function App() {
   const tabs: { key: Tab; label: string; short: string; icon: (p: { size?: number }) => JSX.Element }[] = [
     { key: "catalogue", label: t("catalogue"), short: t("catalogue"), icon: GridIcon },
     { key: "page", label: t("ai_page"), short: lang === "ar" ? "الصفحة" : "AI page", icon: CodeIcon },
-    { key: "dashboard", label: t("owner"), short: t("owner"), icon: PulseIcon },
+    { key: "dashboard", label: t("dashboard"), short: t("dashboard"), icon: PulseIcon },
   ];
   if (account?.role === "admin") {
     tabs.push({ key: "admin", label: t("admin"), short: t("admin"), icon: ShieldIcon });

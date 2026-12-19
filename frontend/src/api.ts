@@ -208,6 +208,7 @@ export type AdminOverview = {
     disabled: boolean;
     whatsapp?: boolean;
     payments?: boolean;
+    methods?: string[];
     created_at: string;
   }[];
 };

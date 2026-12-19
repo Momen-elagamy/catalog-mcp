@@ -13,6 +13,18 @@ from app.schemas_accounts import AdminOverviewOut, AdminShopRow
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+def _methods(shop: Shop) -> list[str]:
+    """What a buyer can actually choose at this shop's checkout."""
+    found = ["cod"]
+    if shop.instapay_handle:
+        found.append("instapay")
+    if shop.vodafone_cash:
+        found.append("vodafone_cash")
+    if payments.configured():
+        found.append("card")
+    return found
+
+
 @router.get("/overview", response_model=AdminOverviewOut)
 def overview(admin: User = Depends(get_current_admin), db: Session = Depends(get_db)) -> AdminOverviewOut:
     shops = list(db.scalars(select(Shop).order_by(Shop.created_at.desc())).all())
@@ -34,6 +46,7 @@ def overview(admin: User = Depends(get_current_admin), db: Session = Depends(get
                 questions=int(questions),
                 whatsapp=bool(shop.whatsapp_phone_id),
                 payments=payments.configured(),
+                methods=_methods(shop),
                 revenue=float(revenue),
                 disabled=bool(owner.is_disabled) if owner else False,
                 created_at=shop.created_at,

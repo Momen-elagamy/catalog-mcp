@@ -4,6 +4,18 @@ import { translator, type Lang } from "./i18n";
 
 type Props = { lang: Lang };
 
+const METHOD_KEYS: Record<string, string> = {
+  cod: "method_cod",
+  instapay: "method_instapay",
+  vodafone_cash: "method_vodafone",
+  card: "method_card",
+};
+
+function methodLabel(method: string, t: (key: string) => string): string {
+  const key = METHOD_KEYS[method];
+  return key ? t(key) : method;
+}
+
 export default function Admin({ lang }: Props) {
   const t = translator(lang);
   const [data, setData] = useState<AdminOverview | null>(null);
@@ -92,8 +104,16 @@ export default function Admin({ lang }: Props) {
             <span className="cell-num right" data-label={t("orders")}>{shop.orders}</span>
             <span className="cell-num right" data-label={t("questions")}>{shop.questions ?? 0}</span>
             <span className="admin-channels">
-              <span className={"chip " + (shop.whatsapp ? "chip-good" : "chip-out")}>{t("whatsapp_panel")}</span>
-              <span className={"chip " + (shop.payments ? "chip-good" : "chip-out")}>{t("payment")}</span>
+              <span className={"chip " + (shop.whatsapp ? "chip-good" : "chip-out")}>
+                <span className="chip-dot" />
+                {shop.whatsapp ? t("whatsapp_connected") : t("whatsapp_off")}
+              </span>
+              {(shop.methods ?? ["cod"]).map((method) => (
+                <span className="chip chip-good" key={method}>
+                  <span className="chip-dot" />
+                  {methodLabel(method, t)}
+                </span>
+              ))}
             </span>
             <span className="admin-status">
               {shop.disabled ? (

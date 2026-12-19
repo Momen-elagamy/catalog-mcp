@@ -170,6 +170,9 @@ class AdminShopRow(BaseModel):
     disabled: bool
     whatsapp: bool = False
     payments: bool = False
+    # The methods a buyer can actually pick in this shop, in order: cod, instapay,
+    # vodafone_cash, card. The admin list shows these, not a field label.
+    methods: list[str] = []
     created_at: datetime
 
 
