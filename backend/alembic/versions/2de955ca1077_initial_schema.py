@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 7dc07a6dbf88
+Revision ID: 2de955ca1077
 Revises: 
-Create Date: 2026-12-19 08:33:45.186534
+Create Date: 2026-12-19 08:45:54.227844
 """
 
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '7dc07a6dbf88'
+revision = '2de955ca1077'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -56,6 +56,8 @@ def upgrade() -> None:
     sa.Column('contact', sa.String(length=160), nullable=False),
     sa.Column('contact_en', sa.String(length=160), nullable=False),
     sa.Column('whatsapp_phone_id', sa.String(length=64), nullable=False),
+    sa.Column('instapay_handle', sa.String(length=120), nullable=False),
+    sa.Column('vodafone_cash', sa.String(length=40), nullable=False),
     sa.Column('owner_id', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['owner_id'], ['users.id'], ),
@@ -70,8 +72,17 @@ def upgrade() -> None:
     sa.Column('note', sa.Text(), nullable=False),
     sa.Column('total', sa.Numeric(precision=10, scale=2), nullable=False),
     sa.Column('status', sa.String(length=20), nullable=False),
-    sa.Column('payment_method', sa.String(length=12), nullable=False),
-    sa.Column('payment_status', sa.String(length=12), nullable=False),
+    sa.Column('payment_method', sa.String(length=16), nullable=False),
+    sa.Column('payment_status', sa.String(length=24), nullable=False),
+    sa.Column('payment_proof', sa.LargeBinary(), nullable=True),
+    sa.Column('payment_proof_type', sa.String(length=60), nullable=False),
+    sa.Column('payment_reference', sa.String(length=80), nullable=False),
+    sa.Column('shipping_area_ar', sa.String(length=80), nullable=False),
+    sa.Column('shipping_area_en', sa.String(length=80), nullable=False),
+    sa.Column('shipping_fee', sa.Numeric(precision=10, scale=2), nullable=False),
+    sa.Column('shipping_days', sa.String(length=24), nullable=False),
+    sa.Column('tracking_number', sa.String(length=80), nullable=False),
+    sa.Column('carrier', sa.String(length=40), nullable=False),
     sa.Column('token', sa.String(length=32), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['shop_id'], ['shops.id'], ),
@@ -102,6 +113,18 @@ def upgrade() -> None:
     sa.UniqueConstraint('shop_id', 'name_ar', name='uq_product_shop_name')
     )
     op.create_index(op.f('ix_products_shop_id'), 'products', ['shop_id'], unique=False)
+    op.create_table('shipping_zones',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('shop_id', sa.Integer(), nullable=False),
+    sa.Column('name_ar', sa.String(length=80), nullable=False),
+    sa.Column('name_en', sa.String(length=80), nullable=False),
+    sa.Column('fee', sa.Numeric(precision=10, scale=2), nullable=False),
+    sa.Column('days_min', sa.Integer(), nullable=False),
+    sa.Column('days_max', sa.Integer(), nullable=False),
+    sa.ForeignKeyConstraint(['shop_id'], ['shops.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_shipping_zones_shop_id'), 'shipping_zones', ['shop_id'], unique=False)
     op.create_table('order_items',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('order_id', sa.Integer(), nullable=False),
@@ -138,6 +161,8 @@ def downgrade() -> None:
     op.drop_table('questions')
     op.drop_index(op.f('ix_order_items_order_id'), table_name='order_items')
     op.drop_table('order_items')
+    op.drop_index(op.f('ix_shipping_zones_shop_id'), table_name='shipping_zones')
+    op.drop_table('shipping_zones')
     op.drop_index(op.f('ix_products_shop_id'), table_name='products')
     op.drop_table('products')
     op.drop_index(op.f('ix_orders_token'), table_name='orders')

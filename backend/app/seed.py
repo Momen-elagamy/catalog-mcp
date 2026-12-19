@@ -12,7 +12,7 @@ from sqlalchemy import select
 from app.cache import write_catalog
 from app.config import get_settings
 from app.db import Base, SessionLocal, engine
-from app.models import Product, Shop, User
+from app.models import Product, ShippingZone, Shop, User
 from app.security import hash_password
 
 settings = get_settings()
@@ -45,6 +45,8 @@ SHOP = {
     "contact_en": "WhatsApp ‎+20 100 000 0000",
     # Placeholder Meta business number id; the demo webhook maps to this shop.
     "whatsapp_phone_id": "demo-shop-number",
+    "instapay_handle": "demo-shop@instapay",
+    "vodafone_cash": "0100 000 0000",
     "policy": (
         "التوصيل داخل المنصورة وطلخا خلال 1-2 يوم، 25 ج.م. الدفع عند الاستلام. "
         "الاسترجاع خلال 3 أيام إذا كان المنتج مغلقًا. الطلبات عبر واتساب."
@@ -149,6 +151,14 @@ def seed() -> None:
             if image is not None and not product.image_data:
                 product.image_data, product.image_type = image
         db.commit()
+        if not db.scalars(select(ShippingZone).where(ShippingZone.shop_id == shop.id)).first():
+            db.add_all(
+                [
+                    ShippingZone(shop_id=shop.id, name_ar="المنصورة", name_en="Mansoura", fee=Decimal("25"), days_min=1, days_max=2),
+                    ShippingZone(shop_id=shop.id, name_ar="طلخا", name_en="Talkha", fee=Decimal("30"), days_min=1, days_max=2),
+                ]
+            )
+            db.commit()
         payload = write_catalog(db, shop)
         print(f"seeded shop '{shop.slug}' with {payload['product_count']} products")
         print(f"login: {settings.demo_email} / {settings.demo_password}")

@@ -81,6 +81,8 @@ class OrderItemIn(BaseModel):
 class OrderIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     payment_method: str = "cod"
+    payment_reference: str = ""
+    shipping_zone_id: int | None = None
     phone: str = Field(min_length=4, max_length=40)
     note: str = Field(default="", max_length=500)
     items: list[OrderItemIn] = Field(min_length=1)
@@ -101,6 +103,14 @@ class OrderOut(BaseModel):
     status: str
     payment_method: str = "cod"
     payment_status: str = "unpaid"
+    payment_reference: str = ""
+    has_proof: bool = False
+    shipping_area_ar: str = ""
+    shipping_area_en: str = ""
+    shipping_fee: float = 0
+    shipping_days: str = ""
+    tracking_number: str = ""
+    carrier: str = ""
     token: str = ""
     created_at: datetime
     items: list[OrderItemOut]
@@ -117,6 +127,14 @@ class OrderStatusOut(BaseModel):
     shop_name_en: str = ""
     payment_method: str = "cod"
     payment_status: str = "unpaid"
+    payment_reference: str = ""
+    has_proof: bool = False
+    shipping_area_ar: str = ""
+    shipping_area_en: str = ""
+    shipping_fee: float = 0
+    shipping_days: str = ""
+    tracking_number: str = ""
+    carrier: str = ""
     created_at: datetime
     items: list[OrderItemOut]
 
@@ -134,6 +152,9 @@ class PublicShopOut(BaseModel):
     contact_en: str = ""
     policy: str
     policy_en: str = ""
+    instapay_handle: str = ""
+    vodafone_cash: str = ""
+    zones: list[dict] = []
     products: list[dict]
 
 

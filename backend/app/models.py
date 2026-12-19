@@ -56,10 +56,21 @@ class Order(Base):
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     # new | preparing | out_for_delivery | delivered | cancelled
     status: Mapped[str] = mapped_column(String(20), default="new")
-    # cod | card
-    payment_method: Mapped[str] = mapped_column(String(12), default="cod")
-    # unpaid | paid | failed
-    payment_status: Mapped[str] = mapped_column(String(12), default="unpaid")
+    # cod | instapay | vodafone_cash | card
+    payment_method: Mapped[str] = mapped_column(String(16), default="cod")
+    # unpaid | awaiting_confirmation | paid | rejected | failed
+    payment_status: Mapped[str] = mapped_column(String(24), default="unpaid")
+    # A transfer screenshot the buyer uploads; the owner reads it and decides.
+    payment_proof: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    payment_proof_type: Mapped[str] = mapped_column(String(60), default="")
+    payment_reference: Mapped[str] = mapped_column(String(80), default="")
+    # Delivery: the area the buyer picked, what it cost, and the tracking number.
+    shipping_area_ar: Mapped[str] = mapped_column(String(80), default="")
+    shipping_area_en: Mapped[str] = mapped_column(String(80), default="")
+    shipping_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    shipping_days: Mapped[str] = mapped_column(String(24), default="")
+    tracking_number: Mapped[str] = mapped_column(String(80), default="")
+    carrier: Mapped[str] = mapped_column(String(40), default="")
     # Unguessable handle the buyer keeps to follow their own order without an account.
     token: Mapped[str] = mapped_column(String(32), unique=True, index=True, default=lambda: secrets.token_urlsafe(12))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
@@ -100,12 +111,16 @@ class Shop(Base):
     contact_en: Mapped[str] = mapped_column(String(160), default="")
     # The Meta business number that writes to this shop, once WhatsApp is connected.
     whatsapp_phone_id: Mapped[str] = mapped_column(String(64), default="")
+    # Manual transfer details the buyer is shown at checkout.
+    instapay_handle: Mapped[str] = mapped_column(String(120), default="")
+    vodafone_cash: Mapped[str] = mapped_column(String(40), default="")
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     owner: Mapped[User] = relationship(back_populates="shops")
     products: Mapped[list["Product"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
     orders: Mapped[list["Order"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
+    zones: Mapped[list["ShippingZone"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
 
     @property
     def name(self) -> str:
@@ -127,6 +142,22 @@ class Shop(Base):
 
     def contact_for(self, lang: str) -> str:
         return (self.contact_en or self.contact) if lang == "en" else self.contact
+
+
+class ShippingZone(Base):
+    """One delivery area and what it costs. A shop sets these; checkout offers them."""
+
+    __tablename__ = "shipping_zones"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    name_ar: Mapped[str] = mapped_column(String(80))
+    name_en: Mapped[str] = mapped_column(String(80), default="")
+    fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    days_min: Mapped[int] = mapped_column(Integer, default=1)
+    days_max: Mapped[int] = mapped_column(Integer, default=2)
+
+    shop: Mapped["Shop"] = relationship(back_populates="zones")
 
 
 class Product(Base):

@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     whatsapp_phone_id: str = ""
     whatsapp_verify_token: str = "catalog-mcp-verify"
 
+    # Delivery. manual means the shop types its own tracking number.
+    shipping_provider: str = "manual"  # manual | bosta
+    bosta_api_key: str = ""
+
     # Card payments. manual means cash on delivery only; paymob switches cards on.
     payment_provider: str = "manual"  # manual | paymob
     paymob_api_key: str = ""

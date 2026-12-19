@@ -134,10 +134,19 @@ export type TokenAccount = {
 export type PublicShop = {
   slug: string;
   name: string;
+  name_ar?: string;
+  name_en?: string;
   city: string;
+  city_ar?: string;
+  city_en?: string;
   currency: string;
   contact: string;
+  contact_en?: string;
   policy: string;
+  policy_en?: string;
+  instapay_handle?: string;
+  vodafone_cash?: string;
+  zones?: Zone[];
   products: {
     id: number;
     name: string;
@@ -157,9 +166,20 @@ export type OrderStatus = {
   currency: string;
   shop_name: string;
   shop_name_en: string;
+  payment_method: string;
+  payment_status: string;
+  has_proof: boolean;
+  shipping_area_ar: string;
+  shipping_area_en: string;
+  shipping_fee: number;
+  shipping_days: string;
+  tracking_number: string;
+  carrier: string;
   created_at: string;
   items: { name: string; price: number; quantity: number }[];
 };
+
+export type Zone = { id: number; name_ar: string; name_en: string; fee: number; days_min: number; days_max: number };
 
 export type Order = {
   id: number;
@@ -216,6 +236,16 @@ export const api = {
   me: () => request<Account>("/api/auth/me"),
   googleStart: () => request<{ configured: boolean; url: string | null }>("/api/auth/google/start"),
   publicShop: (slug: string) => request<PublicShop>(`/api/public/shops/${slug}`),
+  zones: (slug: string) => request<Zone[]>(`/api/shops/${slug}/zones`),
+  addZone: (slug: string, payload: Omit<Zone, "id">) =>
+    request<Zone>(`/api/shops/${slug}/zones`, { method: "POST", body: JSON.stringify(payload) }),
+  deleteZone: (slug: string, id: number) =>
+    request<void>(`/api/shops/${slug}/zones/${id}`, { method: "DELETE" }),
+  uploadProof: (slug: string, token: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Order>(`/api/public/shops/${slug}/orders/${token}/proof`, { method: "POST", body: form });
+  },
   paymentsStatus: () =>
     request<{ provider: string; configured: boolean; methods: string[] }>(`/api/payments/status`),
   whatsappStatus: () =>
@@ -231,13 +261,18 @@ export const api = {
       phone: string;
       note: string;
       payment_method?: string;
+      payment_reference?: string;
+      shipping_zone_id?: number | null;
       items: { product_id: number; quantity: number }[];
     },
   ) =>
     request<Order>(`/api/public/shops/${slug}/orders`, { method: "POST", body: JSON.stringify(payload) }),
   orders: (slug: string) => request<Order[]>(`/api/shops/${slug}/orders`),
-  updateOrder: (slug: string, id: number, status: string) =>
-    request<Order>(`/api/shops/${slug}/orders/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  updateOrder: (
+    slug: string,
+    id: number,
+    patch: { status?: string; payment_status?: string; tracking_number?: string; carrier?: string },
+  ) => request<Order>(`/api/shops/${slug}/orders/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   adminOverview: () => request<AdminOverview>("/api/admin/overview"),
   setUserDisabled: (id: number, disabled: boolean) =>
     request<{ id: number; email: string; disabled: boolean }>(`/api/admin/users/${id}/disabled`, {

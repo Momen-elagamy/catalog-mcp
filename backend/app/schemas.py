@@ -80,6 +80,28 @@ class ShopOut(BaseModel):
     policy_en: str = ""
     contact: str
     contact_en: str = ""
+    instapay_handle: str = ""
+    vodafone_cash: str = ""
+    zones: list["ZoneOut"] = []
+
+
+class ZoneIn(BaseModel):
+    name_ar: str = Field(min_length=1, max_length=80)
+    name_en: str = ""
+    fee: float = 0
+    days_min: int = 1
+    days_max: int = 2
+
+
+class ZoneOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name_ar: str
+    name_en: str = ""
+    fee: float
+    days_min: int
+    days_max: int
 
 
 class ShopPatch(BaseModel):
@@ -92,6 +114,8 @@ class ShopPatch(BaseModel):
     policy_en: str | None = None
     contact: str | None = None
     contact_en: str | None = None
+    instapay_handle: str | None = None
+    vodafone_cash: str | None = None
 
 
 class ImportIn(BaseModel):

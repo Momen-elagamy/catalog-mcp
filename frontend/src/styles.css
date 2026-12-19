@@ -3207,3 +3207,36 @@ ol {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+
+.pay-transfer {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.proof-box {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+
+.order-pay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.tracking-input {
+  width: 130px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}

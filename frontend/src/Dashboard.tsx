@@ -243,7 +243,25 @@ export default function Dashboard({ shop, lang }: Props) {
 
   async function setStatus(id: number, status: string) {
     try {
-      const updated = await api.updateOrder(shop.slug, id, status);
+      const updated = await api.updateOrder(shop.slug, id, { status });
+      setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
+    } catch {
+      /* the next poll will correct it */
+    }
+  }
+
+  async function setPayment(id: number, payment_status: string) {
+    try {
+      const updated = await api.updateOrder(shop.slug, id, { payment_status });
+      setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
+    } catch {
+      /* the next poll will correct it */
+    }
+  }
+
+  async function setTracking(id: number, tracking_number: string) {
+    try {
+      const updated = await api.updateOrder(shop.slug, id, { tracking_number });
       setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
     } catch {
       /* the next poll will correct it */
@@ -453,6 +471,47 @@ export default function Dashboard({ shop, lang }: Props) {
                 <span className="order-total mono">
                   {order.total} {currencyLabel(shop.currency, lang)}
                 </span>
+                {order.payment_method !== "cod" && (
+                  <span className="order-pay">
+                    <span className="chip chip-out">
+                      {order.payment_status === "paid"
+                        ? t("paid")
+                        : order.payment_status === "rejected"
+                          ? t("rejected")
+                          : t("awaiting_confirmation")}
+                    </span>
+                    {order.has_proof && (
+                      <a
+                        className="faint small"
+                        href={`/api/shops/${shop.slug}/orders/${order.id}/proof`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t("view_proof")}
+                      </a>
+                    )}
+                    {order.payment_status === "awaiting_confirmation" && (
+                      <>
+                        <button className="btn btn-quiet" onClick={() => setPayment(order.id, "paid")}>
+                          {t("confirm_payment")}
+                        </button>
+                        <button className="btn btn-quiet" onClick={() => setPayment(order.id, "rejected")}>
+                          {t("reject_payment")}
+                        </button>
+                      </>
+                    )}
+                  </span>
+                )}
+                <input
+                  className="tracking-input"
+                  placeholder={t("tracking_number")}
+                  defaultValue={order.tracking_number}
+                  aria-label={`${t("tracking_number")} #${order.id}`}
+                  onBlur={(event) => {
+                    const value = event.target.value.trim();
+                    if (value !== order.tracking_number) setTracking(order.id, value);
+                  }}
+                />
                 <select
                   className="order-status"
                   value={order.status}

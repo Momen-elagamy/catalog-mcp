@@ -35,6 +35,10 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
   const [placed, setPlaced] = useState<Order | null>(null);
   const [methods, setMethods] = useState<string[]>(["cod"]);
   const [payMethod, setPayMethod] = useState("cod");
+  const [zoneId, setZoneId] = useState<number | null>(null);
+  const [paymentRef, setPaymentRef] = useState("");
+  const [proofBusy, setProofBusy] = useState(false);
+  const [proofNote, setProofNote] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
 
   useEffect(() => {
@@ -98,6 +102,8 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
         phone: buyer.phone.trim(),
         note: buyer.note.trim(),
         payment_method: payMethod,
+        payment_reference: paymentRef.trim(),
+        shipping_zone_id: zoneId,
         items: cart.map((line) => ({ product_id: line.id, quantity: line.quantity })),
       });
       setPlaced(order);
@@ -181,6 +187,38 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                 </li>
               ))}
             </ul>
+            {(placed.payment_method === "instapay" || placed.payment_method === "vodafone_cash") && (
+              <div className="proof-box">
+                {placed.has_proof ? (
+                  <p className="faint small">{t("proof_sent")}</p>
+                ) : (
+                  <>
+                    <p className="faint small">{t("upload_proof")}</p>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={proofBusy}
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file) return;
+                        setProofBusy(true);
+                        try {
+                          const updated = await api.uploadProof(shop.slug, placed.token, file);
+                          setPlaced(updated);
+                          setProofNote(t("proof_sent"));
+                        } catch (err) {
+                          setProofNote(err instanceof Error ? err.message : "Could not upload that image");
+                        } finally {
+                          setProofBusy(false);
+                        }
+                      }}
+                    />
+                  </>
+                )}
+                {proofNote && <p className="faint small">{proofNote}</p>}
+              </div>
+            )}
             <div className="order-done-actions">
               {wa && (
                 <a className="btn btn-primary" href={`https://wa.me/${wa}?text=${waText}`} target="_blank" rel="noreferrer">
@@ -388,20 +426,52 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                   <span className="field-label">{t("note")}</span>
                   <input className="input" value={buyer.note} onChange={(event) => setBuyer({ ...buyer, note: event.target.value })} />
                 </label>
-                {methods.includes("card") ? (
-                  <div className="pay-choice">
-                    <span className="field-label">{t("payment")}</span>
-                    <label className="pay-option">
-                      <input type="radio" checked={payMethod === "cod"} onChange={() => setPayMethod("cod")} />
-                      {t("pay_cod")}
+                {(shop.zones?.length ?? 0) > 0 && (
+                  <label className="field">
+                    <span className="field-label">{t("delivery_area")}</span>
+                    <select
+                      className="input"
+                      value={zoneId ?? ""}
+                      onChange={(event) => setZoneId(event.target.value ? Number(event.target.value) : null)}
+                    >
+                      <option value="">{t("delivery_area")}</option>
+                      {(shop.zones ?? []).map((zone) => (
+                        <option key={zone.id} value={zone.id}>
+                          {pick(lang, zone.name_ar, zone.name_en)} · {zone.fee} {currencyLabel(shop.currency, lang)} ·{" "}
+                          {zone.days_min}-{zone.days_max}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="pay-choice">
+                  <span className="field-label">{t("payment")}</span>
+                  {payOptions.map((option) => (
+                    <label className="pay-option" key={option.value}>
+                      <input
+                        type="radio"
+                        checked={payMethod === option.value}
+                        onChange={() => setPayMethod(option.value)}
+                      />
+                      {option.label}
                     </label>
-                    <label className="pay-option">
-                      <input type="radio" checked={payMethod === "card"} onChange={() => setPayMethod("card")} />
-                      {t("pay_card")}
+                  ))}
+                </div>
+                {(payMethod === "instapay" || payMethod === "vodafone_cash") && (
+                  <div className="pay-transfer">
+                    <p className="faint small">
+                      {t("transfer_to")}:{" "}
+                      <b dir="ltr">{payMethod === "instapay" ? shop.instapay_handle : shop.vodafone_cash}</b>
+                    </p>
+                    <label className="field">
+                      <span className="field-label">{t("transfer_ref")}</span>
+                      <input
+                        className="input"
+                        value={paymentRef}
+                        onChange={(event) => setPaymentRef(event.target.value)}
+                      />
                     </label>
                   </div>
-                ) : (
-                  <p className="faint small">{t("pay_cod")}</p>
                 )}
                 {error && <p className="toast toast-error">{error}</p>}
                 <div className="cart-foot">
