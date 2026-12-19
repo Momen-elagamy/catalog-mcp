@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
 import { counted, currencyLabel, translator, type Lang } from "./i18n";
 import { pick } from "./text";
+import Share from "./Share";
 
 type Props = {
   shop: Shop;
@@ -460,6 +461,8 @@ export default function Dashboard({ shop, lang }: Props) {
           )}
         </div>
       </section>
+
+      <Share shop={shop} lang={lang} />
 
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="panel-head">
