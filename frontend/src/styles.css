@@ -2643,3 +2643,19 @@ ol {
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
 }
+
+/* Code and machine text stay left-to-right, even on an Arabic page. */
+[dir="rtl"] .json,
+[dir="rtl"] .plain-doc,
+[dir="rtl"] .mcp-line,
+[dir="rtl"] .url-text,
+[dir="rtl"] .mono,
+[dir="rtl"] code {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] .url-bar {
+  direction: ltr;
+}

@@ -116,7 +116,9 @@ export default function CatalogPage({ shop, lang }: Props) {
           <h1 className="page-title">{t("ai_page")}</h1>
           <p className="page-sub">
             <span>
-              {catalog ? `${catalog.product_count} products · ${catalog.in_stock_count} in stock` : "Loading…"}
+              {catalog
+                ? `${catalog.product_count} ${t("products")} · ${catalog.in_stock_count} ${t("in_stock")}`
+                : "…"}
             </span>
             <span className="dot">·</span>
             <span className="ar small faint" lang="ar" dir="rtl">
@@ -167,10 +169,8 @@ export default function CatalogPage({ shop, lang }: Props) {
               <CodeIcon size={16} />
             </span>
             <div>
-              <p className="machine-banner-title">It never sees the shelf.</p>
-              <p className="machine-banner-copy">
-                No photos, no layout, no colour. Only the document below: names, prices, stock, the shop's policy.
-              </p>
+              <p className="machine-banner-title">{t("never_sees")}</p>
+              <p className="machine-banner-copy">{t("never_sees_copy")}</p>
             </div>
           </div>
 
@@ -222,7 +222,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                   aria-label="Ask the shop a question"
                 />
                 <button className="btn btn-primary" onClick={ask} disabled={asking}>
-                  {asking ? "Asking…" : "Ask"}
+                  {asking ? "…" : t("ask")}
                 </button>
               </div>
               {answer ? (
@@ -236,7 +236,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                 </div>
               ) : (
                 <p className="muted small" style={{ marginTop: 12 }}>
-                  Ask something a buyer would type. The answer comes from the catalogue, not from a model.
+                  {t("ask_hint")}
                 </p>
               )}
             </div>
@@ -262,7 +262,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                 <span className="tool-chip">get_policy</span>
               </div>
               <p className="muted small" style={{ marginTop: 12 }}>
-                Point any MCP client at that endpoint. Every call lands on your dashboard.
+                {t("mcp_hint")}
               </p>
             </div>
           </section>
@@ -270,8 +270,7 @@ export default function CatalogPage({ shop, lang }: Props) {
       </div>
 
       <p className="footnote">
-        Also served as structured data at <code>/shops/{shop.slug}/catalog.json</code>, so agents can read it without
-        guessing.
+        {t("served_at")} <code>/shops/{shop.slug}/catalog.json</code>
       </p>
     </>
   );

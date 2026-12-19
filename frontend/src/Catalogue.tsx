@@ -297,10 +297,10 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       {selected.length > 0 && (
         <div className="bulkbar">
           <span>
-            <b>{selected.length}</b> selected
+            <b>{selected.length}</b> {t("selected")}
           </span>
           <span className="dot">·</span>
-          <span>Set stock to</span>
+          <span>{t("set_stock_to")}</span>
           <input
             value={bulkStock}
             onChange={(event) => setBulkStock(event.target.value)}
@@ -308,14 +308,14 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
             aria-label="Stock value for the selection"
           />
           <button className="btn btn-secondary" onClick={applyBulkStock}>
-            Apply
+            {t("apply")}
           </button>
           <span className="spacer" />
           <button className="btn btn-danger" onClick={removeSelected}>
             Remove
           </button>
           <button className="btn btn-quiet" onClick={() => setSelected([])}>
-            Clear
+            {t("clear")}
           </button>
         </div>
       )}
@@ -497,7 +497,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                 setFilter("all");
               }}
             >
-              Clear the filter
+              {t("filter_clear")}
             </button>
           </div>
         )}
@@ -554,21 +554,21 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
         <div className="table-foot">
           <span>
             {visible.length === 0
-              ? "No products to show"
+              ? t("no_products_show")
               : `${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, visible.length)} of ${
                   visible.length
                 }`}{" "}
-            · edits save as you leave the field
+            · {t("edits_save")}
           </span>
           <div className="pager">
             <span className="pager-info">
-              Page {current} of {pageCount}
+              {t("page_of")} {current} / {pageCount}
             </span>
             <button onClick={() => setPage(Math.max(1, current - 1))} disabled={current === 1}>
-              Previous
+              {t("previous")}
             </button>
             <button onClick={() => setPage(Math.min(pageCount, current + 1))} disabled={current === pageCount}>
-              Next
+              {t("next")}
             </button>
           </div>
         </div>
@@ -686,9 +686,9 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       {pasteOpen && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Paste the product list">
           <div className="dialog">
-            <h2>Paste the list</h2>
+            <h2>{t("paste_title")}</h2>
             <p className="muted small" style={{ marginTop: 4 }}>
-              One product per line: name | price | stock. A header row and Arabic digits are fine.
+              {t("paste_hint")}
             </p>
             <textarea
               value={pasteText}
@@ -698,10 +698,10 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
             />
             <div className="dialog-actions">
               <button className="btn btn-quiet" onClick={() => setPasteOpen(false)}>
-                Cancel
+                {t("cancel")}
               </button>
               <button className="btn btn-primary" onClick={importPasted}>
-                Import products
+                {t("import_products")}
               </button>
             </div>
           </div>
