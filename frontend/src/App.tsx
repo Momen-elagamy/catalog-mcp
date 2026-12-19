@@ -96,13 +96,14 @@ export default function App() {
 
   return (
     <div className="shell">
-      <header className="masthead">
+      <header className="topbar">
         <div className="mast-brand">
+          <span className="brand-mark" aria-hidden="true" />
           <span className="brand-name">Catalog</span>
           <span className="brand-chip">MCP</span>
         </div>
 
-        <nav className="mast-nav" aria-label="Sections">
+        <nav className="topnav" aria-label="Sections">
           {TABS.map((item) => (
             <button
               key={item.key}
@@ -116,7 +117,7 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="mast-meta">
+        <div className="topmeta">
           <div className="shop-meta">
             <b>{shop.name}</b>
             {[shop.city, shop.currency].filter(Boolean).join(" · ")}

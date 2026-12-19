@@ -196,8 +196,8 @@ export default function Dashboard({ shop }: Props) {
             لوحة صاحب المحل · آخر {data?.window_days ?? 7} أيام
           </p>
           <p className="lede">
-            Every question the AI answers about your shop, in the words the customer used. Read it like a front
-            page: what sold, what ran out, what people wanted that you do not stock.
+            Every question the AI answered about your shop, in the customer's own words: what they wanted, what
+            ran out, and what they asked for that you do not stock.
           </p>
         </div>
         <div className="screen-head-aside">
@@ -275,16 +275,8 @@ export default function Dashboard({ shop }: Props) {
           <span className="ar" lang="ar" dir="rtl">
             {items[0].query}
           </span>
-          {items[1] && (
-            <>
-              <span className="sep">●</span>
-              <span className="ar" lang="ar" dir="rtl">
-                {items[1].query}
-              </span>
-            </>
-          )}
           <span className="sep">●</span>
-          <span>{realtime === false ? "refreshing every 2s" : "streaming"}</span>
+          <span>{realtime === false ? "every 2s" : "streaming"}</span>
         </div>
       )}
 

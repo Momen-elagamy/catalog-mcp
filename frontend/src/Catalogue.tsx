@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { ArrowUpIcon, CheckIcon, PlusIcon, XIcon } from "./icons";
-import { ProductPlate } from "./art";
+import { ProductStage } from "./art";
 
 type Props = {
   shop: Shop;
@@ -20,6 +20,8 @@ export default function Catalogue({ shop, onPublished }: Props) {
   const [publishing, setPublishing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [newRow, setNewRow] = useState({ name: "", price: "", stock: "" });
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "in" | "out">("all");
   const fileInput = useRef<HTMLInputElement>(null);
   const savedTimer = useRef<number | undefined>(undefined);
 
@@ -115,7 +117,14 @@ export default function Catalogue({ shop, onPublished }: Props) {
   }
 
   const inStock = rows.filter((row) => row.stock > 0).length;
+  const outOfStock = rows.length - inStock;
   const featured = rows[0];
+  const needle = query.trim().toLowerCase();
+  const visible = rows.filter((row) => {
+    const matchesQuery = !needle || `${row.name} ${row.category}`.toLowerCase().includes(needle);
+    const matchesFilter = filter === "all" || (filter === "in" ? row.stock > 0 : row.stock <= 0);
+    return matchesQuery && matchesFilter;
+  });
 
   const publishLabel = publishing ? "Publishing…" : "Publish to AI";
 
@@ -138,8 +147,8 @@ export default function Catalogue({ shop, onPublished }: Props) {
           </p>
         </div>
         <div className="screen-head-art">
-          <ProductPlate
-            className="head-plate"
+          <ProductStage
+            className="head-stage"
             name={featured?.name ?? "Vitamin C serum"}
             category={featured?.category ?? "Serum"}
           />
@@ -203,11 +212,32 @@ export default function Catalogue({ shop, onPublished }: Props) {
         </div>
       </section>
 
-      <div className="listbar">
-        <span className="listbar-count">
-          <b>{rows.length}</b> products · <b>{inStock}</b> in stock · prices in {shop.currency}
-        </span>
-        <button className="btn btn-primary listbar-action" onClick={publish} disabled={publishing}>
+      <div className="toolbar">
+        <label className="searchbox">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            <path d="M20 20l-4-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search products"
+            aria-label="Search products"
+            type="search"
+          />
+        </label>
+        <div className="filters" role="group" aria-label="Filter products">
+          <button className={filter === "all" ? "filter on" : "filter"} onClick={() => setFilter("all")}>
+            All <b>{rows.length}</b>
+          </button>
+          <button className={filter === "in" ? "filter on" : "filter"} onClick={() => setFilter("in")}>
+            In stock <b>{inStock}</b>
+          </button>
+          <button className={filter === "out" ? "filter on" : "filter"} onClick={() => setFilter("out")}>
+            Out <b>{outOfStock}</b>
+          </button>
+        </div>
+        <button className="btn btn-primary toolbar-action" onClick={publish} disabled={publishing}>
           {publishLabel}
         </button>
       </div>
@@ -244,14 +274,14 @@ export default function Catalogue({ shop, onPublished }: Props) {
             ))}
 
           {!loading &&
-            rows.map((row) => (
+            visible.map((row) => (
               <div
                 key={row.id}
                 className={
                   "row" + (savingId === row.id ? " is-saving" : "") + (savedId === row.id ? " is-saved" : "")
                 }
               >
-                <ProductPlate name={row.name} category={row.category} />
+                <ProductStage name={row.name} category={row.category} />
                 <div>
                   <div className="cell-name" title={row.name}>
                     {row.name}
@@ -275,7 +305,6 @@ export default function Catalogue({ shop, onPublished }: Props) {
                   />
                 </div>
                 <div className="cell-num cell-stock">
-                  <span className="cur only-mobile">stock</span>
                   <input
                     className="num-input"
                     type="number"
@@ -337,6 +366,21 @@ export default function Catalogue({ shop, onPublished }: Props) {
             </div>
           )}
         </div>
+
+        {!loading && rows.length > 0 && visible.length === 0 && (
+          <div className="empty-filter">
+            <p className="empty-title">Nothing matches “{query || (filter === "in" ? "in stock" : "out of stock")}”</p>
+            <button
+              className="btn btn-quiet"
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+            >
+              Clear the filter
+            </button>
+          </div>
+        )}
 
         {!loading && rows.length > 0 && (
           <div className="add-row">

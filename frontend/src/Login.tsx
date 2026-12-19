@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, setToken } from "./api";
-import { ProductPlate } from "./art";
+import { ProductStage } from "./art";
 
 type Props = {
   onSignedIn: (slug: string) => void;
@@ -34,6 +34,7 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
       <section className="auth-story">
         <div className="auth-story-top">
           <div className="mast-brand">
+            <span className="brand-mark" aria-hidden="true" />
             <span className="brand-name">Catalog</span>
             <span className="brand-chip">MCP</span>
             <span style={{ marginLeft: "auto" }}>{themeButton}</span>
@@ -50,10 +51,10 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
           </p>
         </div>
 
-        <div className="auth-plate-row">
-          <ProductPlate className="auth-plate" name="Vitamin C serum 30ml" category="Serum" />
-          <ProductPlate className="auth-plate" name="Sunscreen SPF 50" category="Sun care" />
-          <ProductPlate className="auth-plate" name="Gentle face wash" category="Cleanser" />
+        <div className="auth-stage-row">
+          <ProductStage className="auth-stage" name="Vitamin C serum 30ml" category="Serum" />
+          <ProductStage className="auth-stage" name="Sunscreen SPF 50" category="Sun care" />
+          <ProductStage className="auth-stage" name="Gentle face wash" category="Cleanser" />
         </div>
 
         <div className="specimen" aria-hidden="true">

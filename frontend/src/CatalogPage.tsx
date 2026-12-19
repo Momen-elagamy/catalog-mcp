@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type CatalogPayload, type Shop } from "./api";
 import { CheckIcon, CopyIcon } from "./icons";
-import { ProductPlate } from "./art";
+import { ProductStage } from "./art";
 
 type Props = {
   shop: Shop;
@@ -169,8 +169,8 @@ export default function CatalogPage({ shop }: Props) {
           </div>
 
           <div className="machine-banner">
-            <ProductPlate
-              className="machine-plate"
+            <ProductStage
+              className="machine-stage"
               name={featured?.name ?? "Vitamin C serum"}
               category={featured?.category ?? "Serum"}
             />

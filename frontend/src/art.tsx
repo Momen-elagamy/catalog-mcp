@@ -1,24 +1,24 @@
 /**
  * Product art.
  *
- * Every product gets a still, drawn as inline SVG from its own name and
- * category. No image files, no network requests, nothing to download: the
- * markup is ~1.5 kB per product and renders at any size.
+ * Every product is drawn as inline SVG from its own name and category: a
+ * lit glass still with one rim light, a specular edge and a floor
+ * reflection. No image files, no network requests, ~1.5 kB per product.
  *
- * The shapes are deliberately drawn as flat vectors with glass highlights so
- * the print treatment (grayscale + multiply over an acid plate) turns them
- * into the duotone photography the design is built around.
+ * The shapes stay flat vectors on purpose; the depth comes from the light,
+ * the rim and the reflection, so it reads as a photographed object rather
+ * than a 3D toy.
  */
 
 type Shape = "dropper" | "tube" | "jar" | "pump" | "bottle";
 
-const TONES: Record<string, [string, string, string]> = {
-  amber: ["#ffd9a0", "#ff9a3d", "#7a3c00"],
-  mint: ["#c8ffe6", "#4fe0a8", "#0a5c3d"],
-  rose: ["#ffd3e0", "#ff6f9c", "#6d1030"],
-  sky: ["#cfe4ff", "#5aa8ff", "#0b2e63"],
-  cream: ["#fff4dc", "#e8cfa0", "#5c4415"],
-  violet: ["#e2d6ff", "#9a7bff", "#2c1a63"],
+const TONES: Record<string, [string, string]> = {
+  amber: ["#ffcf9a", "#b26a1e"],
+  mint: ["#b8ffe0", "#1d8f63"],
+  rose: ["#ffc2d6", "#a83a5e"],
+  sky: ["#c3ddff", "#2f6bb5"],
+  cream: ["#ffeccb", "#a8843c"],
+  violet: ["#d9ccff", "#5b46a8"],
 };
 
 const CATEGORY_TONE: Record<string, keyof typeof TONES> = {
@@ -44,47 +44,85 @@ function shapeFor(name: string, category: string): Shape {
   return "bottle";
 }
 
-function toneFor(category: string, name: string): string {
-  const byCategory = CATEGORY_TONE[category.toLowerCase()];
-  if (byCategory) return byCategory;
+function toneFor(category: string, name: string): [string, string] {
+  const key = CATEGORY_TONE[category.toLowerCase()];
+  if (key) return TONES[key];
   const keys = Object.keys(TONES);
   let hash = 0;
   for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) % 997;
-  return keys[hash % keys.length];
+  return TONES[keys[hash % keys.length]];
 }
 
-/** Stable per-product id so gradient ids never collide between rows. */
 function uid(name: string): string {
   let hash = 5381;
   for (let i = 0; i < name.length; i += 1) hash = ((hash << 5) + hash + name.charCodeAt(i)) >>> 0;
   return `p${hash.toString(36)}`;
 }
 
-function Body({ shape, id, dark }: { shape: Shape; id: string; dark: string }) {
+type DefsProps = { id: string; light: string; deep: string };
+
+function Defs({ id, light, deep }: DefsProps) {
+  return (
+    <defs>
+      <linearGradient id={`${id}l`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor={light} stopOpacity="0.95" />
+        <stop offset="0.5" stopColor={light} stopOpacity="0.62" />
+        <stop offset="1" stopColor={deep} stopOpacity="0.9" />
+      </linearGradient>
+      <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#ffffff" stopOpacity="0.34" />
+        <stop offset="0.14" stopColor="#ffffff" stopOpacity="0.06" />
+        <stop offset="0.6" stopColor="#ffffff" stopOpacity="0.015" />
+        <stop offset="0.94" stopColor="#ffffff" stopOpacity="0.16" />
+        <stop offset="1" stopColor="#ffffff" stopOpacity="0.04" />
+      </linearGradient>
+      <linearGradient id={`${id}c`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#3d4048" />
+        <stop offset="0.22" stopColor="#15161b" />
+        <stop offset="0.72" stopColor="#08090d" />
+        <stop offset="1" stopColor="#23252c" />
+      </linearGradient>
+      <linearGradient id={`${id}fade`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.22" />
+        <stop offset="0.45" stopColor="#fff" stopOpacity="0.04" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+      </linearGradient>
+      <radialGradient id={`${id}pool`} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stopColor="#ffffff" stopOpacity="0.1" />
+        <stop offset="0.55" stopColor="#ffffff" stopOpacity="0.03" />
+        <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}s`} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stopColor="#000" stopOpacity="0.6" />
+        <stop offset="1" stopColor="#000" stopOpacity="0" />
+      </radialGradient>
+      <mask id={`${id}m`}>
+        <rect x="0" y="168" width="120" height="34" fill={`url(#${id}fade)`} />
+      </mask>
+    </defs>
+  );
+}
+
+function Body({ shape, id }: { shape: Shape; id: string }) {
   const cap = `url(#${id}c)`;
   const liquid = `url(#${id}l)`;
   const glass = `url(#${id}g)`;
-  const label = (x: number, y: number, w: number, h: number) => (
-    <g>
-      <rect x={x} y={y} width={w} height={h} rx={2} fill="#fff" opacity={0.9} />
-      <rect x={x + 4} y={y + 6} width={w - 10} height={2.5} rx={1} fill={dark} opacity={0.6} />
-      <rect x={x + 4} y={y + 12} width={w - 16} height={2.5} rx={1} fill={dark} opacity={0.4} />
-      <rect x={x + 4} y={y + 18} width={w - 12} height={2.5} rx={1} fill={dark} opacity={0.28} />
-    </g>
-  );
 
   if (shape === "dropper") {
     return (
       <g>
-        <rect x="52" y="8" width="16" height="18" rx="4" fill={cap} />
-        <rect x="48" y="24" width="24" height="22" rx="4" fill={cap} />
-        <rect x="48" y="24" width="5" height="22" fill="#fff" opacity="0.12" />
-        <rect x="54" y="46" width="12" height="14" fill={liquid} opacity="0.85" />
-        <rect x="38" y="56" width="44" height="92" rx="9" fill={liquid} />
-        <rect x="38" y="56" width="44" height="92" rx="9" fill={glass} />
-        <rect x="42" y="62" width="4" height="78" rx="2" fill="#fff" opacity="0.5" />
-        <rect x="76" y="66" width="3" height="66" rx="1.5" fill="#fff" opacity="0.3" />
-        {label(44, 100, 32, 30)}
+        <rect x="53" y="6" width="14" height="20" rx="4" fill={cap} />
+        <rect x="53" y="6" width="3" height="20" rx="1.5" fill="#fff" opacity="0.22" />
+        <rect x="49" y="24" width="22" height="24" rx="3" fill={cap} />
+        <rect x="49" y="24" width="3" height="24" fill="#fff" opacity="0.16" />
+        <rect x="55" y="47" width="10" height="13" fill={liquid} opacity="0.9" />
+        <rect x="38" y="56" width="44" height="94" rx="10" fill={liquid} opacity="0.9" />
+        <rect x="38" y="56" width="44" height="94" rx="10" fill={glass} />
+        <rect x="38.7" y="56.7" width="42.6" height="92.6" rx="9.4" fill="none" stroke="#fff" strokeOpacity="0.16" />
+        <rect x="42" y="63" width="3" height="80" rx="1.5" fill="#fff" opacity="0.55" />
+        <rect x="76" y="70" width="2" height="66" rx="1" fill="#fff" opacity="0.2" />
+        <rect x="45" y="96" width="30" height="2" fill="#fff" opacity="0.3" />
+        <rect x="45" y="103" width="22" height="2" fill="#fff" opacity="0.18" />
       </g>
     );
   }
@@ -92,12 +130,20 @@ function Body({ shape, id, dark }: { shape: Shape; id: string; dark: string }) {
   if (shape === "tube") {
     return (
       <g>
-        <rect x="46" y="120" width="28" height="24" rx="4" fill={cap} />
-        <path d="M40 34 h40 v78 a8 8 0 0 1 -8 8 h-24 a8 8 0 0 1 -8 -8 z" fill={liquid} />
-        <path d="M40 34 h40 v78 a8 8 0 0 1 -8 8 h-24 a8 8 0 0 1 -8 -8 z" fill={glass} />
-        <rect x="40" y="30" width="40" height="8" rx="3" fill="#fff" opacity="0.35" />
-        <rect x="45" y="38" width="4" height="70" rx="2" fill="#fff" opacity="0.4" />
-        {label(46, 62, 28, 30)}
+        <rect x="46" y="122" width="28" height="24" rx="4" fill={cap} />
+        <rect x="46" y="122" width="4" height="24" fill="#fff" opacity="0.16" />
+        <path d="M40 34 h40 v80 a8 8 0 0 1 -8 8 h-24 a8 8 0 0 1 -8 -8 z" fill={liquid} opacity="0.85" />
+        <path d="M40 34 h40 v80 a8 8 0 0 1 -8 8 h-24 a8 8 0 0 1 -8 -8 z" fill={glass} />
+        <path
+          d="M40.7 34.7 h38.6 v79.3 a7.3 7.3 0 0 1 -7.3 7.3 h-24 a7.3 7.3 0 0 1 -7.3 -7.3 z"
+          fill="none"
+          stroke="#fff"
+          strokeOpacity="0.16"
+        />
+        <rect x="40" y="30" width="40" height="7" rx="3" fill="#fff" opacity="0.22" />
+        <rect x="44" y="40" width="3" height="72" rx="1.5" fill="#fff" opacity="0.4" />
+        <rect x="46" y="64" width="28" height="2" fill="#fff" opacity="0.28" />
+        <rect x="46" y="71" width="20" height="2" fill="#fff" opacity="0.16" />
       </g>
     );
   }
@@ -105,12 +151,14 @@ function Body({ shape, id, dark }: { shape: Shape; id: string; dark: string }) {
   if (shape === "jar") {
     return (
       <g>
-        <rect x="30" y="60" width="60" height="14" rx="5" fill={cap} />
-        <rect x="30" y="60" width="60" height="5" rx="2.5" fill="#fff" opacity="0.18" />
-        <rect x="34" y="72" width="52" height="62" rx="10" fill={liquid} />
-        <rect x="34" y="72" width="52" height="62" rx="10" fill={glass} />
-        <rect x="39" y="78" width="5" height="50" rx="2.5" fill="#fff" opacity="0.45" />
-        {label(44, 92, 32, 26)}
+        <rect x="30" y="62" width="60" height="13" rx="5" fill={cap} />
+        <rect x="30" y="62" width="60" height="3" rx="1.5" fill="#fff" opacity="0.2" />
+        <rect x="34" y="73" width="52" height="64" rx="10" fill={liquid} opacity="0.8" />
+        <rect x="34" y="73" width="52" height="64" rx="10" fill={glass} />
+        <rect x="34.7" y="73.7" width="50.6" height="62.6" rx="9.4" fill="none" stroke="#fff" strokeOpacity="0.16" />
+        <rect x="39" y="80" width="3" height="50" rx="1.5" fill="#fff" opacity="0.45" />
+        <rect x="44" y="96" width="30" height="2" fill="#fff" opacity="0.28" />
+        <rect x="44" y="103" width="20" height="2" fill="#fff" opacity="0.16" />
       </g>
     );
   }
@@ -118,26 +166,31 @@ function Body({ shape, id, dark }: { shape: Shape; id: string; dark: string }) {
   if (shape === "pump") {
     return (
       <g>
-        <path d="M56 10 h14 v8 h6 v6 h-8 v10 h-10 v-10 h-8 v-6 h6 z" fill={cap} />
-        <rect x="56" y="34" width="10" height="16" fill="#fff" opacity="0.22" />
-        <rect x="40" y="50" width="40" height="98" rx="10" fill={liquid} />
-        <rect x="40" y="50" width="40" height="98" rx="10" fill={glass} />
-        <rect x="44" y="56" width="5" height="84" rx="2.5" fill="#fff" opacity="0.48" />
-        {label(46, 96, 28, 28)}
+        <path d="M56 8 h14 v7 h6 v6 h-8 v11 h-10 v-11 h-8 v-6 h6 z" fill={cap} />
+        <rect x="56" y="8" width="3" height="24" fill="#fff" opacity="0.14" />
+        <rect x="57" y="33" width="8" height="17" fill="#fff" opacity="0.1" />
+        <rect x="40" y="50" width="40" height="100" rx="10" fill={liquid} opacity="0.85" />
+        <rect x="40" y="50" width="40" height="100" rx="10" fill={glass} />
+        <rect x="40.7" y="50.7" width="38.6" height="98.6" rx="9.4" fill="none" stroke="#fff" strokeOpacity="0.16" />
+        <rect x="44" y="58" width="3" height="84" rx="1.5" fill="#fff" opacity="0.5" />
+        <rect x="47" y="98" width="26" height="2" fill="#fff" opacity="0.28" />
+        <rect x="47" y="105" width="18" height="2" fill="#fff" opacity="0.16" />
       </g>
     );
   }
 
   return (
     <g>
-      <rect x="44" y="14" width="32" height="34" rx="5" fill={cap} />
-      <rect x="44" y="14" width="6" height="34" rx="3" fill="#fff" opacity="0.14" />
-      <rect x="52" y="46" width="16" height="12" fill={liquid} opacity="0.9" />
-      <rect x="36" y="56" width="48" height="92" rx="12" fill={liquid} />
-      <rect x="36" y="56" width="48" height="92" rx="12" fill={glass} />
-      <rect x="41" y="62" width="5" height="76" rx="2.5" fill="#fff" opacity="0.45" />
-      <rect x="76" y="66" width="3" height="64" rx="1.5" fill="#fff" opacity="0.28" />
-      {label(45, 96, 30, 34)}
+      <rect x="45" y="12" width="30" height="34" rx="5" fill={cap} />
+      <rect x="45" y="12" width="4" height="34" rx="2" fill="#fff" opacity="0.18" />
+      <rect x="52" y="45" width="16" height="12" fill={liquid} opacity="0.7" />
+      <rect x="36" y="56" width="48" height="94" rx="13" fill={liquid} opacity="0.9" />
+      <rect x="36" y="56" width="48" height="94" rx="13" fill={glass} />
+      <rect x="36.7" y="56.7" width="46.6" height="92.6" rx="12.4" fill="none" stroke="#fff" strokeOpacity="0.16" />
+      <rect x="41" y="64" width="3" height="78" rx="1.5" fill="#fff" opacity="0.5" />
+      <rect x="79" y="70" width="2" height="64" rx="1" fill="#fff" opacity="0.2" />
+      <rect x="45" y="98" width="30" height="2" fill="#fff" opacity="0.3" />
+      <rect x="45" y="105" width="20" height="2" fill="#fff" opacity="0.16" />
     </g>
   );
 }
@@ -145,39 +198,22 @@ function Body({ shape, id, dark }: { shape: Shape; id: string; dark: string }) {
 export function ProductArt({ name, category }: { name: string; category: string }) {
   const id = uid(name || "product");
   const shape = shapeFor(name || "", category || "");
-  const [light, mid, dark] = TONES[toneFor(category || "", name || "")];
+  const [light, deep] = toneFor(category || "", name || "");
   return (
-    <svg viewBox="0 0 120 170" width="100%" height="100%" role="img" aria-label={`${name || "Product"} illustration`}>
-      <defs>
-        <linearGradient id={`${id}l`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={light} />
-          <stop offset="0.55" stopColor={mid} />
-          <stop offset="1" stopColor={dark} />
-        </linearGradient>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-          <stop offset="0.18" stopColor="#fff" stopOpacity="0.1" />
-          <stop offset="0.62" stopColor="#fff" stopOpacity="0.02" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.3" />
-        </linearGradient>
-        <linearGradient id={`${id}c`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#3a3a44" />
-          <stop offset="0.4" stopColor="#16161c" />
-          <stop offset="1" stopColor="#05050a" />
-        </linearGradient>
-        <radialGradient id={`${id}s`} cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#000" stopOpacity="0.32" />
-          <stop offset="1" stopColor="#000" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="60" cy="152" rx="34" ry="9" fill={`url(#${id}s)`} />
-      <Body shape={shape} id={id} dark={dark} />
+    <svg viewBox="0 0 120 190" width="100%" height="100%" role="img" aria-label={`${name || "Product"} still`}>
+      <Defs id={id} light={light} deep={deep} />
+      <ellipse cx="60" cy="104" rx="54" ry="76" fill={`url(#${id}pool)`} />
+      <ellipse cx="60" cy="168" rx="30" ry="7" fill={`url(#${id}s)`} />
+      <g mask={`url(#${id}m)`} transform="translate(0,340) scale(1,-1)" opacity="0.5">
+        <Body shape={shape} id={id} />
+      </g>
+      <Body shape={shape} id={id} />
     </svg>
   );
 }
 
-/** The printed plate a still sits on: acid paper, image multiplied into it. */
-export function ProductPlate({
+/** A still on its stage: a soft pool of light behind it, a reflection below. */
+export function ProductStage({
   name,
   category,
   className = "",
@@ -187,8 +223,9 @@ export function ProductPlate({
   className?: string;
 }) {
   return (
-    <span className={`plate ${className}`.trim()} aria-hidden="true">
-      <span className="plate-art">
+    <span className={`stage ${className}`.trim()} aria-hidden="true">
+      <span className="stage-glow" />
+      <span className="stage-art">
         <ProductArt name={name} category={category} />
       </span>
     </span>
