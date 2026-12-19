@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { ArrowUpIcon, CheckIcon, PlusIcon, XIcon } from "./icons";
+import { ProductPlate } from "./art";
 
 type Props = {
   shop: Shop;
@@ -45,7 +46,7 @@ export default function Catalogue({ shop, onPublished }: Props) {
     try {
       const updated = await api.updateProduct(shop.slug, row.id, patch);
       setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      setNotice("Saved. The page AI reads is updating.");
+      setNotice("Saved. The page the AI reads is updating.");
       setSavedId(updated.id);
       window.clearTimeout(savedTimer.current);
       savedTimer.current = window.setTimeout(() => setSavedId(null), 1100);
@@ -114,36 +115,34 @@ export default function Catalogue({ shop, onPublished }: Props) {
   }
 
   const inStock = rows.filter((row) => row.stock > 0).length;
+  const featured = rows[0];
 
-  const publishButton = (
-    <button className="btn btn-primary" onClick={publish} disabled={publishing}>
-      {publishing ? "Publishing…" : "Publish product page"}
-    </button>
-  );
+  const publishLabel = publishing ? "Publishing…" : "Publish to AI";
 
   return (
     <>
       <header className="screen-head">
         <div className="screen-head-text">
           <p className="eyebrow">
-            <span className="eyebrow-step">STEP 01</span>
+            <span className="eyebrow-step">01</span>
             <span className="eyebrow-rule" />
             <span>Catalogue</span>
           </p>
-          <h1 className="title">Catalogue upload</h1>
+          <h1 className="title">The shelf.</h1>
           <p className="ar" lang="ar" dir="rtl">
-            ارفع كتالوج المحل
+            كتالوج المحل · {rows.length} منتج · {inStock} متوفر
           </p>
           <p className="lede">
-            Paste a product list from WhatsApp or upload the sheet you already keep. Nothing goes live until you
-            publish.
+            Paste the list you keep on WhatsApp, or drop the sheet. Prices and stock are editable in place, and
+            nothing goes live until you publish.
           </p>
         </div>
-        <div className="screen-head-aside head-aside-desktop">
-          <div className="head-actions">{publishButton}</div>
-          <p className="panel-label">
-            {rows.length} products · {inStock} in stock
-          </p>
+        <div className="screen-head-art">
+          <ProductPlate
+            className="head-plate"
+            name={featured?.name ?? "Vitamin C serum"}
+            category={featured?.category ?? "Serum"}
+          />
         </div>
       </header>
 
@@ -176,11 +175,11 @@ export default function Catalogue({ shop, onPublished }: Props) {
       >
         <div className="dropzone-row">
           <div className="dropzone-icon" aria-hidden="true">
-            <ArrowUpIcon size={19} />
+            <ArrowUpIcon size={17} />
           </div>
           <div>
             <p className="dropzone-title">Paste a product list, or drop a sheet</p>
-            <p className="dropzone-hint">CSV, XLSX, or copy the text from WhatsApp</p>
+            <p className="dropzone-hint">CSV, XLSX, or the text you already send on WhatsApp</p>
           </div>
         </div>
         <div className="dropzone-actions">
@@ -204,19 +203,28 @@ export default function Catalogue({ shop, onPublished }: Props) {
         </div>
       </section>
 
-      <section className="panel table-panel">
+      <div className="listbar">
+        <span className="listbar-count">
+          <b>{rows.length}</b> products · <b>{inStock}</b> in stock · prices in {shop.currency}
+        </span>
+        <button className="btn btn-primary listbar-action" onClick={publish} disabled={publishing}>
+          {publishLabel}
+        </button>
+      </div>
+
+      <section className="panel">
         <div className="panel-head">
           <div className="panel-title">
-            Parsed products
+            On the shelf
             <span className="chip chip-mute">{rows.length}</span>
           </div>
-          <span className="panel-label hint">Tap a price or stock cell to edit</span>
+          <span className="panel-label hint">Tap a price or a stock count to edit</span>
         </div>
 
         <div className="grid-head" role="row">
-          <span>#</span>
-          <span>Product</span>
-          <span className="right">Price {shop.currency}</span>
+          <span />
+          <span>Item</span>
+          <span className="right">Price</span>
           <span className="right">Stock</span>
           <span className="right">Status</span>
           <span />
@@ -226,30 +234,31 @@ export default function Catalogue({ shop, onPublished }: Props) {
           {loading &&
             Array.from({ length: 7 }).map((_, index) => (
               <div className="skeleton-row" key={`sk-${index}`} aria-hidden="true">
-                <span className="sk" style={{ width: 14 }} />
+                <span className="sk" style={{ height: 40 }} />
                 <span className={index % 3 === 0 ? "sk short" : "sk"} />
-                <span className="sk right" />
-                <span className="sk right" />
-                <span className="sk right" />
+                <span className="sk" />
+                <span className="sk" />
+                <span className="sk" />
                 <span />
               </div>
             ))}
 
           {!loading &&
-            rows.map((row, index) => (
+            rows.map((row) => (
               <div
                 key={row.id}
                 className={
-                  "row" +
-                  (savingId === row.id ? " is-saving" : "") +
-                  (savedId === row.id ? " is-saved" : "")
+                  "row" + (savingId === row.id ? " is-saving" : "") + (savedId === row.id ? " is-saved" : "")
                 }
               >
-                <span className="cell-idx">{String(index + 1).padStart(2, "0")}</span>
-                <span className="cell-name" title={row.name}>
-                  {row.name}
-                </span>
-                <span className="cell-num cell-price">
+                <ProductPlate name={row.name} category={row.category} />
+                <div>
+                  <div className="cell-name" title={row.name}>
+                    {row.name}
+                  </div>
+                  <div className="cell-cat">{row.category || "uncategorised"}</div>
+                </div>
+                <div className="cell-num cell-price">
                   <span className="cur price-cur">{shop.currency}</span>
                   <input
                     className="num-input"
@@ -264,8 +273,8 @@ export default function Catalogue({ shop, onPublished }: Props) {
                       if (value !== row.price) save(row, { price: value });
                     }}
                   />
-                </span>
-                <span className="cell-num cell-stock">
+                </div>
+                <div className="cell-num cell-stock">
                   <span className="cur only-mobile">stock</span>
                   <input
                     className="num-input"
@@ -280,11 +289,11 @@ export default function Catalogue({ shop, onPublished }: Props) {
                       if (value !== row.stock) save(row, { stock: value });
                     }}
                   />
-                </span>
-                <span className="cell-status">
+                </div>
+                <div className="cell-status">
                   {savedId === row.id ? (
                     <span className="chip chip-good">
-                      <CheckIcon size={12} /> Saved
+                      <CheckIcon size={11} /> Saved
                     </span>
                   ) : row.stock > 0 ? (
                     <span className="chip chip-good">
@@ -295,8 +304,8 @@ export default function Catalogue({ shop, onPublished }: Props) {
                       <span className="chip-dot" /> Out
                     </span>
                   )}
-                </span>
-                <span className="cell-del">
+                </div>
+                <div className="cell-del">
                   <button
                     className="row-delete"
                     title="Remove product"
@@ -307,24 +316,23 @@ export default function Catalogue({ shop, onPublished }: Props) {
                       }
                     }}
                   >
-                    <XIcon size={14} />
+                    <XIcon size={13} />
                   </button>
-                </span>
+                </div>
               </div>
             ))}
 
           {!loading && rows.length === 0 && (
             <div className="empty-state">
               <span className="empty-mark">
-                Sunscreen SPF 50 | 350 | 4<br />
-                Vitamin C serum 30ml | 420 | 12
+                {"Sunscreen SPF 50 | 350 | 4\nVitamin C serum 30ml | 420 | 12"}
               </span>
-              <p className="empty-title">No products yet</p>
+              <p className="empty-title">Nothing on the shelf yet</p>
               <p className="empty-copy">
                 Paste a list above, one product per line, and it lands here ready to publish.
               </p>
               <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
-                <PlusIcon size={14} /> Paste a product list
+                <PlusIcon size={13} /> Paste a product list
               </button>
             </div>
           )}
@@ -332,11 +340,11 @@ export default function Catalogue({ shop, onPublished }: Props) {
 
         {!loading && rows.length > 0 && (
           <div className="add-row">
-            <span className="cell-idx">+</span>
+            <span className="cell-idx">＋</span>
             <span className="cell-name">
               <input
                 className="text-input"
-                placeholder="Add product"
+                placeholder="Add a product"
                 aria-label="New product name"
                 value={newRow.name}
                 onChange={(event) => setNewRow({ ...newRow, name: event.target.value })}
@@ -372,7 +380,7 @@ export default function Catalogue({ shop, onPublished }: Props) {
             </span>
             <span className="add-action">
               <button className="row-add-button btn btn-quiet" onClick={addProduct} aria-label="Add product">
-                <PlusIcon size={14} />
+                <PlusIcon size={13} />
               </button>
             </span>
           </div>
@@ -388,7 +396,7 @@ export default function Catalogue({ shop, onPublished }: Props) {
 
       <div className="publish-bar">
         <span className="publish-bar-note">
-          {rows.length} items
+          {rows.length} items · {inStock} in stock
         </span>
         <button className="btn btn-primary" onClick={publish} disabled={publishing}>
           {publishing ? "Publishing…" : "Publish"}
@@ -398,9 +406,8 @@ export default function Catalogue({ shop, onPublished }: Props) {
       {pasteOpen && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Paste the product list">
           <div className="dialog">
-            <div className="dialog-grab" aria-hidden="true" />
-            <h2>Paste the product list</h2>
-            <p className="muted small" style={{ marginTop: 6 }}>
+            <h2>Paste the list</h2>
+            <p className="muted small">
               One product per line: name | price | stock. A header row and Arabic digits are fine.
             </p>
             <textarea

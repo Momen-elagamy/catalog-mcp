@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type CatalogPayload, type Shop } from "./api";
 import { CheckIcon, CopyIcon } from "./icons";
+import { ProductPlate } from "./art";
 
 type Props = {
   shop: Shop;
@@ -106,27 +107,29 @@ export default function CatalogPage({ shop }: Props) {
     }
   }
 
+  const featured = catalog?.products[0];
+
   return (
     <>
       <header className="screen-head">
         <div className="screen-head-text">
           <p className="eyebrow">
-            <span className="eyebrow-step">STEP 02</span>
+            <span className="eyebrow-step">02</span>
             <span className="eyebrow-rule" />
-            <span>Product page</span>
+            <span>The AI page</span>
           </p>
-          <h1 className="title">What the AI reads</h1>
+          <h1 className="title">What the AI reads.</h1>
           <p className="ar" lang="ar" dir="rtl">
             اللي بيقراه ChatGPT
           </p>
           <p className="lede">
-            This is the page your shop publishes: products, prices and stock in plain text. No design, no images,
-            nothing to load.
+            One plain document: products, prices and stock. No design, no images, nothing to load. This is the page
+            your shop publishes.
           </p>
         </div>
         <div className="screen-head-aside">
           <p className="panel-label">
-            {catalog ? `${catalog.product_count} products · ${catalog.in_stock_count} in stock` : "loading…"}
+            {catalog ? `${catalog.product_count} products · ${catalog.in_stock_count} in stock` : "setting type…"}
           </p>
         </div>
       </header>
@@ -144,7 +147,7 @@ export default function CatalogPage({ shop }: Props) {
           /shops/{shop.slug}/catalog.json
         </span>
         <button className="btn btn-quiet" onClick={() => copy("catalog")} aria-label="Copy the catalogue URL">
-          {copied === "catalog" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+          {copied === "catalog" ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
           {copied === "catalog" ? "Copied" : "Copy"}
         </button>
       </div>
@@ -162,6 +165,20 @@ export default function CatalogPage({ shop }: Props) {
               <button aria-pressed={view === "text"} onClick={() => setView("text")}>
                 Text
               </button>
+            </div>
+          </div>
+
+          <div className="machine-banner">
+            <ProductPlate
+              className="machine-plate"
+              name={featured?.name ?? "Vitamin C serum"}
+              category={featured?.category ?? "Serum"}
+            />
+            <div>
+              <p className="machine-banner-title">It never sees the shelf.</p>
+              <p className="machine-banner-copy">
+                No photos, no layout, no colour. Only the document below: names, prices, stock, the shop's policy.
+              </p>
             </div>
           </div>
 
@@ -192,7 +209,7 @@ export default function CatalogPage({ shop }: Props) {
           )}
         </section>
 
-        <div>
+        <div className="stack-col">
           <section className="panel">
             <div className="panel-head">
               <div className="panel-title">
@@ -220,7 +237,7 @@ export default function CatalogPage({ shop }: Props) {
                 <div className="answer">
                   <p className="answer-text">“{answer.text}”</p>
                   <p className="answer-meta">
-                    <span>from the page above</span>
+                    <span>from the page on the left</span>
                     <span>·</span>
                     <span>result: {answer.result.replace("_", " ")}</span>
                   </p>
@@ -244,7 +261,7 @@ export default function CatalogPage({ shop }: Props) {
               <div className="mcp-line">
                 <span title={mcpUrl}>{mcpUrl}</span>
                 <button className="btn btn-quiet" onClick={() => copy("mcp")} aria-label="Copy the MCP endpoint">
-                  {copied === "mcp" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                  {copied === "mcp" ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
                 </button>
               </div>
               <div className="tool-chips">

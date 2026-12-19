@@ -37,16 +37,6 @@ function useCountUp(value: number) {
   return display;
 }
 
-function Stat({ label, value, lead }: { label: string; value: number; lead?: boolean }) {
-  const shown = useCountUp(value);
-  return (
-    <div className={lead ? "stat is-lead" : "stat"}>
-      <span className="stat-value">{shown}</span>
-      <span className="stat-label">{label}</span>
-    </div>
-  );
-}
-
 function timeLabel(iso: string) {
   // The API returns naive UTC timestamps on some hosts; read those as UTC.
   const normalised = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
@@ -184,26 +174,30 @@ export default function Dashboard({ shop }: Props) {
   }, [items]);
 
   const totals = data?.totals;
-  const answeredShare = totals && totals.questions > 0 ? (totals.answered / totals.questions) * 100 : 0;
-  const noMatchShare = totals && totals.questions > 0 ? (totals.no_match / totals.questions) * 100 : 0;
-  const outShare = totals && totals.questions > 0 ? (totals.out_of_stock / totals.questions) * 100 : 0;
+  const questions = totals?.questions ?? 0;
+  const answered = totals?.answered ?? 0;
+  const answeredShare = questions > 0 ? (answered / questions) * 100 : 0;
+  const noMatchShare = questions > 0 ? ((totals?.no_match ?? 0) / questions) * 100 : 0;
+  const outShare = questions > 0 ? ((totals?.out_of_stock ?? 0) / questions) * 100 : 0;
   const topMax = data?.top_questions.reduce((max, item) => Math.max(max, item.count), 0) ?? 0;
+  const shown = useCountUp(answered);
 
   return (
     <>
       <header className="screen-head">
         <div className="screen-head-text">
           <p className="eyebrow">
-            <span className="eyebrow-step">STEP 03</span>
+            <span className="eyebrow-step">03</span>
             <span className="eyebrow-rule" />
             <span>Owner</span>
           </p>
-          <h1 className="title">Owner dashboard</h1>
+          <h1 className="title">What they ask.</h1>
           <p className="ar" lang="ar" dir="rtl">
-            لوحة صاحب المحل
+            لوحة صاحب المحل · آخر {data?.window_days ?? 7} أيام
           </p>
           <p className="lede">
-            Every question the AI answers about your shop is logged here, in the words the customer used.
+            Every question the AI answers about your shop, in the words the customer used. Read it like a front
+            page: what sold, what ran out, what people wanted that you do not stock.
           </p>
         </div>
         <div className="screen-head-aside">
@@ -222,36 +216,77 @@ export default function Dashboard({ shop }: Props) {
         </p>
       )}
 
-      <div className="stats">
-        <Stat label="Questions" value={totals?.questions ?? 0} lead />
-        <Stat label="Answered" value={totals?.answered ?? 0} />
-        <Stat label="Not stocked" value={totals?.no_match ?? 0} />
-        <Stat label="Out of stock" value={totals?.out_of_stock ?? 0} />
-      </div>
-
-      <section className="panel">
-        <div className="panel-body" style={{ paddingTop: 14 }}>
-          <div className="meter" role="img" aria-label="Share of questions answered, not stocked and out of stock">
-            <span style={{ width: `${answeredShare}%`, background: "var(--good)" }} />
-            <span style={{ width: `${noMatchShare}%`, background: "var(--warn)" }} />
-            <span style={{ width: `${outShare}%`, background: "var(--accent)" }} />
-          </div>
-          <div className="meter-legend">
+      <section className="lead">
+        <div>
+          <div className="lead-kicker">Questions answered</div>
+          <div className="lead-number">{shown.toLocaleString()}</div>
+          <div className="lead-sub">
             <span>
-              <i style={{ background: "var(--good)" }} />
-              {Math.round(answeredShare)}% answered
+              of <b>{questions.toLocaleString()}</b> asked
             </span>
+            <span>·</span>
             <span>
-              <i style={{ background: "var(--warn)" }} />
-              {Math.round(noMatchShare)}% not stocked
-            </span>
-            <span>
-              <i style={{ background: "var(--accent)" }} />
-              {Math.round(outShare)}% out of stock
+              <b>{Math.round(answeredShare)}%</b> answered
             </span>
           </div>
         </div>
+        <div className="lead-aside">
+          <div>
+            <div className="k">Answer rate</div>
+            <div className="v">{Math.round(answeredShare)}%</div>
+          </div>
+          <div>
+            <div className="k">Top ask</div>
+            <div className="v" style={{ fontSize: 20 }}>
+              {data?.top_questions[0]?.count ?? 0}
+            </div>
+          </div>
+        </div>
       </section>
+
+      <section className="boxscore" aria-label="Where the questions landed">
+        <div className="score-row is-lead">
+          <span className="score-label">Answered</span>
+          <span className="score-bar">
+            <i style={{ width: `${answeredShare}%` }} />
+          </span>
+          <span className="score-n">{answered.toLocaleString()}</span>
+        </div>
+        <div className="score-row">
+          <span className="score-label">Not stocked</span>
+          <span className="score-bar">
+            <i style={{ width: `${Math.max(1, noMatchShare)}%` }} />
+          </span>
+          <span className="score-n">{totals?.no_match ?? 0}</span>
+        </div>
+        <div className="score-row">
+          <span className="score-label">Ran out</span>
+          <span className="score-bar">
+            <i style={{ width: `${Math.max(1, outShare)}%` }} />
+          </span>
+          <span className="score-n">{totals?.out_of_stock ?? 0}</span>
+        </div>
+      </section>
+
+      {items.length > 0 && (
+        <div className="ticker" aria-label="Latest questions">
+          <span className="sep">●</span>
+          <span>{timeLabel(items[0].at)}</span>
+          <span className="ar" lang="ar" dir="rtl">
+            {items[0].query}
+          </span>
+          {items[1] && (
+            <>
+              <span className="sep">●</span>
+              <span className="ar" lang="ar" dir="rtl">
+                {items[1].query}
+              </span>
+            </>
+          )}
+          <span className="sep">●</span>
+          <span>{realtime === false ? "refreshing every 2s" : "streaming"}</span>
+        </div>
+      )}
 
       <div className="dash-grid">
         <section className="panel">
@@ -273,14 +308,14 @@ export default function Dashboard({ shop }: Props) {
                 </li>
               ))
             ) : (
-              <li className="empty">No questions yet. Ask one on the Product page.</li>
+              <li className="empty">No questions yet. Ask one on the AI page.</li>
             )}
           </ul>
         </section>
 
         <section className="panel">
           <div className="panel-head">
-            <div className="panel-title">Live activity</div>
+            <div className="panel-title">Live wire</div>
             <span className="panel-label">
               {live ? (realtime === false ? "refreshing every 2s" : "streaming") : "last known"}
             </span>
@@ -299,7 +334,7 @@ export default function Dashboard({ shop }: Props) {
                 </li>
               ))
             ) : (
-              <li className="empty">Nothing yet. Questions show up here the moment they are asked.</li>
+              <li className="empty">Nothing yet. Questions land here the moment they are asked.</li>
             )}
           </ul>
         </section>
@@ -334,7 +369,7 @@ export default function Dashboard({ shop }: Props) {
             {data?.ran_out.length ? (
               data.ran_out.map((item) => (
                 <li key={item.id}>
-                  <span className="list-text">
+                  <span className="list-text latin">
                     {item.name}
                     {item.asked && <span className="faint small"> · asked for</span>}
                   </span>

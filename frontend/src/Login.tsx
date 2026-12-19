@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, setToken } from "./api";
-import { BrandMark } from "./icons";
+import { ProductPlate } from "./art";
 
 type Props = {
   onSignedIn: (slug: string) => void;
@@ -33,8 +33,7 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
     <div className="auth">
       <section className="auth-story">
         <div className="auth-story-top">
-          <div className="brand">
-            <BrandMark size={26} />
+          <div className="mast-brand">
             <span className="brand-name">Catalog</span>
             <span className="brand-chip">MCP</span>
             <span style={{ marginLeft: "auto" }}>{themeButton}</span>
@@ -43,12 +42,18 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
           <h1 className="auth-display">
             Your shelf,
             <br />
-            written for <em>machines</em>.
+            set in <em>print</em>.
           </h1>
           <p className="auth-sub">
-            One catalogue. A page people read, a file every AI assistant can query, and a live view of what they
-            ask for.
+            One catalogue. A page people read, a file every AI assistant can query, and a live front page of what
+            they ask for.
           </p>
+        </div>
+
+        <div className="auth-plate-row">
+          <ProductPlate className="auth-plate" name="Vitamin C serum 30ml" category="Serum" />
+          <ProductPlate className="auth-plate" name="Sunscreen SPF 50" category="Sun care" />
+          <ProductPlate className="auth-plate" name="Gentle face wash" category="Cleanser" />
         </div>
 
         <div className="specimen" aria-hidden="true">
@@ -86,7 +91,7 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
             <span>01</span> Catalogue
           </li>
           <li>
-            <span>02</span> Product page
+            <span>02</span> AI page
           </li>
           <li>
             <span>03</span> Owner
@@ -98,18 +103,18 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
         <div className="auth-form-wrap">
           <div className="auth-form-head">
             <p className="eyebrow">
-              <span className="eyebrow-step">OWNER</span>
+              <span className="eyebrow-step">Owner</span>
               <span className="eyebrow-rule" />
               <span>Access</span>
             </p>
-            <h1 style={{ marginTop: 10 }}>Sign in</h1>
+            <h1>Sign in</h1>
             <p className="ar" lang="ar" dir="rtl">
               ادخل على كتالوج المحل
             </p>
           </div>
 
-          <p className="lede" style={{ marginTop: 0, marginBottom: 20 }}>
-            This demo shop is already seeded. Sign in to edit its catalogue and watch the questions buyers ask.
+          <p className="lede" style={{ marginTop: 10, marginBottom: 20, fontSize: 15 }}>
+            This demo shop is already seeded. Sign in to edit its catalogue and read what buyers ask.
           </p>
 
           <form className="form" onSubmit={submit}>
