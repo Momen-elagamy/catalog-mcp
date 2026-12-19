@@ -16,3 +16,4 @@ backend/static/
 # local secrets
 .env
 .env.local
+.vercel

@@ -26,6 +26,8 @@ Catalog MCP takes the catalogue a shop already keeps, publishes it as a live JSO
 
 Screenshots are from the running app at phone width. The shop is a seeded demo shop; its catalogue is sample data.
 
+**Live demo:** <https://catalog-mcp-xi.vercel.app> - sign in with `demo@catalog.dev` / `demo1234`. It runs in serverless mode, so the dashboard polls instead of holding a socket (see [Two hosting modes](#two-hosting-modes)).
+
 ## Run it locally
 
 You need Python 3.10 or newer (CI runs 3.12) and Node 18 or newer (CI runs 22). Docker is optional.
@@ -132,7 +134,11 @@ The same codebase runs two ways, chosen by configuration, never by a fork:
 | Cache | Redis | Postgres only |
 | Env | defaults | `REALTIME=false`, `INLINE_TASKS=true`, `REDIS_URL=none` |
 
-This repository does not ship a public demo URL. `docker compose up` is the real-time path and is what the tests exercise; the serverless mode exists so the same app can run on a free tier that cannot hold a socket or a worker, and the UI says "refreshing every 2 seconds" rather than pretending to stream.
+The live demo at <https://catalog-mcp-xi.vercel.app> is the serverless mode: a free Vercel project with a Postgres database (Neon) and no worker, so the dashboard polls and the UI says "refreshing every 2 seconds" rather than pretending to stream. `docker compose up` is the real-time path and is what the tests exercise; the two modes are the same code with different configuration, never a fork.
+
+### Deploying the hosted mode
+
+`vercel.json` describes the deployment as two services in one project: a Vite front end and the FastAPI app, routed by rewrites. `vercel deploy --prod` from a clean clone is the whole deploy, once the project's environment has `DATABASE_URL`, `JWT_SECRET`, `REALTIME=false`, `INLINE_TASKS=true` and `REDIS_URL=none`. `.vercelignore` keeps the `Dockerfile` out of the upload: Vercel builds a container when it finds one, and a container is not what this project wants on that host.
 
 ## Local development
 

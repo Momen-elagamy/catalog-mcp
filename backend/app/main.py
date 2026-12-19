@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from mcp.server.transport_security import TransportSecuritySettings
+
 from app.config import get_settings
 from app.db import Base, engine
 from app.mcp_server import mcp_server
@@ -64,7 +66,16 @@ def public_config() -> dict:
 
 
 # The MCP endpoint: any AI client that speaks streamable HTTP points here.
-app.mount("/mcp", mcp_server.streamable_http_app(streamable_http_path="/"))
+# The transport's DNS-rebinding check compares the Host header against a list of
+# local names, which a hosting proxy rewrites before the request reaches the app,
+# so the check is turned off here and the endpoint is left open like the catalogue.
+app.mount(
+    "/mcp",
+    mcp_server.streamable_http_app(
+        streamable_http_path="/",
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    ),
+)
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 if STATIC_DIR.is_dir():
