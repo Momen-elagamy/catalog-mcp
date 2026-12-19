@@ -2701,6 +2701,10 @@ ol {
   border: 0;
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
+  /* The empty tile keeps the card's 4:3 frame instead of stretching the card. */
+  aspect-ratio: 4 / 3;
+  height: auto;
+  min-height: 0;
 }
 
 /* Code and machine text stay left-to-right, even on an Arabic page. */
