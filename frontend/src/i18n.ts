@@ -162,6 +162,15 @@ export function storeLang(lang: Lang) {
   applyLang(lang);
 }
 
+/** "1 selected" needs the right word for the count, not just the number. */
+export function selectionLabel(count: number, lang: Lang): string {
+  if (lang === "en") return `${count} selected`;
+  if (count === 1) return "عنصر واحد مختار";
+  if (count === 2) return "عنصرين مختارين";
+  if (count <= 10) return `${count} عناصر مختارة`;
+  return `${count} عنصر مختار`;
+}
+
 export function translator(lang: Lang) {
   return (key: keyof typeof dict | string) => {
     const entry = dict[key as string];

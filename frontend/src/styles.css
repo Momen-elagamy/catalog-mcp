@@ -2659,3 +2659,93 @@ ol {
 [dir="rtl"] .url-bar {
   direction: ltr;
 }
+
+/* ------------------------------------------------------------
+   Bulk bar: one line on desktop, two tidy rows on a phone
+   ------------------------------------------------------------ */
+
+.bulkbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--accent-ink);
+  overflow: hidden;
+}
+
+.bulk-info {
+  white-space: nowrap;
+  font-weight: 550;
+  flex: 0 0 auto;
+}
+
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.bulk-label {
+  white-space: nowrap;
+}
+
+.bulk-group input {
+  width: 64px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text);
+  text-align: end;
+}
+
+.bulk-actions {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+  .bulkbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .bulk-info {
+    flex: 1 1 auto;
+  }
+
+  .bulk-group {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .bulk-group input {
+    flex: 0 0 auto;
+  }
+
+  .bulk-group .btn {
+    margin-inline-start: auto;
+  }
+
+  .bulk-actions {
+    flex: 1 1 100%;
+    order: 4;
+    margin-inline-start: 0;
+    justify-content: flex-end;
+  }
+}

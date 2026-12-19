@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
-import { translator, type Lang } from "./i18n";
+import { selectionLabel, translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
@@ -235,7 +235,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           <h1 className="page-title">{t("catalogue")}</h1>
           <p className="page-sub">
             <span>
-              {rows.length} products · {inStock} in stock · {outOfStock} out
+              {rows.length} {t("products")} · {inStock} {t("in_stock")} · {outOfStock} {t("out")}
             </span>
             <span className="dot">·</span>
             <span className="ar small faint" lang="ar" dir="rtl">
@@ -296,27 +296,27 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
 
       {selected.length > 0 && (
         <div className="bulkbar">
-          <span>
-            <b>{selected.length}</b> {t("selected")}
-          </span>
-          <span className="dot">·</span>
-          <span>{t("set_stock_to")}</span>
-          <input
-            value={bulkStock}
-            onChange={(event) => setBulkStock(event.target.value)}
-            inputMode="numeric"
-            aria-label="Stock value for the selection"
-          />
-          <button className="btn btn-secondary" onClick={applyBulkStock}>
-            {t("apply")}
-          </button>
-          <span className="spacer" />
-          <button className="btn btn-danger" onClick={removeSelected}>
-            Remove
-          </button>
-          <button className="btn btn-quiet" onClick={() => setSelected([])}>
-            {t("clear")}
-          </button>
+          <div className="bulk-info">{selectionLabel(selected.length, lang)}</div>
+          <div className="bulk-group">
+            <span className="bulk-label">{t("set_stock_to")}</span>
+            <input
+              value={bulkStock}
+              onChange={(event) => setBulkStock(event.target.value)}
+              inputMode="numeric"
+              aria-label={t("set_stock_to")}
+            />
+            <button className="btn btn-secondary" onClick={applyBulkStock}>
+              {t("apply")}
+            </button>
+          </div>
+          <div className="bulk-actions">
+            <button className="btn btn-danger" onClick={removeSelected}>
+              {t("remove")}
+            </button>
+            <button className="btn btn-quiet" onClick={() => setSelected([])}>
+              {t("clear")}
+            </button>
+          </div>
         </div>
       )}
 
@@ -412,7 +412,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               </span>
               <span className="cell-name" title={row.name}>
                 <span className="name-text">{row.name}</span>
-                <span className="cell-cat">{row.category || "uncategorised"}</span>
+                <span className="cell-cat">{row.category || "—"}</span>
               </span>
               <div className="cell-nums">
                 <div className="cell-num cell-price">
@@ -454,11 +454,11 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                   </span>
                 ) : row.stock > 0 ? (
                   <span className="chip chip-good">
-                    <span className="chip-dot" /> In stock
+                    <span className="chip-dot" /> {t("in_stock")}
                   </span>
                 ) : (
                   <span className="chip chip-out">
-                    <span className="chip-dot" /> Out
+                    <span className="chip-dot" /> {t("out")}
                   </span>
                 )}
               </div>
