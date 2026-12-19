@@ -36,7 +36,7 @@ def _open(shop_slug: str) -> tuple[Session, Shop | None, list[Product]]:
     if shop is not None:
         products = list(
             db.scalars(
-                select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name)
+                select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name_ar)
             ).all()
         )
     return db, shop, products
@@ -52,13 +52,19 @@ def _record(db: Session, shop: Shop, query: str, result: str, product_id: int | 
 
 def _product_dict(shop: Shop, product: Product) -> dict:
     return {
-        "name": product.name,
+        "name": product.name_ar,
+        "name_ar": product.name_ar,
+        "name_en": product.name_en,
         "price": float(product.price),
         "currency": shop.currency,
         "in_stock": product.stock > 0,
         "stock": product.stock,
-        "description": product.description,
-        "category": product.category,
+        "description": product.description_ar,
+        "description_ar": product.description_ar,
+        "description_en": product.description_en,
+        "category": product.category_ar,
+        "category_ar": product.category_ar,
+        "category_en": product.category_en,
     }
 
 

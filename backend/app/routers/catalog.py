@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
@@ -12,6 +14,15 @@ from app.models import Product, Question, Shop
 from app.schemas import AskIn, AskOut
 
 router = APIRouter(tags=["catalog"])
+
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+
+
+def _lang(question: str, requested: str) -> str:
+    """A buyer is answered in the language they typed in unless the client says otherwise."""
+    if requested in ("ar", "en"):
+        return requested
+    return "ar" if ARABIC.search(question or "") else "en"
 
 
 def _shop_or_404(db: Session, slug: str) -> Shop:
@@ -52,12 +63,13 @@ async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOu
     products = list(
         db.scalars(select(Product).where(Product.shop_id == shop.id, Product.active.is_(True))).all()
     )
+    lang = _lang(payload.question, payload.lang)
     if is_policy_question(payload.question):
         matches = []
-        text, result = policy_answer(shop, payload.lang), "answered"
+        text, result = policy_answer(shop, lang), "answered"
     else:
         matches = search(products, payload.question, limit=3)
-        text, result = build_answer(shop, matches, payload.question, payload.lang)
+        text, result = build_answer(shop, matches, payload.question, lang)
     question = Question(
         shop_id=shop.id,
         query=payload.question[:400],
@@ -84,7 +96,9 @@ async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOu
         result=result,
         matched=[
             {
-                "name": p.name,
+                "name": p.name_ar,
+                "name_ar": p.name_ar,
+                "name_en": p.name_en,
                 "price": float(p.price),
                 "currency": shop.currency,
                 "in_stock": p.stock > 0,

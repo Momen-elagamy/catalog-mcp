@@ -70,7 +70,19 @@ def _same_word(query_token: str, haystack_token: str) -> bool:
 
 
 def score(product: Product, query_tokens: set[str]) -> int:
-    haystack = tokens(" ".join([product.name, product.description, product.category, product.sku]))
+    haystack = tokens(
+        " ".join(
+            [
+                product.name_ar,
+                product.name_en,
+                product.description_ar,
+                product.description_en,
+                product.category_ar,
+                product.category_en,
+                product.sku,
+            ]
+        )
+    )
     matched = 0
     for query_token in query_tokens:
         if any(_same_word(variant, candidate) for variant in variants(query_token) for candidate in haystack):
@@ -80,7 +92,7 @@ def score(product: Product, query_tokens: set[str]) -> int:
 
 def name_hits(product: Product, query_tokens: set[str]) -> int:
     """How many of the query's words appear in the product's own name. Used only to rank."""
-    name_tokens = tokens(product.name)
+    name_tokens = tokens(f"{product.name_ar} {product.name_en}")
     hits = 0
     for query_token in query_tokens:
         if any(_same_word(variant, candidate) for variant in variants(query_token) for candidate in name_tokens):
@@ -99,7 +111,7 @@ def search(products: list[Product], query: str, limit: int = 5) -> list[Product]
     needed = required_matches(query_tokens)
     hits = [(score(p, query_tokens), name_hits(p, query_tokens), p) for p in products]
     hits = [(s, n, p) for s, n, p in hits if s >= needed]
-    hits.sort(key=lambda row: (-row[0], -row[1], row[2].name))
+    hits.sort(key=lambda row: (-row[0], -row[1], row[2].name_ar))
     return [p for _, _, p in hits[:limit]]
 
 

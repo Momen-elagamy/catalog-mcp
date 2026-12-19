@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type CatalogPayload, type Shop } from "./api";
 import { CheckIcon, CodeIcon, CopyIcon } from "./icons";
 import { translator, type Lang } from "./i18n";
+import { pick } from "./text";
 
 type Props = {
   shop: Shop;
@@ -181,16 +182,17 @@ export default function CatalogPage({ shop, lang }: Props) {
           {catalog && view === "text" && (
             <div className="plain-doc">
               <p className="doc-head">
-                {(catalog.shop.name || "Demo shop").toUpperCase()} — {(catalog.shop.city || "").toUpperCase()}
+                {pick(lang, catalog.shop.name_ar || catalog.shop.name, catalog.shop.name_en).toUpperCase()} —{" "}
+                {pick(lang, catalog.shop.city_ar || catalog.shop.city, catalog.shop.city_en).toUpperCase()}
               </p>
-              <p>{catalog.shop.policy}</p>
+              <p>{pick(lang, catalog.shop.policy, catalog.shop.policy_en)}</p>
               <p>
                 last updated: {new Date(catalog.generated_at).toLocaleString()} · {catalog.product_count} products ·{" "}
                 {catalog.in_stock_count} in stock
               </p>
               {catalog.products.map((product) => (
                 <div key={product.id} className="doc-product">
-                  <p className="doc-name">{product.name}</p>
+                  <p className="doc-name">{pick(lang, product.name_ar || product.name, product.name_en)}</p>
                   <p>
                     price: {product.price} {product.currency}
                   </p>

@@ -15,21 +15,28 @@ class LoginIn(BaseModel):
 
 
 class ProductIn(BaseModel):
+    # Arabic is required, English is optional and falls back to Arabic.
     name: str = Field(min_length=1, max_length=200)
+    name_en: str = ""
     price: float = 0
     stock: int = 0
     description: str = ""
+    description_en: str = ""
     category: str = ""
+    category_en: str = ""
     sku: str = ""
 
 
 class ProductPatch(BaseModel):
     image_url: str | None = None
     name: str | None = None
+    name_en: str | None = None
     price: float | None = None
     stock: int | None = None
     description: str | None = None
+    description_en: str | None = None
     category: str | None = None
+    category_en: str | None = None
     sku: str | None = None
     active: bool | None = None
 
@@ -38,11 +45,18 @@ class ProductOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    # The plain fields are Arabic; the _ar/_en pairs carry both languages.
     name: str
+    name_ar: str
+    name_en: str = ""
     price: float
     stock: int
     description: str
+    description_ar: str
+    description_en: str = ""
     category: str
+    category_ar: str
+    category_en: str = ""
     sku: str
     active: bool
     updated_at: datetime
@@ -56,18 +70,28 @@ class ShopOut(BaseModel):
     id: int
     slug: str
     name: str
+    name_ar: str
+    name_en: str = ""
     city: str
+    city_ar: str
+    city_en: str = ""
     currency: str
     policy: str
+    policy_en: str = ""
     contact: str
+    contact_en: str = ""
 
 
 class ShopPatch(BaseModel):
     name: str | None = None
+    name_en: str | None = None
     city: str | None = None
+    city_en: str | None = None
     currency: str | None = None
     policy: str | None = None
+    policy_en: str | None = None
     contact: str | None = None
+    contact_en: str | None = None
 
 
 class ImportIn(BaseModel):
@@ -82,7 +106,8 @@ class ImportOut(BaseModel):
 
 class AskIn(BaseModel):
     question: str
-    lang: str = "en"
+    # empty means "answer in the language the question was typed in"
+    lang: str = ""
 
 
 class AskOut(BaseModel):

@@ -105,10 +105,16 @@ class OrderOut(BaseModel):
 class PublicShopOut(BaseModel):
     slug: str
     name: str
+    name_ar: str
+    name_en: str = ""
     city: str
+    city_ar: str
+    city_en: str = ""
     currency: str
     contact: str
+    contact_en: str = ""
     policy: str
+    policy_en: str = ""
     products: list[dict]
 
 

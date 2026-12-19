@@ -3,6 +3,7 @@ import { api, type Order, type PublicShop as ShopData } from "./api";
 import { Photo } from "./art";
 import { applyLang, categoryLabel, currencyLabel, storedLang, translator, type Lang } from "./i18n";
 import { MoonIcon, PlusIcon, SunIcon, XIcon } from "./icons";
+import { initials, pick } from "./text";
 
 type Props = {
   slug: string;
@@ -52,7 +53,8 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
     if (!shop) return [];
     const needle = query.trim().toLowerCase();
     return shop.products.filter((product) => {
-      const hit = !needle || `${product.name} ${categoryLabel(product.category, lang)}`.toLowerCase().includes(needle);
+      const label = `${product.name_ar || product.name} ${product.name_en || ""} ${product.category_ar || product.category} ${product.category_en || ""}`;
+      const hit = !needle || label.toLowerCase().includes(needle);
       const stock = filter === "all" || (filter === "in" ? product.stock > 0 : product.stock <= 0);
       return hit && stock;
     });
@@ -116,7 +118,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
     );
   }
 
-  const wa = whatsappNumber(shop.contact);
+  const wa = whatsappNumber(pick(lang, shop.contact, shop.contact_en));
   const waText = encodeURIComponent(
     placed
       ? `#${placed.id}\n${placed.items.map((item) => `${item.quantity} x ${item.name}`).join("\n")}\n${placed.total} ${currencyLabel(shop.currency, lang)}`
@@ -128,11 +130,13 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
       <header className="shop-head">
         <div className="shop-head-inner">
           <div className="shop-brand">
-            <span className="shop-mark">{shop.name.slice(0, 1)}</span>
+            <span className="shop-mark">{initials(pick(lang, shop.name_ar || shop.name, shop.name_en))}</span>
             <div>
-              <div className="shop-title">{shop.name}</div>
+              <div className="shop-title">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</div>
               <div className="shop-meta-line">
-                {[shop.city, `${shop.products.length} ${t("products")}`].filter(Boolean).join(" · ")}
+                {[pick(lang, shop.city_ar || shop.city, shop.city_en), `${shop.products.length} ${t("products")}`]
+                  .filter(Boolean)
+                  .join(" · ")}
               </div>
             </div>
           </div>
@@ -244,9 +248,15 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                     <article className="product-card" key={product.id}>
                       <Photo src={product.image} className="product-photo" />
                       <div className="product-body">
-                        <h3 className="product-name">{product.name}</h3>
-                        <p className="product-cat">{categoryLabel(product.category, lang)}</p>
-                        <p className="product-desc">{product.description}</p>
+                        <h3 className="product-name">
+                          {pick(lang, product.name_ar || product.name, product.name_en)}
+                        </h3>
+                        <p className="product-cat">
+                          {categoryLabel(pick(lang, product.category_ar || product.category, product.category_en), lang)}
+                        </p>
+                        <p className="product-desc">
+                          {pick(lang, product.description_ar || product.description, product.description_en)}
+                        </p>
                       </div>
                       <div className="product-foot">
                         <span className="product-price">
@@ -256,7 +266,13 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                         {product.stock > 0 ? (
                           <button
                             className="btn btn-secondary product-add"
-                            onClick={() => add(product.id, product.name, product.price)}
+                            onClick={() =>
+                              add(
+                                product.id,
+                                pick(lang, product.name_ar || product.name, product.name_en),
+                                product.price,
+                              )
+                            }
                           >
                             <PlusIcon size={13} />
                             {line ? `${t("added")} ${line.quantity}` : t("add")}
@@ -273,9 +289,11 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
 
             <section className="shop-policy">
               <p>
-                <b>{t("delivery")}</b> · {shop.policy}
+                <b>{t("delivery")}</b> · {pick(lang, shop.policy, shop.policy_en)}
               </p>
-              {shop.contact && <p className="muted small">{shop.contact}</p>}
+              {(shop.contact || shop.contact_en) && (
+                <p className="muted small">{pick(lang, shop.contact, shop.contact_en)}</p>
+              )}
             </section>
           </>
         )}

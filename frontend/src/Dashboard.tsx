@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
 import { counted, currencyLabel, translator, type Lang } from "./i18n";
+import { pick } from "./text";
 
 type Props = {
   shop: Shop;
@@ -54,6 +55,33 @@ function timeLabel(iso: string, lang: Lang) {
 
 export default function Dashboard({ shop, lang }: Props) {
   const t = translator(lang);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsBusy, setDetailsBusy] = useState(false);
+  const [detailsNote, setDetailsNote] = useState<string | null>(null);
+  const [details, setDetails] = useState({
+    name_ar: shop.name_ar || shop.name,
+    name_en: shop.name_en || "",
+    city_ar: shop.city_ar || shop.city,
+    city_en: shop.city_en || "",
+    policy: shop.policy || "",
+    policy_en: shop.policy_en || "",
+    contact: shop.contact || "",
+    contact_en: shop.contact_en || "",
+  });
+
+  async function saveDetails() {
+    setDetailsBusy(true);
+    setDetailsNote(null);
+    try {
+      await api.updateShop(shop.slug, details);
+      setDetailsNote(t("shop_saved"));
+    } catch (err) {
+      setDetailsNote(err instanceof Error ? err.message : "Could not save the shop details");
+    } finally {
+      setDetailsBusy(false);
+    }
+  }
+
   const [data, setData] = useState<DashboardData | null>(null);
   const [live, setLive] = useState(false);
   const [realtime, setRealtime] = useState<boolean | null>(null);
@@ -378,7 +406,7 @@ export default function Dashboard({ shop, lang }: Props) {
               data.ran_out.map((item) => (
                 <li key={item.id}>
                   <span className="list-text latin">
-                    {item.name}
+                    {pick(lang, item.name_ar || item.name, item.name_en)}
                     {item.asked && <span className="faint small">{t("asked_for")}</span>}
                   </span>
                   <span className="chip chip-out">{t("none_left")}</span>
@@ -431,6 +459,112 @@ export default function Dashboard({ shop, lang }: Props) {
             ))
           )}
         </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-head">
+          <div className="panel-title">{t("shop_details")}</div>
+          <button className="btn btn-quiet" onClick={() => setDetailsOpen((open) => !open)}>
+            {detailsOpen ? t("cancel") : t("shop_details")}
+          </button>
+        </div>
+        {detailsOpen && (
+          <div style={{ padding: 14 }}>
+            <label className="field">
+              <span className="field-label">
+                {t("name")} · {t("field_ar")}
+              </span>
+              <input
+                className="input"
+                value={details.name_ar}
+                onChange={(event) => setDetails({ ...details, name_ar: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("name")} · {t("field_en")}
+              </span>
+              <input
+                className="input"
+                placeholder={t("english_fallback")}
+                value={details.name_en}
+                onChange={(event) => setDetails({ ...details, name_en: event.target.value })}
+              />
+            </label>
+            <div className="field-pair">
+              <label className="field">
+                <span className="field-label">
+                  {t("city")} · {t("field_ar")}
+                </span>
+                <input
+                  className="input"
+                  value={details.city_ar}
+                  onChange={(event) => setDetails({ ...details, city_ar: event.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">
+                  {t("city")} · {t("field_en")}
+                </span>
+                <input
+                  className="input"
+                  value={details.city_en}
+                  onChange={(event) => setDetails({ ...details, city_en: event.target.value })}
+                />
+              </label>
+            </div>
+            <label className="field">
+              <span className="field-label">
+                {t("policy")} · {t("field_ar")}
+              </span>
+              <textarea
+                className="input"
+                rows={3}
+                value={details.policy}
+                onChange={(event) => setDetails({ ...details, policy: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("policy")} · {t("field_en")}
+              </span>
+              <textarea
+                className="input"
+                rows={3}
+                value={details.policy_en}
+                onChange={(event) => setDetails({ ...details, policy_en: event.target.value })}
+              />
+            </label>
+            <div className="field-pair">
+              <label className="field">
+                <span className="field-label">
+                  {t("contact")} · {t("field_ar")}
+                </span>
+                <input
+                  className="input"
+                  value={details.contact}
+                  onChange={(event) => setDetails({ ...details, contact: event.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">
+                  {t("contact")} · {t("field_en")}
+                </span>
+                <input
+                  className="input"
+                  value={details.contact_en}
+                  onChange={(event) => setDetails({ ...details, contact_en: event.target.value })}
+                />
+              </label>
+            </div>
+            <div className="dialog-actions">
+              {detailsNote && <span className="faint small">{detailsNote}</span>}
+              <button className="btn btn-primary" onClick={saveDetails} disabled={detailsBusy || !details.name_ar.trim()}>
+                {t("save")}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <p className="footnote">{t("restock_note")}</p>

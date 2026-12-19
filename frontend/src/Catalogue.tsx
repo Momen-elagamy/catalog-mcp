@@ -3,6 +3,7 @@ import { api, type Product, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
 import { categoryLabel, currencyLabel, selectionLabel, translator, type Lang } from "./i18n";
+import { pick } from "./text";
 
 type Props = {
   shop: Shop;
@@ -26,7 +27,19 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
   const [pasteText, setPasteText] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [newRow, setNewRow] = useState({ name: "", price: "", stock: "" });
+  const [newRow, setNewRow] = useState({ name: "", name_en: "", price: "", stock: "" });
+  const [editFor, setEditFor] = useState<Product | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name_ar: "",
+    name_en: "",
+    category_ar: "",
+    category_en: "",
+    description_ar: "",
+    description_en: "",
+    price: "",
+    stock: "",
+  });
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "name", dir: 1 });
@@ -70,7 +83,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
     try {
       const updated = await api.updateProduct(shop.slug, row.id, patch);
       setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      flash(`Saved ${updated.name}. The page the AI reads is updating.`);
+      flash(`${t("product_saved")} ${pick(lang, updated.name_ar || updated.name, updated.name_en)}`);
       setSavedId(updated.id);
       window.clearTimeout(savedTimer.current);
       savedTimer.current = window.setTimeout(() => setSavedId(null), 1400);
@@ -115,10 +128,11 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
     try {
       await api.createProduct(shop.slug, {
         name: newRow.name.trim(),
+        name_en: newRow.name_en.trim(),
         price: Number(newRow.price || 0),
         stock: Number(newRow.stock || 0),
       });
-      setNewRow({ name: "", price: "", stock: "" });
+      setNewRow({ name: "", name_en: "", price: "", stock: "" });
       flash("Product added.");
       refresh();
     } catch (err) {
@@ -140,8 +154,47 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
     }
   }
 
+  function openEdit(row: Product) {
+    setEditFor(row);
+    setEditForm({
+      name_ar: row.name_ar || row.name,
+      name_en: row.name_en || "",
+      category_ar: row.category_ar || row.category,
+      category_en: row.category_en || "",
+      description_ar: row.description_ar || row.description,
+      description_en: row.description_en || "",
+      price: String(row.price),
+      stock: String(row.stock),
+    });
+  }
+
+  async function saveEdit() {
+    if (!editFor) return;
+    setEditBusy(true);
+    setError(null);
+    try {
+      const updated = await api.updateProduct(shop.slug, editFor.id, {
+        name: editForm.name_ar.trim(),
+        name_en: editForm.name_en.trim(),
+        category: editForm.category_ar.trim(),
+        category_en: editForm.category_en.trim(),
+        description: editForm.description_ar.trim(),
+        description_en: editForm.description_en.trim(),
+        price: Number(editForm.price || 0),
+        stock: Number(editForm.stock || 0),
+      });
+      setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setEditFor(null);
+      flash(t("product_saved"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save that product");
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
   async function removeRow(row: Product) {
-    if (!confirm(`Remove ${row.name} from the catalogue?`)) return;
+    if (!confirm(`Remove ${pick(lang, row.name_ar || row.name, row.name_en)} from the catalogue?`)) return;
     try {
       await api.deleteProduct(shop.slug, row.id);
       setSelected((prev) => prev.filter((id) => id !== row.id));
@@ -191,12 +244,16 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const filtered = rows.filter((row) => {
-      const matchesQuery = !needle || `${row.name} ${row.category}`.toLowerCase().includes(needle);
+      const haystack = `${row.name_ar || row.name} ${row.name_en || ""} ${row.category_ar || row.category} ${row.category_en || ""}`;
+      const matchesQuery = !needle || haystack.toLowerCase().includes(needle);
       const matchesFilter = filter === "all" || (filter === "in" ? row.stock > 0 : row.stock <= 0);
       return matchesQuery && matchesFilter;
     });
     return filtered.sort((a, b) => {
-      if (sort.key === "name") return a.name.localeCompare(b.name) * sort.dir;
+      if (sort.key === "name")
+        return pick(lang, a.name_ar || a.name, a.name_en).localeCompare(
+          pick(lang, b.name_ar || b.name, b.name_en),
+        ) * sort.dir;
       if (sort.key === "price") return (a.price - b.price) * sort.dir;
       return (a.stock - b.stock) * sort.dir;
     });
@@ -398,7 +455,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                   className="check"
                   checked={selected.includes(row.id)}
                   onChange={() => toggleRow(row.id)}
-                  aria-label={`${t("product")} ${row.name}`}
+                  aria-label={`${t("product")} ${pick(lang, row.name_ar || row.name, row.name_en)}`}
                 />
               </span>
               <span className="cell-thumb">
@@ -413,9 +470,15 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                   <Photo src={productImage(shop.slug, row)} className="thumb" />
                 </button>
               </span>
-              <span className="cell-name" title={row.name}>
-                <span className="name-text">{row.name}</span>
-                <span className="cell-cat">{row.category ? categoryLabel(row.category, lang) : "—"}</span>
+              <span className="cell-name" title={pick(lang, row.name_ar || row.name, row.name_en)}>
+                <button className="name-text" onClick={() => openEdit(row)} title={t("edit_product")}>
+                  {pick(lang, row.name_ar || row.name, row.name_en)}
+                </button>
+                <span className="cell-cat">
+                  {pick(lang, row.category_ar || row.category, row.category_en)
+                    ? categoryLabel(pick(lang, row.category_ar || row.category, row.category_en), lang)
+                    : "—"}
+                </span>
               </span>
               <div className="cell-nums">
                 <label className="cell-field cell-price">
@@ -427,7 +490,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                       type="number"
                       min="0"
                       step="1"
-                      aria-label={`${t("price")} ${row.name}`}
+                      aria-label={`${t("price")} ${pick(lang, row.name_ar || row.name, row.name_en)}`}
                       defaultValue={row.price}
                       onFocus={(event) => event.currentTarget.select()}
                       onBlur={(event) => {
@@ -445,7 +508,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                       type="number"
                       min="0"
                       step="1"
-                      aria-label={`${t("stock")} ${row.name}`}
+                      aria-label={`${t("stock")} ${pick(lang, row.name_ar || row.name, row.name_en)}`}
                       defaultValue={row.stock}
                       onFocus={(event) => event.currentTarget.select()}
                       onBlur={(event) => {
@@ -475,7 +538,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                 <button
                   className="row-delete"
                   title={t("remove")}
-                  aria-label={`${t("remove")} ${row.name}`}
+                  aria-label={`${t("remove")} ${pick(lang, row.name_ar || row.name, row.name_en)}`}
                   onClick={() => removeRow(row)}
                 >
                   <XIcon size={13} />
@@ -522,6 +585,16 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                 aria-label={t("new_product_name")}
                 value={newRow.name}
                 onChange={(event) => setNewRow({ ...newRow, name: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") addProduct();
+                }}
+              />
+              <input
+                className="text-input"
+                placeholder={t("name_en_optional")}
+                aria-label={t("name_en_optional")}
+                value={newRow.name_en}
+                onChange={(event) => setNewRow({ ...newRow, name_en: event.target.value })}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") addProduct();
                 }}
@@ -601,10 +674,111 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
         </p>
       )}
 
+      {editFor && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-label={t("edit_product")}>
+          <div className="dialog">
+            <h2>{t("edit_product")}</h2>
+            <label className="field">
+              <span className="field-label">
+                {t("name")} · {t("field_ar")}
+              </span>
+              <input
+                className="input"
+                value={editForm.name_ar}
+                onChange={(event) => setEditForm({ ...editForm, name_ar: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("name")} · {t("field_en")}
+              </span>
+              <input
+                className="input"
+                value={editForm.name_en}
+                placeholder={t("english_fallback")}
+                onChange={(event) => setEditForm({ ...editForm, name_en: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("category")} · {t("field_ar")}
+              </span>
+              <input
+                className="input"
+                value={editForm.category_ar}
+                onChange={(event) => setEditForm({ ...editForm, category_ar: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("category")} · {t("field_en")}
+              </span>
+              <input
+                className="input"
+                value={editForm.category_en}
+                onChange={(event) => setEditForm({ ...editForm, category_en: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("description")} · {t("field_ar")}
+              </span>
+              <textarea
+                className="input"
+                rows={2}
+                value={editForm.description_ar}
+                onChange={(event) => setEditForm({ ...editForm, description_ar: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("description")} · {t("field_en")}
+              </span>
+              <textarea
+                className="input"
+                rows={2}
+                value={editForm.description_en}
+                onChange={(event) => setEditForm({ ...editForm, description_en: event.target.value })}
+              />
+            </label>
+            <div className="field-pair">
+              <label className="field">
+                <span className="field-label">{t("price")}</span>
+                <input
+                  className="input"
+                  type="number"
+                  min="0"
+                  value={editForm.price}
+                  onChange={(event) => setEditForm({ ...editForm, price: event.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">{t("stock")}</span>
+                <input
+                  className="input"
+                  type="number"
+                  min="0"
+                  value={editForm.stock}
+                  onChange={(event) => setEditForm({ ...editForm, stock: event.target.value })}
+                />
+              </label>
+            </div>
+            <div className="dialog-actions">
+              <button className="btn btn-quiet" onClick={() => setEditFor(null)} disabled={editBusy}>
+                {t("cancel")}
+              </button>
+              <button className="btn btn-primary" onClick={saveEdit} disabled={editBusy || !editForm.name_ar.trim()}>
+                {t("save")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {photoFor && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label={t("product_photo")}>
           <div className="dialog photo-dialog">
-            <h2>{photoFor.name}</h2>
+            <h2>{pick(lang, photoFor.name_ar || photoFor.name, photoFor.name_en)}</h2>
             <div className="photo-preview">
               <Photo src={productImage(shop.slug, photoFor)} className="photo-large" />
             </div>

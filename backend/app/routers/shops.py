@@ -32,7 +32,7 @@ def update_shop(
     shop = get_owned_shop(slug, db, user)
     for field, value in payload.model_dump(exclude_unset=True).items():
         if value is not None:
-            setattr(shop, field, value)
+            setattr(shop, {"name": "name_ar", "city": "city_ar"}.get(field, field), value)
     db.commit()
     db.refresh(shop)
     schedule_rebuild(shop.slug)

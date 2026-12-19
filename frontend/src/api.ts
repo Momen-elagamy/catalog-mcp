@@ -1,10 +1,16 @@
 export type Product = {
   id: number;
   name: string;
+  name_ar?: string;
+  name_en?: string;
   price: number;
   stock: number;
   description: string;
+  description_ar?: string;
+  description_en?: string;
   category: string;
+  category_ar?: string;
+  category_en?: string;
   sku: string;
   active: boolean;
   updated_at: string;
@@ -16,21 +22,46 @@ export type Shop = {
   id: number;
   slug: string;
   name: string;
+  name_ar?: string;
+  name_en?: string;
   city: string;
+  city_ar?: string;
+  city_en?: string;
   currency: string;
   policy: string;
+  policy_en?: string;
   contact: string;
+  contact_en?: string;
 };
 
 export type CatalogPayload = {
-  shop: { slug: string; name: string; city: string; currency: string; contact: string; policy: string };
+  shop: {
+    slug: string;
+    name: string;
+    name_ar?: string;
+    name_en?: string;
+    city: string;
+    city_ar?: string;
+    city_en?: string;
+    currency: string;
+    contact: string;
+    contact_en?: string;
+    policy: string;
+    policy_en?: string;
+  };
   product_count: number;
   in_stock_count: number;
   products: {
     id: number;
     name: string;
+    name_ar?: string;
+    name_en?: string;
     description: string;
+    description_ar?: string;
+    description_en?: string;
     category: string;
+    category_ar?: string;
+    category_en?: string;
     price: number;
     currency: string;
     in_stock: boolean;
@@ -41,12 +72,12 @@ export type CatalogPayload = {
 };
 
 export type Dashboard = {
-  shop: { slug: string; name: string; currency: string };
+  shop: { slug: string; name: string; name_ar?: string; name_en?: string; currency: string };
   window_days: number;
   totals: { questions: number; answered: number; no_match: number; out_of_stock: number };
   top_questions: { query: string; count: number; last_asked: string }[];
   not_in_catalog: { query: string; count: number; last_asked: string }[];
-  ran_out: { id: number; name: string; price: number; asked: boolean }[];
+  ran_out: { id: number; name: string; name_ar?: string; name_en?: string; price: number; asked: boolean }[];
   recent: { id: number; query: string; result: string; source: string; created_at: string }[];
   live_viewers: number;
 };
@@ -183,6 +214,8 @@ export const api = {
       body: JSON.stringify({ disabled }),
     }),
   shop: (slug: string) => request<Shop>(`/api/shops/${slug}`),
+  updateShop: (slug: string, payload: Partial<Shop>) =>
+    request<Shop>(`/api/shops/${slug}`, { method: "PATCH", body: JSON.stringify(payload) }),
   products: (slug: string) => request<Product[]>(`/api/shops/${slug}/products`),
   createProduct: (slug: string, payload: Partial<Product>) =>
     request<Product>(`/api/shops/${slug}/products`, { method: "POST", body: JSON.stringify(payload) }),

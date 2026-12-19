@@ -43,25 +43,37 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
         raise HTTPException(status_code=404, detail="This shop is not available")
     products = list(
         db.scalars(
-            select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name)
+            select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name_ar)
         ).all()
     )
     return PublicShopOut(
         slug=shop.slug,
-        name=shop.name,
-        city=shop.city,
+        name=shop.name_ar,
+        name_ar=shop.name_ar,
+        name_en=shop.name_en,
+        city=shop.city_ar,
+        city_ar=shop.city_ar,
+        city_en=shop.city_en,
         currency=shop.currency,
         contact=shop.contact,
+        contact_en=shop.contact_en,
         policy=shop.policy,
+        policy_en=shop.policy_en,
         products=[
             {
                 "id": p.id,
-                "name": p.name,
-                "category": p.category,
+                "name": p.name_ar,
+                "name_ar": p.name_ar,
+                "name_en": p.name_en,
+                "category": p.category_ar,
+                "category_ar": p.category_ar,
+                "category_en": p.category_en,
                 "price": float(p.price),
                 "stock": p.stock,
                 "in_stock": p.stock > 0,
-                "description": p.description,
+                "description": p.description_ar,
+                "description_ar": p.description_ar,
+                "description_en": p.description_en,
                 "image": (
                     f"/shops/{shop.slug}/products/{p.id}/image?v={int(p.updated_at.timestamp())}"
                     if p.image_data

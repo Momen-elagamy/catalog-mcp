@@ -50,7 +50,7 @@ def _shop_for(db: Session, user: User) -> Shop:
         return shop
     shop = Shop(
         slug=_unique_slug(db, user.name or user.email.split("@")[0]),
-        name=user.name or "My shop",
+        name_ar=user.name or "My shop",
         owner_id=user.id,
     )
     db.add(shop)

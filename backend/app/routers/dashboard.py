@@ -65,20 +65,33 @@ def dashboard(
         db.scalars(
             select(Product)
             .where(Product.shop_id == shop.id, Product.stock <= 0, Product.active.is_(True))
-            .order_by(Product.name)
+            .order_by(Product.name_ar)
             .limit(10)
         ).all()
     )
     asked_ids = {q.product_id for q in window if q.result == "out_of_stock"}
 
     return {
-        "shop": {"slug": shop.slug, "name": shop.name, "currency": shop.currency},
+        "shop": {
+            "slug": shop.slug,
+            "name": shop.name_ar,
+            "name_ar": shop.name_ar,
+            "name_en": shop.name_en,
+            "currency": shop.currency,
+        },
         "window_days": days,
         "totals": totals,
         "top_questions": top_questions,
         "not_in_catalog": not_in_catalog,
         "ran_out": [
-            {"id": p.id, "name": p.name, "price": float(p.price), "asked": p.id in asked_ids}
+            {
+                "id": p.id,
+                "name": p.name_ar,
+                "name_ar": p.name_ar,
+                "name_en": p.name_en,
+                "price": float(p.price),
+                "asked": p.id in asked_ids,
+            }
             for p in out_of_stock
         ],
         "recent": [

@@ -79,11 +79,18 @@ class Shop(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)
-    name: Mapped[str] = mapped_column(String(160))
+    # Content is bilingual. The Arabic field is the one every shop fills in; the
+    # English field is optional and falls back to Arabic when it is empty, so a
+    # shop that only writes Arabic still reads correctly in either mode.
+    name_ar: Mapped[str] = mapped_column(String(160))
+    name_en: Mapped[str] = mapped_column(String(160), default="")
     currency: Mapped[str] = mapped_column(String(8), default="EGP")
-    city: Mapped[str] = mapped_column(String(80), default="")
+    city_ar: Mapped[str] = mapped_column(String(80), default="")
+    city_en: Mapped[str] = mapped_column(String(80), default="")
     policy: Mapped[str] = mapped_column(Text, default="")
+    policy_en: Mapped[str] = mapped_column(Text, default="")
     contact: Mapped[str] = mapped_column(String(160), default="")
+    contact_en: Mapped[str] = mapped_column(String(160), default="")
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -91,16 +98,40 @@ class Shop(Base):
     products: Mapped[list["Product"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
     orders: Mapped[list["Order"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
 
+    @property
+    def name(self) -> str:
+        """Arabic-first name, for code paths that are not language aware."""
+        return self.name_ar
+
+    @property
+    def city(self) -> str:
+        return self.city_ar
+
+    def name_for(self, lang: str) -> str:
+        return (self.name_en or self.name_ar) if lang == "en" else self.name_ar
+
+    def city_for(self, lang: str) -> str:
+        return (self.city_en or self.city_ar) if lang == "en" else self.city_ar
+
+    def policy_for(self, lang: str) -> str:
+        return (self.policy_en or self.policy) if lang == "en" else self.policy
+
+    def contact_for(self, lang: str) -> str:
+        return (self.contact_en or self.contact) if lang == "en" else self.contact
+
 
 class Product(Base):
     __tablename__ = "products"
-    __table_args__ = (UniqueConstraint("shop_id", "name", name="uq_product_shop_name"),)
+    __table_args__ = (UniqueConstraint("shop_id", "name_ar", name="uq_product_shop_name"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
-    name: Mapped[str] = mapped_column(String(200))
-    description: Mapped[str] = mapped_column(Text, default="")
-    category: Mapped[str] = mapped_column(String(80), default="")
+    name_ar: Mapped[str] = mapped_column(String(200))
+    name_en: Mapped[str] = mapped_column(String(200), default="")
+    description_ar: Mapped[str] = mapped_column(Text, default="")
+    description_en: Mapped[str] = mapped_column(Text, default="")
+    category_ar: Mapped[str] = mapped_column(String(80), default="")
+    category_en: Mapped[str] = mapped_column(String(80), default="")
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     stock: Mapped[int] = mapped_column(Integer, default=0)
     sku: Mapped[str] = mapped_column(String(80), default="")
@@ -116,6 +147,28 @@ class Product(Base):
     @property
     def has_image(self) -> bool:
         return bool(self.image_data)
+
+    @property
+    def name(self) -> str:
+        """Arabic-first name, for code paths that are not language aware."""
+        return self.name_ar
+
+    @property
+    def description(self) -> str:
+        return self.description_ar
+
+    @property
+    def category(self) -> str:
+        return self.category_ar
+
+    def name_for(self, lang: str) -> str:
+        return (self.name_en or self.name_ar) if lang == "en" else self.name_ar
+
+    def description_for(self, lang: str) -> str:
+        return (self.description_en or self.description_ar) if lang == "en" else self.description_ar
+
+    def category_for(self, lang: str) -> str:
+        return (self.category_en or self.category_ar) if lang == "en" else self.category_ar
 
 
 class Question(Base):

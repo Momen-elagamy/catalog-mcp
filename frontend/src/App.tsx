@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken, type Account, type Shop, type TokenAccount } from "./api";
 import { applyTheme, readTheme, storedTheme, systemTheme, type Theme } from "./theme";
 import { applyLang, storeLang, storedLang, translator, type Lang } from "./i18n";
+import { initials, pick } from "./text";
 import { BrandMark, CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
 import Auth from "./Auth";
 import Catalogue from "./Catalogue";
@@ -11,13 +12,6 @@ import Admin from "./Admin";
 import PublicShop from "./PublicShop";
 
 type Tab = "catalogue" | "page" | "dashboard" | "admin";
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "S";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(readTheme);
@@ -197,10 +191,14 @@ export default function App() {
 
         <div className="side-foot">
           <div className="shop-card">
-            <span className="shop-tile">{initials(shop.name)}</span>
+            <span className="shop-tile">
+              {initials(pick(lang, shop.name_ar || shop.name, shop.name_en))}
+            </span>
             <div className="shop-meta">
-              <div className="shop-name">{shop.name}</div>
-              <div className="shop-sub">{[shop.city, shop.currency].filter(Boolean).join(" · ")}</div>
+              <div className="shop-name">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</div>
+              <div className="shop-sub">
+                {[pick(lang, shop.city_ar || shop.city, shop.city_en), shop.currency].filter(Boolean).join(" · ")}
+              </div>
             </div>
           </div>
           <a className="btn btn-secondary btn-block" href={`/shops/${shop.slug}`} target="_blank" rel="noreferrer">
@@ -215,7 +213,7 @@ export default function App() {
       <div className="main">
         <header className="topbar">
           <div className="crumbs">
-            <b>{shop.name}</b>
+            <b>{pick(lang, shop.name_ar || shop.name, shop.name_en)}</b>
             <span className="crumb-sep">/</span>
             <span>{active.label}</span>
           </div>
@@ -223,7 +221,9 @@ export default function App() {
             {langSwitch}
             {themeButton}
             <button className="account" onClick={signOut} title={t("sign_out")}>
-              <span className="avatar">{initials(account.name || shop.name)}</span>
+              <span className="avatar">
+                {initials(account.name || pick(lang, shop.name_ar || shop.name, shop.name_en))}
+              </span>
               <span className="account-name">{account.role === "admin" ? "Admin" : t("owner")}</span>
             </button>
           </div>
