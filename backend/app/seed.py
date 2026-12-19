@@ -83,12 +83,11 @@ def seed() -> None:
             db.commit()
             db.refresh(shop)
 
-        existing = {name for name in db.scalars(select(Product.name).where(Product.shop_id == shop.id))}
+        existing = {p.name: p for p in db.scalars(select(Product).where(Product.shop_id == shop.id))}
         for name, price, stock, category, description in PRODUCTS:
-            if name in existing:
-                continue
-            db.add(
-                Product(
+            product = existing.get(name)
+            if product is None:
+                product = Product(
                     shop_id=shop.id,
                     name=name,
                     price=Decimal(price),
@@ -96,7 +95,11 @@ def seed() -> None:
                     category=category,
                     description=description,
                 )
-            )
+                db.add(product)
+            # A photograph dropped into seed_images comes back on every reseed.
+            image = _seed_image(name)
+            if image is not None and not product.image_data:
+                product.image_data, product.image_type = image
         db.commit()
         payload = write_catalog(db, shop)
         print(f"seeded shop '{shop.slug}' with {payload['product_count']} products")
