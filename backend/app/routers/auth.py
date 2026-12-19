@@ -19,13 +19,22 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.config import email_delivery_ready, get_settings
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import OtpCode, Shop, User
 from app.otp import generate_code, hash_code, matches, send_code
 from app.schemas import LoginIn
-from app.schemas_accounts import CodeSentOut, EmailIn, MeOut, ResetIn, SignupIn, TokenAccountOut, VerifyIn
+from app.schemas_accounts import (
+    CodeSentOut,
+    EmailIn,
+    MeOut,
+    ResetIn,
+    SignupIn,
+    SignupOut,
+    TokenAccountOut,
+    VerifyIn,
+)
 from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -91,7 +100,7 @@ def _send(db: Session, email: str, purpose: str) -> CodeSentOut:
     return CodeSentOut(
         provider=provider,
         expires_in=settings.otp_ttl_minutes * 60,
-        dev_code=code if settings.otp_debug and provider == "console" else None,
+        dev_code=code if settings.otp_debug else None,
     )
 
 
@@ -119,30 +128,33 @@ def _check(db: Session, email: str, code: str, purpose: str) -> OtpCode:
     return row
 
 
-def _promote_admin(user: User) -> None:
-    settings = get_settings()
-    if settings.admin_email and user.email == settings.admin_email.strip().lower():
-        user.role = "admin"
-
-
-@router.post("/signup", response_model=CodeSentOut)
+@router.post("/signup", response_model=SignupOut)
 def signup(payload: SignupIn, db: Session = Depends(get_db)) -> CodeSentOut:
     email = payload.email.strip().lower()
     if db.scalar(select(User).where(User.email == email)) is not None:
         raise HTTPException(status_code=409, detail="That email already has an account. Sign in instead.")
     # No role is granted here. The address is only a claim until a code sent to
     # it comes back, so elevation waits for verify().
+    # No role is granted here: an address is a claim, and admin is set by hand
+    # on the row. Nothing typed at sign-up can raise an account's privileges.
     user = User(
         email=email,
         name=payload.name.strip(),
         password_hash=hash_password(payload.password),
         is_verified=False,
+        role="owner",
     )
     db.add(user)
     db.commit()
     db.refresh(user)
     _shop_for(db, user, payload.shop_name)
-    return _send(db, email, "verify")
+    if not email_delivery_ready():
+        # No sender on this deployment: sign them in straight away, unverified,
+        # as a plain owner. Nothing more is granted, and the demo stays usable.
+        issued = _issue(db, user)
+        return SignupOut(**issued.model_dump(), provider="none", email_delivery=False)
+    sent = _send(db, email, "verify")
+    return SignupOut(**sent.model_dump(), email_delivery=True)
 
 
 @router.post("/verify", response_model=TokenAccountOut)
@@ -153,7 +165,6 @@ def verify(payload: VerifyIn, db: Session = Depends(get_db)) -> TokenAccountOut:
         raise HTTPException(status_code=404, detail="No account with that email")
     _check(db, email, payload.code, "verify")
     user.is_verified = True
-    _promote_admin(user)
     db.commit()
     db.refresh(user)
     return _issue(db, user)
@@ -178,9 +189,8 @@ def login(payload: LoginIn, db: Session = Depends(get_db)) -> TokenAccountOut:
         raise HTTPException(status_code=401, detail="Wrong email or password")
     if user.is_disabled:
         raise HTTPException(status_code=403, detail="This account is switched off. Talk to the admin.")
-    if not user.is_verified:
+    if email_delivery_ready() and not user.is_verified:
         raise HTTPException(status_code=403, detail="Verify your email first. We can send a new code.")
-    _promote_admin(user)
     db.commit()
     return _issue(db, user)
 
@@ -190,6 +200,11 @@ def forgot(payload: EmailIn, db: Session = Depends(get_db)) -> CodeSentOut:
     email = payload.email.strip().lower()
     if db.scalar(select(User).where(User.email == email)) is None:
         raise HTTPException(status_code=404, detail="No account with that email")
+    if not email_delivery_ready():
+        raise HTTPException(
+            status_code=503,
+            detail="Email delivery is not configured on this site yet, so password reset is unavailable. Ask the site owner.",
+        )
     return _send(db, email, "reset")
 
 
@@ -286,7 +301,6 @@ def google_callback(request: Request, code: str = "", db: Session = Depends(get_
             is_verified=True,
             google_sub=str(profile.get("sub", ""))[:120],
         )
-        _promote_admin(user)
         db.add(user)
         db.commit()
         db.refresh(user)

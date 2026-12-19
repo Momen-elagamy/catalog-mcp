@@ -78,3 +78,18 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def email_delivery_ready() -> bool:
+    """True only when a real sender is configured and can carry a code.
+
+    The console provider writes the code to the server log, which no customer
+    can read, so it does not count as delivery.
+    """
+    settings = get_settings()
+    provider = (settings.otp_provider or "console").lower()
+    if provider == "resend":
+        return bool(settings.resend_api_key and settings.otp_from_email)
+    if provider == "smtp":
+        return bool(settings.smtp_host and settings.smtp_port)
+    return False

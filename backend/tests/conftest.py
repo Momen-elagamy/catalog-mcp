@@ -40,3 +40,20 @@ def auth(client):
     response = client.post("/api/auth/token", json={"email": "demo@catalog.dev", "password": "demo1234"})
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture()
+def email_delivery(monkeypatch):
+    """Pretend a real sender is configured, so the code path runs in tests.
+
+    Nothing is actually delivered: the SMTP host refuses at once and the code
+    row still exists, which is exactly what the verify endpoint reads.
+    """
+    from app.config import get_settings
+
+    monkeypatch.setenv("OTP_PROVIDER", "smtp")
+    monkeypatch.setenv("SMTP_HOST", "127.0.0.1")
+    monkeypatch.setenv("SMTP_PORT", "1")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()

@@ -62,6 +62,26 @@ class CodeSentOut(BaseModel):
     dev_code: str | None = None
 
 
+class SignupOut(BaseModel):
+    """Either "we sent you a code" or, when no sender exists, a session.
+
+    The two shapes share one response so a deployment without email can still
+    create plain owner accounts without granting anything.
+    """
+
+    sent: bool = False
+    provider: str = "none"
+    expires_in: int = 0
+    dev_code: str | None = None
+    email_delivery: bool = False
+    access_token: str | None = None
+    token_type: str = "bearer"
+    shop_slug: str | None = None
+    email: str | None = None
+    name: str = ""
+    role: str = "owner"
+
+
 class MeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

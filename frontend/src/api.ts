@@ -220,6 +220,17 @@ export type AdminOverview = {
 
 export type CodeSent = { sent: boolean; provider: string; expires_in: number; dev_code: string | null };
 
+/** Sign-up answers either with a code to type, or with a session when this
+ *  deployment has no email sender configured. */
+export type SignupResult = CodeSent & {
+  email_delivery?: boolean;
+  access_token?: string | null;
+  shop_slug?: string | null;
+  email?: string | null;
+  name?: string;
+  role?: string;
+};
+
 export const api = {
   login: (email: string, password: string) =>
     request<TokenAccount>("/api/auth/token", {
@@ -227,7 +238,7 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   signup: (payload: { name: string; email: string; password: string; shop_name: string }) =>
-    request<CodeSent>("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
+    request<SignupResult>("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
   verify: (email: string, code: string) =>
     request<TokenAccount>("/api/auth/verify", { method: "POST", body: JSON.stringify({ email, code }) }),
   resend: (email: string) =>

@@ -16,7 +16,7 @@ def _signup(client, email="nour@example.com", password="secret12345", shop="Nour
     return response.json()
 
 
-def test_signup_needs_the_code_before_the_account_works(client):
+def test_signup_needs_the_code_before_the_account_works(client, email_delivery):
     sent = _signup(client)
     assert sent["dev_code"]
 
@@ -40,21 +40,24 @@ def test_signup_needs_the_code_before_the_account_works(client):
 def test_a_new_account_starts_with_an_empty_shop_of_its_own(client):
     """Signing up is all it takes: the shop exists, empty, and only theirs."""
     email = "new-shop@example.com"
-    client.post(
+    signed = client.post(
         "/api/auth/signup",
         json={"name": "هدى", "email": email, "password": "secret12345", "shop_name": "متجر هدى"},
     )
-    code = client.post("/api/auth/forgot", json={"email": email})
-    assert code.status_code in (200, 400)  # a verified account would answer differently
-    # the account exists and the shop is theirs from the moment they signed up
-    token = client.post("/api/auth/token", json={"email": email, "password": "secret12345"})
-    assert token.status_code in (200, 403)
-    if token.status_code == 200:
-        headers = {"Authorization": f"Bearer {token.json()['access_token']}"}
-        shops = client.get("/api/shops", headers=headers).json()
-        assert len(shops) == 1
-        assert shops[0]["name_ar"] == "متجر هدى"
-        assert client.get(f"/api/shops/{shops[0]['slug']}/products", headers=headers).json() == []
+    assert signed.status_code == 200, signed.text
+    body = signed.json()
+    # No sender on this deployment: the account is signed in at once, unverified,
+    # as a plain owner.
+    assert body["email_delivery"] is False
+    assert body["access_token"]
+    assert body["role"] == "owner"
+    headers = {"Authorization": f"Bearer {body['access_token']}"}
+    shops = client.get("/api/shops", headers=headers).json()
+    assert len(shops) == 1
+    assert shops[0]["name_ar"] == "متجر هدى"
+    assert client.get(f"/api/shops/{shops[0]['slug']}/products", headers=headers).json() == []
+    # Password reset says plainly that email is not wired up, instead of failing silently.
+    assert client.post("/api/auth/forgot", json={"email": email}).status_code == 503
 
 
 def test_duplicate_signup_is_refused(client):
@@ -65,7 +68,7 @@ def test_duplicate_signup_is_refused(client):
     assert again.status_code == 409
 
 
-def test_password_reset_by_code(client):
+def test_password_reset_by_code(client, email_delivery):
     sent = client.post("/api/auth/forgot", json={"email": "nour@example.com"})
     assert sent.status_code == 200
     code = sent.json()["dev_code"]
@@ -113,7 +116,7 @@ def test_an_out_of_stock_item_cannot_be_ordered(client, auth):
     assert response.status_code == 409
 
 
-def test_admin_area_is_for_admins_only(client, auth):
+def test_admin_area_is_for_admins_only(client, auth, email_delivery):
     anonymous = client.get("/api/admin/overview")
     assert anonymous.status_code == 401
 

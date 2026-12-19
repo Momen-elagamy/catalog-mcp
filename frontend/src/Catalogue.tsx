@@ -638,29 +638,27 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           </div>
         )}
 
-        <div className="table-foot">
-          <span>
-            {visible.length === 0
-              ? t("no_products_show")
-              : `${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, visible.length)} ${t("of_total")} ${
-                  visible.length
-                }`}{" "}
-            · {t("edits_save")}
-          </span>
-          {visible.length > 0 && (
-          <div className="pager">
-            <span className="pager-info">
-              {t("page_of")} {current} / {pageCount}
+        {/* A table footer belongs to a table. With no rows there is nothing to count,
+            page or edit, and the empty state above already says so. */}
+        {visible.length > 0 && (
+          <div className="table-foot">
+            <span>
+              {`${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, visible.length)} ${t("of_total")} ${visible.length}`}{" "}
+              · {t("edits_save")}
             </span>
-            <button onClick={() => setPage(Math.max(1, current - 1))} disabled={current === 1}>
-              {t("previous")}
-            </button>
-            <button onClick={() => setPage(Math.min(pageCount, current + 1))} disabled={current === pageCount}>
-              {t("next")}
-            </button>
+            <div className="pager">
+              <span className="pager-info">
+                {t("page_of")} {current} / {pageCount}
+              </span>
+              <button onClick={() => setPage(Math.max(1, current - 1))} disabled={current === 1}>
+                {t("previous")}
+              </button>
+              <button onClick={() => setPage(Math.min(pageCount, current + 1))} disabled={current === pageCount}>
+                {t("next")}
+              </button>
+            </div>
           </div>
-          )}
-        </div>
+        )}
       </section>
 
       {notice && (

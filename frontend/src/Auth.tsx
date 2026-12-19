@@ -86,6 +86,11 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
         password,
         shop_name: shopName.trim() || name.trim() || "My shop",
       });
+      if (sent.access_token) {
+        // No email sender on this deployment: the account is already theirs.
+        land(sent as unknown as TokenAccount);
+        return;
+      }
       setMode("verify");
       setNotice(sent.dev_code ? `${t("verify_copy")} (${sent.dev_code})` : t("verify_copy"));
     });
@@ -179,7 +184,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
           <>
             <h1 className="auth-title">{t("sign_up")}</h1>
             <p className="auth-sub">
-              {lang === "ar" ? "حسابك بياخد كتالوج خاص بيه من أول لحظة." : "Your account starts with its own empty catalogue."}
+              {lang === "ar" ? "يبدأ حسابك بكتالوج خاص به من اللحظة الأولى." : "Your account starts with its own empty catalogue."}
             </p>
             <form className="form" onSubmit={submitSignUp}>
               <label className="field">
