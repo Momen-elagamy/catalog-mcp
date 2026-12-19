@@ -15,8 +15,13 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Alembic owns the schema in deployments; create_all keeps a fresh clone runnable.
+    # Alembic owns the schema in deployments; create_all keeps a fresh clone and a
+    # serverless deploy (where there is no entrypoint to run migrations) runnable.
     Base.metadata.create_all(bind=engine)
+    if settings.auto_seed:
+        from app.seed import seed
+
+        seed()
     async with mcp_server.session_manager.run():
         yield
 
@@ -46,6 +51,16 @@ app.include_router(live.router)
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "service": "catalog-mcp"}
+
+
+@app.get("/api/config")
+def public_config() -> dict:
+    """Tells the UI how this deployment behaves. Same code, two hosting modes."""
+    return {
+        "realtime": settings.realtime,
+        "mode": "realtime" if settings.realtime else "serverless",
+        "transport": "websocket" if settings.realtime else "polling",
+    }
 
 
 # The MCP endpoint: any AI client that speaks streamable HTTP points here.

@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     celery_broker_url: str = ""
     celery_result_backend: str = ""
     celery_eager: bool = False
+    # Serverless mode: no worker, no broker, no WebSocket. The API still serves
+    # everything; the dashboard polls instead of holding a socket.
+    realtime: bool = True
+    inline_tasks: bool = False
+    auto_seed: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

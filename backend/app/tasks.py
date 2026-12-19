@@ -25,7 +25,12 @@ def rebuild_catalog(shop_slug: str) -> dict:
 
 
 def schedule_rebuild(shop_slug: str) -> None:
-    """Queue a rebuild, and do it inline if the broker is unreachable."""
+    """Queue a rebuild, or run it inline when there is no worker (serverless)."""
+    from app.config import get_settings
+
+    if get_settings().inline_tasks:
+        rebuild_catalog(shop_slug)
+        return
     try:
         rebuild_catalog.delay(shop_slug)
     except Exception as exc:  # broker down: keep the catalogue correct anyway

@@ -18,8 +18,15 @@ settings = get_settings()
 _client = None
 
 
+def redis_enabled() -> bool:
+    url = (settings.redis_url or "").strip().lower()
+    return bool(url) and url not in {"none", "off", "disabled"}
+
+
 def get_redis():
     global _client
+    if not redis_enabled():
+        raise RuntimeError("redis disabled")
     if _client is None:
         if settings.redis_url.startswith("fake://"):
             import fakeredis

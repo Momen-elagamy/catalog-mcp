@@ -16,6 +16,12 @@ router = APIRouter(tags=["live"])
 
 @router.websocket("/ws/dashboard/{slug}")
 async def dashboard_socket(websocket: WebSocket, slug: str, token: str = "") -> None:
+    from app.config import get_settings
+
+    if not get_settings().realtime:
+        # Serverless deployment: the dashboard polls /api/shops/{slug}/dashboard.
+        await websocket.close(code=4003)
+        return
     email = decode_token(token) if token else None
     db = SessionLocal()
     try:

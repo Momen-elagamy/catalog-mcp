@@ -16,6 +16,7 @@ const RESULT_LABEL: Record<string, string> = {
 export default function Dashboard({ shop }: Props) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [live, setLive] = useState(false);
+  const [realtime, setRealtime] = useState<boolean | null>(null);
   const [feed, setFeed] = useState<LiveEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const refreshTimer = useRef<number | undefined>(undefined);
@@ -34,6 +35,28 @@ export default function Dashboard({ shop }: Props) {
   }, [refresh]);
 
   useEffect(() => {
+    let cancelled = false;
+    fetch("/api/config")
+      .then((response) => (response.ok ? response.json() : { realtime: true }))
+      .then((config) => {
+        if (!cancelled) setRealtime(Boolean(config.realtime));
+      })
+      .catch(() => {
+        if (!cancelled) setRealtime(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (realtime === null) return;
+    if (!realtime) {
+      // Serverless deployment: no socket to hold, so poll the same endpoint.
+      setLive(true);
+      const timer = window.setInterval(refresh, 2500);
+      return () => window.clearInterval(timer);
+    }
     const token = getToken();
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
     let socket: WebSocket | null = null;
@@ -76,7 +99,7 @@ export default function Dashboard({ shop }: Props) {
       window.clearTimeout(refreshTimer.current);
       socket?.close();
     };
-  }, [shop.slug, refresh]);
+  }, [shop.slug, refresh, realtime]);
 
   return (
     <div className="page-narrow">
@@ -90,7 +113,11 @@ export default function Dashboard({ shop }: Props) {
       <div className="live-row">
         <span className={live ? "live-dot live-on" : "live-dot"} aria-hidden="true" />
         <span className="small muted">
-          {live ? "Live — questions appear as they are asked" : "Reconnecting to the live feed…"}
+          {live
+            ? realtime === false
+              ? "Live — refreshing every 2 seconds"
+              : "Live — questions appear as they are asked"
+            : "Reconnecting to the live feed…"}
         </span>
       </div>
 
@@ -181,7 +208,7 @@ export default function Dashboard({ shop }: Props) {
       <section className="card flush">
         <div className="card-head">
           <span className="label">LIVE ACTIVITY</span>
-          <span className="muted small">{live ? "streaming" : "last known"}</span>
+          <span className="muted small">{live ? (realtime === false ? "polling" : "streaming") : "last known"}</span>
         </div>
         <ul className="list">
           {feed.length > 0

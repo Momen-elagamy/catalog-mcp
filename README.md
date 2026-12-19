@@ -137,6 +137,23 @@ Any host that runs a container works. The image expects:
 
 `entrypoint.sh` applies migrations, seeds the demo shop if it is missing, starts a Celery worker, and serves the API. For a single-container free-tier demo it also starts a local Redis; set `REDIS_URL` to a managed instance and that step is skipped. The dashboard's WebSocket fan-out is in-process, so running more than one API instance needs a Redis pub/sub hop — see the roadmap.
 
+## Two hosting modes
+
+The same codebase runs two ways, chosen by configuration, never by a fork:
+
+| | `realtime` mode | `serverless` mode |
+| --- | --- | --- |
+| Where | Docker (any container host) | Vercel free tier |
+| Dashboard | WebSocket, questions appear instantly | polls `/api/shops/{slug}/dashboard` every 2 s |
+| Catalogue refresh | Celery worker rebuilds the Redis snapshot | rebuilt inline in the request |
+| Cache | Redis | Postgres only |
+| Env | defaults | `REALTIME=false`, `INLINE_TASKS=true`, `REDIS_URL=none` |
+
+The hosted demo link runs the serverless mode, because the free tier cannot hold
+a socket or a worker. The real-time path is the one the tests exercise and the
+one the Docker image serves: `docker compose up` gives you the WebSocket and the
+Celery worker.
+
 ## Limitations
 
 - Single owner per shop, no teams, no billing. Auth is one JWT flow, deliberately.
