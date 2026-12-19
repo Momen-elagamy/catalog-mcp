@@ -231,3 +231,52 @@ export function ProductStage({
     </span>
   );
 }
+
+/**
+ * A flat 30px thumbnail for table rows: the same silhouette family as the
+ * stills above, drawn without any light, glow or reflection.
+ */
+export function ProductThumb({ name, category }: { name: string; category: string }) {
+  const shape = shapeFor(name || "", category || "");
+  const [light, deep] = toneFor(category || "", name || "");
+  const body = { fill: deep, opacity: 0.9 };
+  const cap = { fill: deep };
+
+  return (
+    <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" focusable="false">
+      {shape === "dropper" && (
+        <>
+          <rect x="16" y="5" width="8" height="8" rx="2" {...cap} />
+          <rect x="18.5" y="13" width="3" height="4" fill={light} />
+          <rect x="14" y="16" width="12" height="19" rx="3" {...body} />
+        </>
+      )}
+      {shape === "tube" && (
+        <>
+          <rect x="16" y="4" width="8" height="6" rx="2" {...cap} />
+          <rect x="12" y="9" width="16" height="26" rx="6" {...body} />
+        </>
+      )}
+      {shape === "jar" && (
+        <>
+          <rect x="10" y="10" width="20" height="7" rx="2" {...cap} />
+          <rect x="8" y="17" width="24" height="15" rx="4" {...body} />
+        </>
+      )}
+      {shape === "pump" && (
+        <>
+          <rect x="22" y="8" width="9" height="3.5" rx="1.5" {...cap} />
+          <rect x="16" y="10" width="5" height="6" {...cap} />
+          <rect x="12" y="15" width="14" height="19" rx="3" {...body} />
+        </>
+      )}
+      {shape === "bottle" && (
+        <>
+          <rect x="16" y="4" width="8" height="4" rx="1.5" {...cap} />
+          <rect x="17" y="8" width="6" height="5" fill={light} />
+          <rect x="11" y="13" width="18" height="21" rx="4" {...body} />
+        </>
+      )}
+    </svg>
+  );
+}

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type CatalogPayload, type Shop } from "./api";
-import { CheckIcon, CopyIcon } from "./icons";
-import { ProductStage } from "./art";
+import { CheckIcon, CodeIcon, CopyIcon } from "./icons";
 
 type Props = {
   shop: Shop;
@@ -107,32 +106,28 @@ export default function CatalogPage({ shop }: Props) {
     }
   }
 
-  const featured = catalog?.products[0];
-
   return (
     <>
-      <header className="screen-head">
-        <div className="screen-head-text">
-          <p className="eyebrow">
-            <span className="eyebrow-step">02</span>
-            <span className="eyebrow-rule" />
-            <span>The AI page</span>
-          </p>
-          <h1 className="title">What the AI reads.</h1>
-          <p className="ar" lang="ar" dir="rtl">
-            اللي بيقراه ChatGPT
-          </p>
-          <p className="lede">
-            One plain document: products, prices and stock. No design, no images, nothing to load. This is the page
-            your shop publishes.
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">AI page</h1>
+          <p className="page-sub">
+            <span>
+              {catalog ? `${catalog.product_count} products · ${catalog.in_stock_count} in stock` : "Loading…"}
+            </span>
+            <span className="dot">·</span>
+            <span className="ar small faint" lang="ar" dir="rtl">
+              اللي بيقراه ChatGPT
+            </span>
           </p>
         </div>
-        <div className="screen-head-aside">
-          <p className="panel-label">
-            {catalog ? `${catalog.product_count} products · ${catalog.in_stock_count} in stock` : "setting type…"}
-          </p>
+        <div className="page-actions">
+          <button className="btn btn-secondary" onClick={() => copy("catalog")}>
+            {copied === "catalog" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+            {copied === "catalog" ? "Copied" : "Copy URL"}
+          </button>
         </div>
-      </header>
+      </div>
 
       {error && (
         <p className="toast toast-error">
@@ -146,10 +141,6 @@ export default function CatalogPage({ shop }: Props) {
         <span className="url-text" title={catalogUrl}>
           /shops/{shop.slug}/catalog.json
         </span>
-        <button className="btn btn-quiet" onClick={() => copy("catalog")} aria-label="Copy the catalogue URL">
-          {copied === "catalog" ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
-          {copied === "catalog" ? "Copied" : "Copy"}
-        </button>
       </div>
 
       <div className="two-up">
@@ -169,11 +160,9 @@ export default function CatalogPage({ shop }: Props) {
           </div>
 
           <div className="machine-banner">
-            <ProductStage
-              className="machine-stage"
-              name={featured?.name ?? "Vitamin C serum"}
-              category={featured?.category ?? "Serum"}
-            />
+            <span className="machine-icon" aria-hidden="true">
+              <CodeIcon size={16} />
+            </span>
             <div>
               <p className="machine-banner-title">It never sees the shelf.</p>
               <p className="machine-banner-copy">

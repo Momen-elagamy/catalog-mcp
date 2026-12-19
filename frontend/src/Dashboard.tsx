@@ -184,101 +184,88 @@ export default function Dashboard({ shop }: Props) {
 
   return (
     <>
-      <header className="screen-head">
-        <div className="screen-head-text">
-          <p className="eyebrow">
-            <span className="eyebrow-step">03</span>
-            <span className="eyebrow-rule" />
-            <span>Owner</span>
-          </p>
-          <h1 className="title">What they ask.</h1>
-          <p className="ar" lang="ar" dir="rtl">
-            لوحة صاحب المحل · آخر {data?.window_days ?? 7} أيام
-          </p>
-          <p className="lede">
-            Every question the AI answered about your shop, in the customer's own words: what they wanted, what
-            ran out, and what they asked for that you do not stock.
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Overview</h1>
+          <p className="page-sub">
+            <span>
+              Last {data?.window_days ?? 7} days · {questions.toLocaleString()} questions
+            </span>
+            <span className="dot">·</span>
+            <span className="ar small faint" lang="ar" dir="rtl">
+              لوحة صاحب المحل
+            </span>
           </p>
         </div>
-        <div className="screen-head-aside">
+        <div className="page-actions">
           <span className="live-pill">
             <span className={live ? "live-dot on" : "live-dot"} aria-hidden="true" />
             {live ? (realtime === false ? "Live · polling" : "Live · streaming") : "Reconnecting"}
           </span>
-          <p className="panel-label">Last {data?.window_days ?? 7} days</p>
         </div>
-      </header>
+      </div>
 
       {error && (
-        <p className="toast toast-error">
+        <p className="toast toast-error" role="alert">
           <span className="toast-dot" />
           {error}
         </p>
       )}
 
-      <section className="lead">
-        <div>
-          <div className="lead-kicker">Questions answered</div>
-          <div className="lead-number">{shown.toLocaleString()}</div>
-          <div className="lead-sub">
-            <span>
-              of <b>{questions.toLocaleString()}</b> asked
-            </span>
-            <span>·</span>
-            <span>
-              <b>{Math.round(answeredShare)}%</b> answered
-            </span>
-          </div>
+      <section className="kpis">
+        <div className="kpi">
+          <div className="kpi-label">Questions answered</div>
+          <div className="kpi-value">{shown.toLocaleString()}</div>
+          <div className="kpi-sub">of {questions.toLocaleString()} asked</div>
         </div>
-        <div className="lead-aside">
-          <div>
-            <div className="k">Answer rate</div>
-            <div className="v">{Math.round(answeredShare)}%</div>
-          </div>
-          <div>
-            <div className="k">Top ask</div>
-            <div className="v" style={{ fontSize: 20 }}>
-              {data?.top_questions[0]?.count ?? 0}
-            </div>
-          </div>
+        <div className="kpi">
+          <div className="kpi-label">Answer rate</div>
+          <div className="kpi-value">{Math.round(answeredShare)}%</div>
+          <div className="kpi-sub">answered from the catalogue</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-label">Not stocked</div>
+          <div className="kpi-value">{(totals?.no_match ?? 0).toLocaleString()}</div>
+          <div className="kpi-sub">demand you could add</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-label">Ran out</div>
+          <div className="kpi-value">{(totals?.out_of_stock ?? 0).toLocaleString()}</div>
+          <div className="kpi-sub">asked for at zero stock</div>
         </div>
       </section>
 
-      <section className="boxscore" aria-label="Where the questions landed">
-        <div className="score-row is-lead">
-          <span className="score-label">Answered</span>
-          <span className="score-bar">
-            <i style={{ width: `${answeredShare}%` }} />
+      <section className="panel" style={{ marginBottom: 16 }} aria-label="Where the questions landed">
+        <div className="panel-head">
+          <div className="panel-title">Where the questions landed</div>
+          <span className="panel-label">
+            {questions.toLocaleString()} asked in {data?.window_days ?? 7} days
           </span>
-          <span className="score-n">{answered.toLocaleString()}</span>
         </div>
-        <div className="score-row">
-          <span className="score-label">Not stocked</span>
-          <span className="score-bar">
-            <i style={{ width: `${Math.max(1, noMatchShare)}%` }} />
-          </span>
-          <span className="score-n">{totals?.no_match ?? 0}</span>
-        </div>
-        <div className="score-row">
-          <span className="score-label">Ran out</span>
-          <span className="score-bar">
-            <i style={{ width: `${Math.max(1, outShare)}%` }} />
-          </span>
-          <span className="score-n">{totals?.out_of_stock ?? 0}</span>
+        <div className="panel-body">
+          <div className="score-row is-lead">
+            <span className="score-label">Answered</span>
+            <span className="score-bar">
+              <i style={{ width: `${answeredShare}%` }} />
+            </span>
+            <span className="score-n">{answered.toLocaleString()}</span>
+          </div>
+          <div className="score-row">
+            <span className="score-label">Not stocked</span>
+            <span className="score-bar">
+              <i style={{ width: `${Math.max(1, noMatchShare)}%` }} />
+            </span>
+            <span className="score-n">{totals?.no_match ?? 0}</span>
+          </div>
+          <div className="score-row">
+            <span className="score-label">Ran out</span>
+            <span className="score-bar">
+              <i style={{ width: `${Math.max(1, outShare)}%` }} />
+            </span>
+            <span className="score-n">{totals?.out_of_stock ?? 0}</span>
+          </div>
         </div>
       </section>
-
-      {items.length > 0 && (
-        <div className="ticker" aria-label="Latest questions">
-          <span className="sep">●</span>
-          <span>{timeLabel(items[0].at)}</span>
-          <span className="ar" lang="ar" dir="rtl">
-            {items[0].query}
-          </span>
-          <span className="sep">●</span>
-          <span>{realtime === false ? "every 2s" : "streaming"}</span>
-        </div>
-      )}
 
       <div className="dash-grid">
         <section className="panel">
@@ -289,7 +276,7 @@ export default function Dashboard({ shop }: Props) {
           <ul className="list">
             {data?.top_questions.length ? (
               data.top_questions.map((item) => (
-                <li key={item.query}>
+                <li key={item.query} className="with-bar">
                   <span className="list-text" title={item.query} dir="auto">
                     {item.query}
                   </span>
@@ -307,7 +294,7 @@ export default function Dashboard({ shop }: Props) {
 
         <section className="panel">
           <div className="panel-head">
-            <div className="panel-title">Live wire</div>
+            <div className="panel-title">Latest questions</div>
             <span className="panel-label">
               {live ? (realtime === false ? "refreshing every 2s" : "streaming") : "last known"}
             </span>

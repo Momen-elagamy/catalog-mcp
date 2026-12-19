@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
-import { ArrowUpIcon, CheckIcon, PlusIcon, XIcon } from "./icons";
-import { ProductStage } from "./art";
+import { CheckIcon, PlusIcon, XIcon } from "./icons";
+import { ProductThumb } from "./art";
 
 type Props = {
   shop: Shop;
   onPublished: () => void;
 };
+
+type SortKey = "name" | "price" | "stock";
+
+const PAGE_SIZE = 12;
 
 export default function Catalogue({ shop, onPublished }: Props) {
   const [rows, setRows] = useState<Product[]>([]);
@@ -22,8 +26,19 @@ export default function Catalogue({ shop, onPublished }: Props) {
   const [newRow, setNewRow] = useState({ name: "", price: "", stock: "" });
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "name", dir: 1 });
+  const [selected, setSelected] = useState<number[]>([]);
+  const [bulkStock, setBulkStock] = useState("10");
+  const [page, setPage] = useState(1);
   const fileInput = useRef<HTMLInputElement>(null);
   const savedTimer = useRef<number | undefined>(undefined);
+  const noticeTimer = useRef<number | undefined>(undefined);
+
+  function flash(message: string) {
+    setNotice(message);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 2600);
+  }
 
   async function refresh() {
     setLoading(true);
@@ -48,10 +63,10 @@ export default function Catalogue({ shop, onPublished }: Props) {
     try {
       const updated = await api.updateProduct(shop.slug, row.id, patch);
       setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      setNotice("Saved. The page the AI reads is updating.");
+      flash(`Saved ${updated.name}. The page the AI reads is updating.`);
       setSavedId(updated.id);
       window.clearTimeout(savedTimer.current);
-      savedTimer.current = window.setTimeout(() => setSavedId(null), 1100);
+      savedTimer.current = window.setTimeout(() => setSavedId(null), 1400);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save that change");
       refresh();
@@ -64,8 +79,9 @@ export default function Catalogue({ shop, onPublished }: Props) {
     setError(null);
     try {
       const result = await api.importFile(shop.slug, file);
-      setNotice(`Added ${result.created} products, updated ${result.updated}.`);
+      flash(`Added ${result.created} products, updated ${result.updated}.`);
       setRows(result.products);
+      setPage(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not read that file");
     }
@@ -76,10 +92,11 @@ export default function Catalogue({ shop, onPublished }: Props) {
     setError(null);
     try {
       const result = await api.importText(shop.slug, pasteText);
-      setNotice(`Added ${result.created} products, updated ${result.updated}.`);
+      flash(`Added ${result.created} products, updated ${result.updated}.`);
       setRows(result.products);
       setPasteOpen(false);
       setPasteText("");
+      setPage(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not read that text");
     }
@@ -95,7 +112,7 @@ export default function Catalogue({ shop, onPublished }: Props) {
         stock: Number(newRow.stock || 0),
       });
       setNewRow({ name: "", price: "", stock: "" });
-      setNotice("Product added.");
+      flash("Product added.");
       refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add that product");
@@ -107,7 +124,7 @@ export default function Catalogue({ shop, onPublished }: Props) {
     setError(null);
     try {
       const result = await api.publish(shop.slug);
-      setNotice(`Published ${result.product_count} products (${result.in_stock_count} in stock).`);
+      flash(`Published ${result.product_count} products (${result.in_stock_count} in stock).`);
       onPublished();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not publish");
@@ -116,84 +133,112 @@ export default function Catalogue({ shop, onPublished }: Props) {
     }
   }
 
+  async function removeRow(row: Product) {
+    if (!confirm(`Remove ${row.name} from the catalogue?`)) return;
+    try {
+      await api.deleteProduct(shop.slug, row.id);
+      setSelected((prev) => prev.filter((id) => id !== row.id));
+      refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not remove that product");
+    }
+  }
+
+  async function applyBulkStock() {
+    const value = Number(bulkStock);
+    if (Number.isNaN(value) || selected.length === 0) return;
+    const targets = rows.filter((row) => selected.includes(row.id));
+    setError(null);
+    for (const row of targets) {
+      try {
+        const updated = await api.updateProduct(shop.slug, row.id, { stock: value });
+        setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not update the selection");
+        break;
+      }
+    }
+    flash(`Stock set to ${value} for ${targets.length} products.`);
+    setSelected([]);
+  }
+
+  async function removeSelected() {
+    if (selected.length === 0) return;
+    if (!confirm(`Remove ${selected.length} products from the catalogue?`)) return;
+    for (const id of selected) {
+      try {
+        await api.deleteProduct(shop.slug, id);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not remove the selection");
+        break;
+      }
+    }
+    setSelected([]);
+    flash("Selection removed.");
+    refresh();
+  }
+
   const inStock = rows.filter((row) => row.stock > 0).length;
   const outOfStock = rows.length - inStock;
-  const featured = rows[0];
-  const needle = query.trim().toLowerCase();
-  const visible = rows.filter((row) => {
-    const matchesQuery = !needle || `${row.name} ${row.category}`.toLowerCase().includes(needle);
-    const matchesFilter = filter === "all" || (filter === "in" ? row.stock > 0 : row.stock <= 0);
-    return matchesQuery && matchesFilter;
-  });
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const filtered = rows.filter((row) => {
+      const matchesQuery = !needle || `${row.name} ${row.category}`.toLowerCase().includes(needle);
+      const matchesFilter = filter === "all" || (filter === "in" ? row.stock > 0 : row.stock <= 0);
+      return matchesQuery && matchesFilter;
+    });
+    return filtered.sort((a, b) => {
+      if (sort.key === "name") return a.name.localeCompare(b.name) * sort.dir;
+      if (sort.key === "price") return (a.price - b.price) * sort.dir;
+      return (a.stock - b.stock) * sort.dir;
+    });
+  }, [rows, query, filter, sort]);
+
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const slice = visible.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const pageIds = slice.map((row) => row.id);
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, filter]);
+
+  function toggleSort(key: SortKey) {
+    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
+  }
+
+  function toggleRow(id: number) {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  }
+
+  function togglePage() {
+    setSelected((prev) =>
+      allOnPage ? prev.filter((id) => !pageIds.includes(id)) : Array.from(new Set([...prev, ...pageIds]))
+    );
+  }
 
   const publishLabel = publishing ? "Publishing…" : "Publish to AI";
 
   return (
     <>
-      <header className="screen-head">
-        <div className="screen-head-text">
-          <p className="eyebrow">
-            <span className="eyebrow-step">01</span>
-            <span className="eyebrow-rule" />
-            <span>Catalogue</span>
-          </p>
-          <h1 className="title">The shelf.</h1>
-          <p className="ar" lang="ar" dir="rtl">
-            كتالوج المحل · {rows.length} منتج · {inStock} متوفر
-          </p>
-          <p className="lede">
-            Paste the list you keep on WhatsApp, or drop the sheet. Prices and stock are editable in place, and
-            nothing goes live until you publish.
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Catalogue</h1>
+          <p className="page-sub">
+            <span>
+              {rows.length} products · {inStock} in stock · {outOfStock} out
+            </span>
+            <span className="dot">·</span>
+            <span className="ar small faint" lang="ar" dir="rtl">
+              كتالوج المحل
+            </span>
           </p>
         </div>
-        <div className="screen-head-art">
-          <ProductStage
-            className="head-stage"
-            name={featured?.name ?? "Vitamin C serum"}
-            category={featured?.category ?? "Serum"}
-          />
-        </div>
-      </header>
-
-      {notice && (
-        <p className="toast toast-ok">
-          <span className="toast-dot" />
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p className="toast toast-error">
-          <span className="toast-dot" />
-          {error}
-        </p>
-      )}
-
-      <section
-        className={dragging ? "dropzone is-over" : "dropzone"}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          const file = event.dataTransfer.files?.[0];
-          if (file) handleFile(file);
-        }}
-      >
-        <div className="dropzone-row">
-          <div className="dropzone-icon" aria-hidden="true">
-            <ArrowUpIcon size={17} />
-          </div>
-          <div>
-            <p className="dropzone-title">Paste a product list, or drop a sheet</p>
-            <p className="dropzone-hint">CSV, XLSX, or the text you already send on WhatsApp</p>
-          </div>
-        </div>
-        <div className="dropzone-actions">
+        <div className="page-actions">
           <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
-            Paste text
+            Paste list
           </button>
           <button className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
             Upload file
@@ -209,8 +254,11 @@ export default function Catalogue({ shop, onPublished }: Props) {
               event.target.value = "";
             }}
           />
+          <button className="btn btn-primary" onClick={publish} disabled={publishing}>
+            {publishLabel}
+          </button>
         </div>
-      </section>
+      </div>
 
       <div className="toolbar">
         <label className="searchbox">
@@ -237,59 +285,124 @@ export default function Catalogue({ shop, onPublished }: Props) {
             Out <b>{outOfStock}</b>
           </button>
         </div>
-        <button className="btn btn-primary toolbar-action" onClick={publish} disabled={publishing}>
-          {publishLabel}
-        </button>
       </div>
 
-      <section className="panel">
-        <div className="panel-head">
-          <div className="panel-title">
-            On the shelf
-            <span className="chip chip-mute">{rows.length}</span>
-          </div>
-          <span className="panel-label hint">Tap a price or a stock count to edit</span>
+      {selected.length > 0 && (
+        <div className="bulkbar">
+          <span>
+            <b>{selected.length}</b> selected
+          </span>
+          <span className="dot">·</span>
+          <span>Set stock to</span>
+          <input
+            value={bulkStock}
+            onChange={(event) => setBulkStock(event.target.value)}
+            inputMode="numeric"
+            aria-label="Stock value for the selection"
+          />
+          <button className="btn btn-secondary" onClick={applyBulkStock}>
+            Apply
+          </button>
+          <span className="spacer" />
+          <button className="btn btn-danger" onClick={removeSelected}>
+            Remove
+          </button>
+          <button className="btn btn-quiet" onClick={() => setSelected([])}>
+            Clear
+          </button>
+        </div>
+      )}
+
+      <section
+        className="table"
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          const file = event.dataTransfer.files?.[0];
+          if (file) handleFile(file);
+        }}
+        style={dragging ? { outline: "2px dashed var(--accent)", outlineOffset: -2 } : undefined}
+      >
+        <div className="tr thead" role="row">
+          <span className="cell-check">
+            <input
+              type="checkbox"
+              className="check"
+              checked={allOnPage}
+              onChange={togglePage}
+              aria-label="Select all products on this page"
+            />
+          </span>
+          <span />
+          <button className="th" onClick={() => toggleSort("name")} role="columnheader">
+            Product
+            {sort.key === "name" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
+          </button>
+          <button className="th num" onClick={() => toggleSort("price")} role="columnheader">
+            Price
+            {sort.key === "price" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
+          </button>
+          <button className="th num" onClick={() => toggleSort("stock")} role="columnheader">
+            Stock
+            {sort.key === "stock" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
+          </button>
+          <span className="th num">Status</span>
+          <span />
         </div>
 
-        <div className="grid-head" role="row">
-          <span />
-          <span>Item</span>
-          <span className="right">Price</span>
-          <span className="right">Stock</span>
-          <span className="right">Status</span>
-          <span />
-        </div>
+        {loading &&
+          Array.from({ length: 8 }).map((_, index) => (
+            <div className="tr" key={`sk-${index}`} aria-hidden="true">
+              <span className="cell-check">
+                <span className="sk" style={{ width: 15, height: 15 }} />
+              </span>
+              <span className="cell-thumb">
+                <span className="sk" style={{ width: 30, height: 30, borderRadius: 6 }} />
+              </span>
+              <span className={index % 3 === 0 ? "sk short" : "sk"} />
+              <span className="sk" style={{ width: 48, justifySelf: "end" }} />
+              <span className="sk" style={{ width: 32, justifySelf: "end" }} />
+              <span className="sk" style={{ width: 56, justifySelf: "end" }} />
+              <span />
+            </div>
+          ))}
 
-        <div className="rows">
-          {loading &&
-            Array.from({ length: 7 }).map((_, index) => (
-              <div className="skeleton-row" key={`sk-${index}`} aria-hidden="true">
-                <span className="sk" style={{ height: 40 }} />
-                <span className={index % 3 === 0 ? "sk short" : "sk"} />
-                <span className="sk" />
-                <span className="sk" />
-                <span className="sk" />
-                <span />
-              </div>
-            ))}
-
-          {!loading &&
-            visible.map((row) => (
-              <div
-                key={row.id}
-                className={
-                  "row" + (savingId === row.id ? " is-saving" : "") + (savedId === row.id ? " is-saved" : "")
-                }
-              >
-                <ProductStage name={row.name} category={row.category} />
-                <div>
-                  <div className="cell-name" title={row.name}>
-                    {row.name}
-                  </div>
-                  <div className="cell-cat">{row.category || "uncategorised"}</div>
-                </div>
+        {!loading &&
+          slice.map((row) => (
+            <div
+              key={row.id}
+              className={
+                "tr row" +
+                (selected.includes(row.id) ? " is-selected" : "") +
+                (savingId === row.id ? " is-saving" : "")
+              }
+            >
+              <span className="cell-check">
+                <input
+                  type="checkbox"
+                  className="check"
+                  checked={selected.includes(row.id)}
+                  onChange={() => toggleRow(row.id)}
+                  aria-label={`Select ${row.name}`}
+                />
+              </span>
+              <span className="cell-thumb">
+                <span className="thumb">
+                  <ProductThumb name={row.name} category={row.category} />
+                </span>
+              </span>
+              <span className="cell-name" title={row.name}>
+                <span className="name-text">{row.name}</span>
+                <span className="cell-cat">{row.category || "uncategorised"}</span>
+              </span>
+              <div className="cell-nums">
                 <div className="cell-num cell-price">
-                  <span className="cur price-cur">{shop.currency}</span>
+                  <span className="cur">{shop.currency}</span>
                   <input
                     className="num-input"
                     type="number"
@@ -319,57 +432,53 @@ export default function Catalogue({ shop, onPublished }: Props) {
                     }}
                   />
                 </div>
-                <div className="cell-status">
-                  {savedId === row.id ? (
-                    <span className="chip chip-good">
-                      <CheckIcon size={11} /> Saved
-                    </span>
-                  ) : row.stock > 0 ? (
-                    <span className="chip chip-good">
-                      <span className="chip-dot" /> In stock
-                    </span>
-                  ) : (
-                    <span className="chip chip-out">
-                      <span className="chip-dot" /> Out
-                    </span>
-                  )}
-                </div>
-                <div className="cell-del">
-                  <button
-                    className="row-delete"
-                    title="Remove product"
-                    aria-label={`Remove ${row.name}`}
-                    onClick={() => {
-                      if (confirm(`Remove ${row.name} from the catalogue?`)) {
-                        api.deleteProduct(shop.slug, row.id).then(refresh);
-                      }
-                    }}
-                  >
-                    <XIcon size={13} />
-                  </button>
-                </div>
               </div>
-            ))}
-
-          {!loading && rows.length === 0 && (
-            <div className="empty-state">
-              <span className="empty-mark">
-                {"Sunscreen SPF 50 | 350 | 4\nVitamin C serum 30ml | 420 | 12"}
-              </span>
-              <p className="empty-title">Nothing on the shelf yet</p>
-              <p className="empty-copy">
-                Paste a list above, one product per line, and it lands here ready to publish.
-              </p>
-              <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
-                <PlusIcon size={13} /> Paste a product list
-              </button>
+              <div className="cell-status">
+                {savedId === row.id ? (
+                  <span className="chip chip-accent">
+                    <CheckIcon size={11} /> Saved
+                  </span>
+                ) : row.stock > 0 ? (
+                  <span className="chip chip-good">
+                    <span className="chip-dot" /> In stock
+                  </span>
+                ) : (
+                  <span className="chip chip-out">
+                    <span className="chip-dot" /> Out
+                  </span>
+                )}
+              </div>
+              <div className="cell-del">
+                <button
+                  className="row-delete"
+                  title="Remove product"
+                  aria-label={`Remove ${row.name}`}
+                  onClick={() => removeRow(row)}
+                >
+                  <XIcon size={13} />
+                </button>
+              </div>
             </div>
-          )}
-        </div>
+          ))}
+
+        {!loading && rows.length === 0 && (
+          <div className="empty-state">
+            <span className="empty-mark">{"Sunscreen SPF 50 | 350 | 4\nVitamin C serum 30ml | 420 | 12"}</span>
+            <p className="empty-title">Nothing in the catalogue yet</p>
+            <p className="empty-copy">
+              Paste the list you already send on WhatsApp, one product per line, and it lands here ready to publish.
+            </p>
+            <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
+              <PlusIcon size={13} /> Paste a product list
+            </button>
+          </div>
+        )}
 
         {!loading && rows.length > 0 && visible.length === 0 && (
           <div className="empty-filter">
-            <p className="empty-title">Nothing matches “{query || (filter === "in" ? "in stock" : "out of stock")}”</p>
+            <p className="empty-title">
+              Nothing matches “{query || (filter === "in" ? "in stock" : "out of stock")}”
+            </p>
             <button
               className="btn btn-quiet"
               onClick={() => {
@@ -384,7 +493,8 @@ export default function Catalogue({ shop, onPublished }: Props) {
 
         {!loading && rows.length > 0 && (
           <div className="add-row">
-            <span className="cell-idx">＋</span>
+            <span className="cell-check">＋</span>
+            <span className="cell-thumb" />
             <span className="cell-name">
               <input
                 className="text-input"
@@ -397,61 +507,80 @@ export default function Catalogue({ shop, onPublished }: Props) {
                 }}
               />
             </span>
-            <span className="cell-num cell-price">
-              <input
-                className="text-input"
-                type="number"
-                min="0"
-                placeholder="price"
-                aria-label="New product price"
-                value={newRow.price}
-                onChange={(event) => setNewRow({ ...newRow, price: event.target.value })}
-              />
-            </span>
-            <span className="cell-num cell-stock">
-              <input
-                className="text-input"
-                type="number"
-                min="0"
-                placeholder="stock"
-                aria-label="New product stock"
-                value={newRow.stock}
-                onChange={(event) => setNewRow({ ...newRow, stock: event.target.value })}
-              />
-            </span>
+            <div className="cell-nums">
+              <span className="cell-num cell-price">
+                <input
+                  className="text-input"
+                  type="number"
+                  min="0"
+                  placeholder="price"
+                  aria-label="New product price"
+                  value={newRow.price}
+                  onChange={(event) => setNewRow({ ...newRow, price: event.target.value })}
+                />
+              </span>
+              <span className="cell-num cell-stock">
+                <input
+                  className="text-input"
+                  type="number"
+                  min="0"
+                  placeholder="stock"
+                  aria-label="New product stock"
+                  value={newRow.stock}
+                  onChange={(event) => setNewRow({ ...newRow, stock: event.target.value })}
+                />
+              </span>
+            </div>
             <span className="cell-status">
-              <span className="panel-label">new</span>
-            </span>
-            <span className="add-action">
-              <button className="row-add-button btn btn-quiet" onClick={addProduct} aria-label="Add product">
-                <PlusIcon size={13} />
+              <button className="btn btn-quiet" onClick={addProduct} aria-label="Add product">
+                <PlusIcon size={14} />
               </button>
             </span>
+            <span className="cell-del" />
           </div>
         )}
 
         <div className="table-foot">
-          <span>Prices and stock are re-read from this table every time the page updates.</span>
-          <span className="mono faint slug">{shop.slug}</span>
+          <span>
+            {visible.length === 0
+              ? "No products to show"
+              : `${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, visible.length)} of ${
+                  visible.length
+                }`}{" "}
+            · edits save as you leave the field
+          </span>
+          <div className="pager">
+            <span className="pager-info">
+              Page {current} of {pageCount}
+            </span>
+            <button onClick={() => setPage(Math.max(1, current - 1))} disabled={current === 1}>
+              Previous
+            </button>
+            <button onClick={() => setPage(Math.min(pageCount, current + 1))} disabled={current === pageCount}>
+              Next
+            </button>
+          </div>
         </div>
       </section>
 
-      <div className="publish-spacer" aria-hidden="true" />
-
-      <div className="publish-bar">
-        <span className="publish-bar-note">
-          {rows.length} items · {inStock} in stock
-        </span>
-        <button className="btn btn-primary" onClick={publish} disabled={publishing}>
-          {publishing ? "Publishing…" : "Publish"}
-        </button>
-      </div>
+      {notice && (
+        <p className="toast toast-ok" role="status">
+          <span className="toast-dot" />
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="toast toast-error" role="alert">
+          <span className="toast-dot" />
+          {error}
+        </p>
+      )}
 
       {pasteOpen && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Paste the product list">
           <div className="dialog">
             <h2>Paste the list</h2>
-            <p className="muted small">
+            <p className="muted small" style={{ marginTop: 4 }}>
               One product per line: name | price | stock. A header row and Arabic digits are fine.
             </p>
             <textarea

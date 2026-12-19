@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, setToken } from "./api";
-import { ProductStage } from "./art";
+import { BrandMark } from "./icons";
 
 type Props = {
   onSignedIn: (slug: string) => void;
@@ -32,91 +32,52 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
   return (
     <div className="auth">
       <section className="auth-story">
-        <div className="auth-story-top">
-          <div className="mast-brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-name">Catalog</span>
-            <span className="brand-chip">MCP</span>
-            <span style={{ marginLeft: "auto" }}>{themeButton}</span>
-          </div>
+        <div className="auth-brand">
+          <BrandMark size={22} />
+          <span className="brand-name">
+            Catalog <span>MCP</span>
+          </span>
+          <span style={{ marginLeft: "auto" }}>{themeButton}</span>
+        </div>
 
-          <h1 className="auth-display">
-            Your shelf,
-            <br />
-            set in <em>print</em>.
-          </h1>
+        <div>
+          <h1 className="auth-title">Your shop, readable by every AI assistant.</h1>
           <p className="auth-sub">
-            One catalogue. A page people read, a file every AI assistant can query, and a live front page of what
-            they ask for.
+            One catalogue. A page people read, a machine file any assistant can query, and a record of what buyers
+            actually ask for.
           </p>
-        </div>
 
-        <div className="auth-stage-row">
-          <ProductStage className="auth-stage" name="Vitamin C serum 30ml" category="Serum" />
-          <ProductStage className="auth-stage" name="Sunscreen SPF 50" category="Sun care" />
-          <ProductStage className="auth-stage" name="Gentle face wash" category="Cleanser" />
-        </div>
-
-        <div className="specimen" aria-hidden="true">
-          <div className="specimen-head">
-            <span className="specimen-dots">
-              <i />
-              <i />
-              <i />
-            </span>
-            /shops/demo/catalog.json
+          <div className="auth-points">
+            <div className="auth-point">
+              <span className="n">01</span>
+              <span>
+                <b>Catalogue.</b> Paste the list you keep on WhatsApp. Prices and stock stay editable in place.
+              </span>
+            </div>
+            <div className="auth-point">
+              <span className="n">02</span>
+              <span>
+                <b>AI page.</b> A plain document at a fixed URL, plus an MCP endpoint any client can point at.
+              </span>
+            </div>
+            <div className="auth-point">
+              <span className="n">03</span>
+              <span>
+                <b>Owner view.</b> Every question answered about your shop, including what you do not stock.
+              </span>
+            </div>
           </div>
-          <pre>
-            {"{\n  "}
-            <span className="k">"shop"</span>
-            {": { "}
-            <span className="k">"name"</span>
-            {": "}
-            <span className="s">"Demo shop"</span>
-            {" },\n  "}
-            <span className="k">"products"</span>
-            {": [\n    { "}
-            <span className="k">"name"</span>
-            {": "}
-            <span className="s">"Sunscreen SPF 50"</span>
-            {",\n      "}
-            <span className="k">"price"</span>
-            {": 350, "}
-            <span className="k">"in_stock"</span>
-            {": true }\n  ]\n}"}
-          </pre>
         </div>
-
-        <ol className="auth-steps" aria-hidden="true">
-          <li>
-            <span>01</span> Catalogue
-          </li>
-          <li>
-            <span>02</span> AI page
-          </li>
-          <li>
-            <span>03</span> Owner
-          </li>
-        </ol>
       </section>
 
       <section className="auth-panel">
         <div className="auth-form-wrap">
           <div className="auth-form-head">
-            <p className="eyebrow">
-              <span className="eyebrow-step">Owner</span>
-              <span className="eyebrow-rule" />
-              <span>Access</span>
-            </p>
             <h1>Sign in</h1>
-            <p className="ar" lang="ar" dir="rtl">
-              ادخل على كتالوج المحل
+            <p className="muted small" style={{ marginTop: 4 }}>
+              This demo shop is already seeded.
             </p>
           </div>
-
-          <p className="lede" style={{ marginTop: 10, marginBottom: 20, fontSize: 15 }}>
-            This demo shop is already seeded. Sign in to edit its catalogue and read what buyers ask.
-          </p>
 
           <form className="form" onSubmit={submit}>
             <label className="field">
@@ -139,7 +100,12 @@ export default function Login({ onSignedIn, initialError, themeButton }: Props) 
                 autoComplete="current-password"
               />
             </label>
-            {error && <p className="toast toast-error">{error}</p>}
+            {error && (
+              <p className="toast toast-error" role="alert">
+                <span className="toast-dot" />
+                {error}
+              </p>
+            )}
             <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
               {busy ? "Signing in…" : "Sign in"}
             </button>

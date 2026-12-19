@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken, type Shop } from "./api";
 import { applyTheme, readTheme, type Theme } from "./theme";
-import { CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, SunIcon } from "./icons";
+import { BrandMark, CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, SunIcon } from "./icons";
 import Login from "./Login";
 import Catalogue from "./Catalogue";
 import CatalogPage from "./CatalogPage";
@@ -9,19 +9,24 @@ import Dashboard from "./Dashboard";
 
 type Tab = "catalogue" | "page" | "dashboard";
 
-const TABS: { key: Tab; label: string; short: string; step: string; icon: (p: { size?: number }) => JSX.Element }[] = [
-  { key: "catalogue", label: "Catalogue", short: "Catalogue", step: "01", icon: GridIcon },
-  { key: "page", label: "What the AI reads", short: "AI page", step: "02", icon: CodeIcon },
-  { key: "dashboard", label: "Owner", short: "Owner", step: "03", icon: PulseIcon },
+const TABS: {
+  key: Tab;
+  label: string;
+  short: string;
+  icon: (p: { size?: number }) => JSX.Element;
+}[] = [
+  { key: "catalogue", label: "Catalogue", short: "Catalogue", icon: GridIcon },
+  { key: "page", label: "AI page", short: "AI page", icon: CodeIcon },
+  { key: "dashboard", label: "Owner", short: "Owner", icon: PulseIcon },
 ];
 
 const SLUG_KEY = "catalog_mcp_slug";
 
-function editionDate() {
-  const now = new Date();
-  const day = now.toLocaleDateString("en-GB", { weekday: "short" }).toUpperCase();
-  const month = now.toLocaleDateString("en-GB", { month: "short" }).toUpperCase();
-  return `${day} ${now.getDate()} ${month} ${now.getFullYear()}`;
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "S";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
 export default function App() {
@@ -71,10 +76,10 @@ export default function App() {
     <button
       className="icon-button"
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      aria-label={theme === "dark" ? "Switch to light edition" : "Switch to night edition"}
-      title={theme === "dark" ? "Switch to light edition" : "Switch to night edition"}
+      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
     >
-      {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+      {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
     </button>
   );
 
@@ -86,66 +91,84 @@ export default function App() {
     return (
       <div className="shell">
         <div className="main">
-          <div className="content">
-            <p className="eyebrow">Setting the type…</p>
+          <div className="page">
+            <p className="muted small">Loading the shop…</p>
           </div>
         </div>
       </div>
     );
   }
 
+  const active = TABS.find((item) => item.key === tab) ?? TABS[0];
+
   return (
     <div className="shell">
-      <header className="topbar">
-        <div className="mast-brand">
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Catalog</span>
-          <span className="brand-chip">MCP</span>
+      <aside className="sidebar">
+        <div className="brand">
+          <BrandMark size={20} />
+          <span className="brand-name">
+            Catalog <span>MCP</span>
+          </span>
         </div>
 
-        <nav className="topnav" aria-label="Sections">
-          {TABS.map((item) => (
-            <button
-              key={item.key}
-              className="nav-item"
-              onClick={() => setTab(item.key)}
-              aria-current={item.key === tab ? "page" : undefined}
-            >
-              <span className="nav-step">{item.step}</span>
-              {item.label}
-            </button>
-          ))}
+        <nav className="sidenav" aria-label="Sections">
+          <p className="side-label">Shop</p>
+          {TABS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.key}
+                className="nav-item"
+                onClick={() => setTab(item.key)}
+                aria-current={item.key === tab ? "page" : undefined}
+              >
+                <span className="nav-icon">
+                  <Icon size={16} />
+                </span>
+                {item.label}
+              </button>
+            );
+          })}
         </nav>
 
-        <div className="topmeta">
-          <div className="shop-meta">
-            <b>{shop.name}</b>
-            {[shop.city, shop.currency].filter(Boolean).join(" · ")}
+        <div className="side-foot">
+          <div className="shop-card">
+            <span className="shop-tile">{initials(shop.name)}</span>
+            <div className="shop-meta">
+              <div className="shop-name">{shop.name}</div>
+              <div className="shop-sub">
+                {[shop.city, shop.currency].filter(Boolean).join(" · ")}
+              </div>
+            </div>
           </div>
-          {themeButton}
-          <button className="btn btn-quiet" onClick={signOut} aria-label="Sign out" title="Sign out">
-            <LogOutIcon />
+          <button className="btn btn-secondary btn-block" onClick={signOut}>
+            <LogOutIcon size={14} /> Sign out
           </button>
         </div>
-      </header>
+      </aside>
 
-      <div className="edition-bar">
-        <div className="edition-inner">
-          <span>Owner's edition</span>
-          <span className="ar" lang="ar" dir="rtl">
-            {shop.city ? `${shop.name} · ${shop.city}` : shop.name}
-          </span>
-          <span>{editionDate()}</span>
-        </div>
-      </div>
+      <div className="main">
+        <header className="topbar">
+          <div className="crumbs">
+            <b>{shop.name}</b>
+            <span className="crumb-sep">/</span>
+            <span>{active.label}</span>
+          </div>
+          <div className="topbar-right">
+            {themeButton}
+            <button className="account" onClick={signOut} title="Sign out">
+              <span className="avatar">{initials(shop.name)}</span>
+              <span className="account-name">Owner</span>
+            </button>
+          </div>
+        </header>
 
-      <main className="main">
-        <div className="content">
+        <main className="page">
           {tab === "catalogue" && <Catalogue shop={shop} onPublished={() => setTab("page")} />}
           {tab === "page" && <CatalogPage shop={shop} />}
           {tab === "dashboard" && <Dashboard shop={shop} />}
-        </div>
-      </main>
+        </main>
+      </div>
 
       <nav className="tabbar" aria-label="Sections">
         {TABS.map((item) => {
@@ -158,9 +181,9 @@ export default function App() {
               aria-current={item.key === tab ? "page" : undefined}
             >
               <span className="nav-icon">
-                <Icon size={16} />
+                <Icon size={17} />
               </span>
-              <span className="tabbar-label">{item.short}</span>
+              <span>{item.short}</span>
             </button>
           );
         })}
