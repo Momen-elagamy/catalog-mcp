@@ -28,14 +28,17 @@ Screenshots are from the running app at phone width. The shop is a seeded demo s
 
 ## Run it locally
 
-Three commands, from a clean checkout:
+You need Python 3.10 or newer (CI runs 3.12) and Node 18 or newer (CI runs 22). Docker is optional.
+
+With Docker, from a clean checkout:
 
 ```bash
 docker compose up --build      # Postgres, Redis and the app
-open http://localhost:8000     # sign in with demo@catalog.dev / demo1234
 ```
 
-Without Docker, see [Local development](#local-development).
+Then open <http://localhost:8000> and sign in with `demo@catalog.dev` / `demo1234`.
+
+Without Docker the app runs on SQLite with no Redis and no worker, which is the fastest way to click through it: see [Local development](#local-development).
 
 ## What it does
 
@@ -133,25 +136,42 @@ This repository does not ship a public demo URL. `docker compose up` is the real
 
 ## Local development
 
-Backend:
+A laptop run needs no Postgres, no Redis and no Celery worker. Backend, from a clean checkout:
 
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp ../.env.example .env            # set DATABASE_URL and REDIS_URL
+
+cat > .env <<'EOF'
+DATABASE_URL=sqlite:///./catalog.db
+REDIS_URL=none
+INLINE_TASKS=true
+JWT_SECRET=local-dev-secret
+DEMO_EMAIL=demo@catalog.dev
+DEMO_PASSWORD=demo1234
+EOF
+
 alembic upgrade head
-python -m app.seed
-uvicorn app.main:app --reload      # http://localhost:8000
+uvicorn app.main:app --reload      # API on http://localhost:8000
 ```
 
-Frontend (dev server with a proxy to the API):
+Frontend, in a second terminal. The Vite dev server proxies `/api`, `/shops`, `/mcp` and `/ws` to port 8000:
 
 ```bash
 cd frontend
 npm install
-npm run dev                        # http://localhost:5173
+npm run dev                        # UI on http://localhost:5173
 ```
+
+Open <http://localhost:5173> and sign in with `demo@catalog.dev` / `demo1234`. The first start creates `backend/catalog.db` and seeds the demo shop, so `python -m app.seed` is only needed if you set `AUTO_SEED=false` or want to re-seed by hand.
+
+Two things worth knowing before you hit them:
+
+- `REDIS_URL=none` with `INLINE_TASKS=true` rebuilds the catalogue snapshot inside the request, in milliseconds. If you point `REDIS_URL` at a Redis that is not running instead, every price edit, import and publish stalls for about 20 seconds while Celery retries the broker, then falls back to the same inline rebuild. The app stays correct; it just feels broken.
+- The API serves the built UI at `/` only when `backend/static` exists, which the Docker image creates from the Vite build. Running `npm run build` locally writes to `frontend/dist`, so use the dev server on port 5173 rather than expecting the UI on 8000.
+
+To run against Postgres and Redis instead, copy `.env.example` (in the repository root) to `backend/.env` and replace both placeholders: `DATABASE_URL` ships as `postgresql+psycopg2://user:password@host:5432/catalog`, whose host does not resolve, and `REDIS_URL` assumes a Redis on localhost. Then run `alembic upgrade head` again.
 
 ## Tests
 
