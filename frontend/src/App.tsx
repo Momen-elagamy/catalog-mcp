@@ -123,6 +123,20 @@ export default function App() {
     </div>
   );
 
+  // Three landing directions, same copy, for choosing the look.
+  const styleMatch = window.location.pathname.match(/^\/style\/(a|b|c)\/?$/);
+  if (styleMatch) {
+    return (
+      <Landing
+        variant={styleMatch[1] as "a" | "b" | "c"}
+        lang={lang}
+        themeButton={themeButton}
+        onStart={() => setShowAuth(true)}
+        onSignIn={() => setShowAuth(true)}
+      />
+    );
+  }
+
   // A buyer's own order page: the token in the URL is the only key it needs.
   const orderMatch = window.location.pathname.match(/^\/shops\/([^/]+)\/order\/([^/]+)\/?$/);
   if (orderMatch) {

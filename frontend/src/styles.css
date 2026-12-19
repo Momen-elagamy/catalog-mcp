@@ -3240,3 +3240,114 @@ ol {
   font: inherit;
   font-size: 12px;
 }
+
+/* ---------- Variant A: white, spacious, Linear/Apple register ---------- */
+.landing-a {
+  max-width: 1080px;
+  padding: 0 40px 120px;
+  background: #ffffff;
+  color: #111413;
+}
+
+.landing-a .landing-nav { padding: 28px 0; }
+.landing-a .landing-hero { padding: 120px 0 96px; max-width: 860px; }
+.landing-a .landing-eyebrow { color: #6b7671; font-size: 13px; letter-spacing: 0.01em; margin-bottom: 24px; }
+.landing-a .landing-title { font-size: clamp(40px, 5.2vw, 68px); line-height: 1.06; letter-spacing: -0.035em; font-weight: 600; margin-bottom: 28px; }
+.landing-a .landing-lede { font-size: 19px; line-height: 1.6; color: #4c554f; max-width: 620px; margin-bottom: 40px; }
+.landing-a .landing-cta { gap: 14px; margin-bottom: 40px; }
+.landing-a .btn-lg { padding: 15px 26px; font-size: 15px; border-radius: 8px; }
+.landing-a .landing-points { gap: 12px; font-size: 14px; color: #6b7671; }
+.landing-a .landing-block { padding: 80px 0; border-top: 1px solid #eceeed; }
+.landing-a .landing-h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7671; font-weight: 600; margin-bottom: 36px; }
+.landing-a .landing-steps { gap: 40px; grid-template-columns: repeat(3, 1fr); }
+.landing-a .landing-steps li { display: block; }
+.landing-a .landing-step-num { background: #f4f6f5; color: #1f5a45; margin-bottom: 16px; }
+.landing-a .landing-steps b { font-size: 17px; margin-bottom: 8px; }
+.landing-a .landing-steps p { font-size: 14.5px; line-height: 1.65; }
+.landing-a .chat-mock { max-width: 640px; gap: 12px; }
+.landing-a .chat-line { font-size: 15px; padding: 14px 18px; border-radius: 16px; }
+.landing-a .chat-shop { background: #1f5a45; }
+.landing-a .price-grid { gap: 0; border-top: 1px solid #eceeed; }
+.landing-a .price-card { border: 0; border-radius: 0; padding: 36px 0; background: transparent; }
+.landing-a .price-card + .price-card { border-inline-start: 1px solid #eceeed; padding-inline-start: 40px; }
+.landing-a .price-amount { font-size: 44px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.landing-a .price-card-accent { border-color: transparent; }
+.landing-a .landing-foot { border-top: 1px solid #eceeed; padding-top: 28px; }
+
+/* ---------- Variant B: commercial, Stripe/Shopify register ---------- */
+.landing-b { max-width: 1120px; padding: 0 24px 80px; }
+.landing-b .landing-nav { padding: 16px 0; }
+.landing-b .landing-hero {
+  margin: 12px 0 0;
+  padding: 64px 56px;
+  max-width: none;
+  border-radius: 20px;
+  background: #eef6f1;
+  border: 1px solid #dcebe3;
+}
+.landing-b .landing-eyebrow { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #ffffff; border: 1px solid #cfe4d9; color: #1f5a45; font-size: 12px; margin-bottom: 18px; }
+.landing-b .landing-title { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; max-width: 760px; }
+.landing-b .landing-lede { font-size: 16px; max-width: 660px; color: #45514b; }
+.landing-b .landing-cta .btn-primary { box-shadow: 0 6px 16px rgba(31, 90, 69, 0.22); }
+.landing-b .landing-points { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.landing-b .landing-points li { background: #ffffff; border: 1px solid #e3ece7; border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+.landing-b .landing-block { padding: 56px 0 0; border-top: 0; }
+.landing-b .landing-h2 { font-size: 26px; letter-spacing: -0.015em; margin-bottom: 24px; }
+.landing-b .landing-steps { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.landing-b .landing-steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.landing-b .chat-mock { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.landing-b .price-card { border-radius: 16px; padding: 26px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
+.landing-b .price-card-accent { border-width: 2px; }
+.landing-b .price-amount { font-size: 36px; font-variant-numeric: tabular-nums; }
+.landing-b .landing-foot { margin-top: 40px; }
+
+/* ---------- Variant C: full dark, near-black with light green ---------- */
+.landing-c { max-width: 1120px; padding: 0 28px 90px; background: #080b09; color: #e7efe9; min-height: 100vh; }
+.landing-c .brand-name { color: #e7efe9; }
+.landing-c .landing-nav { border-bottom: 1px solid #1b241f; }
+.landing-c .landing-hero { padding: 84px 0 64px; max-width: 900px; }
+.landing-c .landing-eyebrow { color: #7ee2a8; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.landing-c .landing-title { font-size: clamp(36px, 4.4vw, 58px); line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; color: #ffffff; }
+.landing-c .landing-lede { color: #9fb0a6; font-size: 16px; max-width: 680px; }
+.landing-c .btn-primary { background: #7ee2a8; color: #06210f; border-color: #7ee2a8; }
+.landing-c .btn-secondary, .landing-c .btn-quiet { background: transparent; color: #cfded5; border-color: #2a3a31; }
+.landing-c .landing-points { color: #9fb0a6; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.landing-c .landing-block { border-top: 1px solid #1b241f; padding: 56px 0 0; }
+.landing-c .landing-h2 { color: #ffffff; font-size: 15px; text-transform: uppercase; letter-spacing: 0.1em; font-family: var(--mono, ui-monospace, monospace); font-weight: 500; }
+.landing-c .landing-steps { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.landing-c .landing-steps li { background: #0d120f; border: 1px solid #1b241f; border-radius: 10px; padding: 20px; }
+.landing-c .landing-step-num { background: #14251b; color: #7ee2a8; font-family: var(--mono, ui-monospace, monospace); }
+.landing-c .landing-steps b { color: #ffffff; }
+.landing-c .landing-steps p { color: #93a49a; }
+.landing-c .chat-mock { background: #0d120f; border: 1px solid #1b241f; border-radius: 10px; padding: 22px; }
+.landing-c .chat-buyer { background: #16211a; color: #dbe8e0; }
+.landing-c .chat-shop { background: #7ee2a8; color: #06210f; }
+.landing-c .landing-note { color: #7d8d84; }
+.landing-c .price-card { background: #0d120f; border-color: #1b241f; border-radius: 10px; }
+.landing-c .price-card-accent { border-color: #7ee2a8; }
+.landing-c .price-name { color: #9fb0a6; font-family: var(--mono, ui-monospace, monospace); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+.landing-c .price-amount { color: #ffffff; font-size: 48px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.landing-c .price-amount span { color: #7d8d84; }
+.landing-c .price-list { color: #93a49a; }
+.landing-c .price-fine { color: #6d7d74; }
+.landing-c .landing-foot { border-top: 1px solid #1b241f; color: #6d7d74; }
+
+.landing-wrap { width: 100%; min-height: 100vh; }
+.wrap-a { background: #ffffff; }
+.wrap-b { background: var(--bg); }
+.wrap-c { background: #080b09; }
+.landing-a, .landing-b, .landing-c { margin: 0 auto; }
+.landing-c { min-height: 0; }
+
+@media (max-width: 640px) {
+  .landing-a { padding: 0 20px 80px; }
+  .landing-a .landing-hero { padding: 56px 0 48px; }
+  .landing-a .landing-title { font-size: clamp(30px, 8.6vw, 40px); }
+  .landing-a .landing-lede { font-size: 16px; margin-bottom: 28px; }
+  .landing-a .landing-block { padding: 48px 0; }
+  .landing-a .landing-steps { grid-template-columns: 1fr; gap: 28px; }
+  .landing-a .price-grid { grid-template-columns: 1fr; }
+  .landing-a .price-card + .price-card { border-inline-start: 0; border-top: 1px solid #eceeed; padding-inline-start: 0; }
+  .landing-b .landing-hero { padding: 36px 22px; }
+  .landing-c { padding: 0 18px 70px; }
+}

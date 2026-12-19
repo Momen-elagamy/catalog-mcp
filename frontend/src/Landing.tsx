@@ -6,13 +6,16 @@ type Props = {
   themeButton: JSX.Element;
   onStart: () => void;
   onSignIn: () => void;
+  /** Which visual direction to render. Same copy in all of them. */
+  variant?: "a" | "b" | "c";
 };
 
 /** The front door: what Dokkan is, what it costs, and how to start. */
-export default function Landing({ lang, themeButton, onStart, onSignIn }: Props) {
+export default function Landing({ lang, themeButton, onStart, onSignIn, variant }: Props) {
   const t = translator(lang);
   return (
-    <div className="landing">
+    <div className={"landing-wrap" + (variant ? ` wrap-${variant}` : "")}>
+    <div className={"landing" + (variant ? ` landing-${variant}` : "")}>
       <header className="landing-nav">
         <div className="brand">
           <BrandMark size={20} />
@@ -132,6 +135,7 @@ export default function Landing({ lang, themeButton, onStart, onSignIn }: Props)
           {t("brand")} · {t("landing_foot")}
         </span>
       </footer>
+    </div>
     </div>
   );
 }
