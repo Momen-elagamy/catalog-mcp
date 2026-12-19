@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { api, setToken } from "./api";
+import { BrandMark } from "./icons";
 
 type Props = {
   onSignedIn: (slug: string) => void;
   initialError?: string | null;
+  themeButton?: React.ReactNode;
 };
 
-export default function Login({ onSignedIn, initialError }: Props) {
+export default function Login({ onSignedIn, initialError, themeButton }: Props) {
   const [email, setEmail] = useState("demo@catalog.dev");
   const [password, setPassword] = useState("demo1234");
   const [busy, setBusy] = useState(false);
@@ -28,42 +30,123 @@ export default function Login({ onSignedIn, initialError }: Props) {
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="topbar-title">
-          <span className="shop-name">Catalog MCP</span>
+    <div className="auth">
+      <section className="auth-story">
+        <div className="auth-story-top">
+          <div className="brand">
+            <BrandMark size={26} />
+            <span className="brand-name">Catalog</span>
+            <span className="brand-chip">MCP</span>
+            <span style={{ marginLeft: "auto" }}>{themeButton}</span>
+          </div>
+
+          <h1 className="auth-display">
+            Your shelf,
+            <br />
+            written for <em>machines</em>.
+          </h1>
+          <p className="auth-sub">
+            One catalogue. A page people read, a file every AI assistant can query, and a live view of what they
+            ask for.
+          </p>
         </div>
-      </header>
-      <main className="page page-narrow">
-        <p className="step">SHOP OWNER</p>
-        <h1>Sign in</h1>
-        <p className="subtitle">ادخل على كتالوج المحل</p>
-        <p className="lede">
-          This demo shop is already seeded. Sign in to edit its catalogue and watch the questions buyers ask.
-        </p>
 
-        <form className="card form" onSubmit={submit}>
-          <label className="field">
-            <span>Email</span>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
-          </label>
-          <label className="field">
-            <span>Password</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </label>
-          {error && <p className="error">{error}</p>}
-          <button className="button-primary" type="submit" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
+        <div className="specimen" aria-hidden="true">
+          <div className="specimen-head">
+            <span className="specimen-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            /shops/demo/catalog.json
+          </div>
+          <pre>
+            {"{\n  "}
+            <span className="k">"shop"</span>
+            {": { "}
+            <span className="k">"name"</span>
+            {": "}
+            <span className="s">"Demo shop"</span>
+            {" },\n  "}
+            <span className="k">"products"</span>
+            {": [\n    { "}
+            <span className="k">"name"</span>
+            {": "}
+            <span className="s">"Sunscreen SPF 50"</span>
+            {",\n      "}
+            <span className="k">"price"</span>
+            {": 350, "}
+            <span className="k">"in_stock"</span>
+            {": true }\n  ]\n}"}
+          </pre>
+        </div>
 
-        <p className="footnote">Demo login: demo@catalog.dev / demo1234</p>
-      </main>
+        <ol className="auth-steps" aria-hidden="true">
+          <li>
+            <span>01</span> Catalogue
+          </li>
+          <li>
+            <span>02</span> Product page
+          </li>
+          <li>
+            <span>03</span> Owner
+          </li>
+        </ol>
+      </section>
+
+      <section className="auth-panel">
+        <div className="auth-form-wrap">
+          <div className="auth-form-head">
+            <p className="eyebrow">
+              <span className="eyebrow-step">OWNER</span>
+              <span className="eyebrow-rule" />
+              <span>Access</span>
+            </p>
+            <h1 style={{ marginTop: 10 }}>Sign in</h1>
+            <p className="ar" lang="ar" dir="rtl">
+              ادخل على كتالوج المحل
+            </p>
+          </div>
+
+          <p className="lede" style={{ marginTop: 0, marginBottom: 20 }}>
+            This demo shop is already seeded. Sign in to edit its catalogue and watch the questions buyers ask.
+          </p>
+
+          <form className="form" onSubmit={submit}>
+            <label className="field">
+              <span className="field-label">Email</span>
+              <input
+                className="input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                inputMode="email"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Password</span>
+              <input
+                className="input"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+            </label>
+            {error && <p className="toast toast-error">{error}</p>}
+            <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+
+          <p className="demo-note">
+            <span className="faint">DEMO</span>
+            <span>
+              <b>demo@catalog.dev</b> / <b>demo1234</b>
+            </span>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
+import { ArrowUpIcon, CheckIcon, PlusIcon, XIcon } from "./icons";
 
 type Props = {
   shop: Shop;
@@ -12,11 +13,14 @@ export default function Catalogue({ shop, onPublished }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [savedId, setSavedId] = useState<number | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [newRow, setNewRow] = useState({ name: "", price: "", stock: "" });
   const fileInput = useRef<HTMLInputElement>(null);
+  const savedTimer = useRef<number | undefined>(undefined);
 
   async function refresh() {
     setLoading(true);
@@ -42,6 +46,9 @@ export default function Catalogue({ shop, onPublished }: Props) {
       const updated = await api.updateProduct(shop.slug, row.id, patch);
       setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       setNotice("Saved. The page AI reads is updating.");
+      setSavedId(updated.id);
+      window.clearTimeout(savedTimer.current);
+      savedTimer.current = window.setTimeout(() => setSavedId(null), 1100);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save that change");
       refresh();
@@ -106,26 +113,81 @@ export default function Catalogue({ shop, onPublished }: Props) {
     }
   }
 
-  return (
-    <div className="page-narrow">
-      <p className="step">STEP 1 OF 3</p>
-      <h1>Catalogue upload</h1>
-      <p className="subtitle">ارفع كتالوج المحل</p>
-      <p className="lede">
-        Paste a product list from WhatsApp or upload the sheet you already keep. Nothing goes live until you publish.
-      </p>
+  const inStock = rows.filter((row) => row.stock > 0).length;
 
-      <section className="dropzone">
-        <div className="dropzone-icon" aria-hidden="true">
-          ↑
+  const publishButton = (
+    <button className="btn btn-primary" onClick={publish} disabled={publishing}>
+      {publishing ? "Publishing…" : "Publish product page"}
+    </button>
+  );
+
+  return (
+    <>
+      <header className="screen-head">
+        <div className="screen-head-text">
+          <p className="eyebrow">
+            <span className="eyebrow-step">STEP 01</span>
+            <span className="eyebrow-rule" />
+            <span>Catalogue</span>
+          </p>
+          <h1 className="title">Catalogue upload</h1>
+          <p className="ar" lang="ar" dir="rtl">
+            ارفع كتالوج المحل
+          </p>
+          <p className="lede">
+            Paste a product list from WhatsApp or upload the sheet you already keep. Nothing goes live until you
+            publish.
+          </p>
         </div>
-        <p className="dropzone-title">Paste a product list, or drop a sheet</p>
-        <p className="dropzone-hint">CSV, XLSX, or copy the text from WhatsApp</p>
+        <div className="screen-head-aside head-aside-desktop">
+          <div className="head-actions">{publishButton}</div>
+          <p className="panel-label">
+            {rows.length} products · {inStock} in stock
+          </p>
+        </div>
+      </header>
+
+      {notice && (
+        <p className="toast toast-ok">
+          <span className="toast-dot" />
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="toast toast-error">
+          <span className="toast-dot" />
+          {error}
+        </p>
+      )}
+
+      <section
+        className={dragging ? "dropzone is-over" : "dropzone"}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          const file = event.dataTransfer.files?.[0];
+          if (file) handleFile(file);
+        }}
+      >
+        <div className="dropzone-row">
+          <div className="dropzone-icon" aria-hidden="true">
+            <ArrowUpIcon size={19} />
+          </div>
+          <div>
+            <p className="dropzone-title">Paste a product list, or drop a sheet</p>
+            <p className="dropzone-hint">CSV, XLSX, or copy the text from WhatsApp</p>
+          </div>
+        </div>
         <div className="dropzone-actions">
-          <button className="button-secondary" onClick={() => setPasteOpen(true)}>
+          <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
             Paste text
           </button>
-          <button className="button-secondary" onClick={() => fileInput.current?.click()}>
+          <button className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
             Upload file
           </button>
           <input
@@ -142,140 +204,203 @@ export default function Catalogue({ shop, onPublished }: Props) {
         </div>
       </section>
 
-      {notice && <p className="notice">{notice}</p>}
-      {error && <p className="error">{error}</p>}
+      <section className="panel table-panel">
+        <div className="panel-head">
+          <div className="panel-title">
+            Parsed products
+            <span className="chip chip-mute">{rows.length}</span>
+          </div>
+          <span className="panel-label hint">Tap a price or stock cell to edit</span>
+        </div>
 
-      <section className="table-card">
-        <div className="table-head">
-          <h2>Parsed products</h2>
-          <span className="muted small">Tap a price or stock cell to edit</span>
+        <div className="grid-head" role="row">
+          <span>#</span>
+          <span>Product</span>
+          <span className="right">Price {shop.currency}</span>
+          <span className="right">Stock</span>
+          <span className="right">Status</span>
+          <span />
         </div>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th className="col-index" />
-                <th>PRODUCT</th>
-                <th className="col-num">PRICE {shop.currency}</th>
-                <th className="col-num">STOCK</th>
-                <th className="col-index" />
-              </tr>
-            </thead>
-            <tbody>
-              {loading && (
-                <tr>
-                  <td colSpan={5} className="muted">
-                    Loading products…
-                  </td>
-                </tr>
-              )}
-              {!loading && rows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="muted">
-                    No products yet. Paste a list above to start.
-                  </td>
-                </tr>
-              )}
-              {rows.map((row, index) => (
-                <tr key={row.id} className={savingId === row.id ? "row-saving" : undefined}>
-                  <td className="col-index muted">{index + 1}</td>
-                  <td className="col-name">{row.name}</td>
-                  <td className="col-num">
-                    <input
-                      className="cell-input"
-                      type="number"
-                      min="0"
-                      step="1"
-                      defaultValue={row.price}
-                      onBlur={(event) => {
-                        const value = Number(event.target.value);
-                        if (value !== row.price) save(row, { price: value });
-                      }}
-                    />
-                  </td>
-                  <td className="col-num">
-                    <input
-                      className="cell-input"
-                      type="number"
-                      min="0"
-                      step="1"
-                      defaultValue={row.stock}
-                      onBlur={(event) => {
-                        const value = Number(event.target.value);
-                        if (value !== row.stock) save(row, { stock: value });
-                      }}
-                    />
-                  </td>
-                  <td className="col-index">
-                    <button
-                      className="row-delete"
-                      title="Remove product"
-                      onClick={() => {
-                        if (confirm(`Remove ${row.name} from the catalogue?`)) {
-                          api.deleteProduct(shop.slug, row.id).then(refresh);
-                        }
-                      }}
-                    >
-                      ×
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              <tr className="row-add">
-                <td className="col-index muted">+</td>
-                <td>
+
+        <div className="rows">
+          {loading &&
+            Array.from({ length: 7 }).map((_, index) => (
+              <div className="skeleton-row" key={`sk-${index}`} aria-hidden="true">
+                <span className="sk" style={{ width: 14 }} />
+                <span className={index % 3 === 0 ? "sk short" : "sk"} />
+                <span className="sk right" />
+                <span className="sk right" />
+                <span className="sk right" />
+                <span />
+              </div>
+            ))}
+
+          {!loading &&
+            rows.map((row, index) => (
+              <div
+                key={row.id}
+                className={
+                  "row" +
+                  (savingId === row.id ? " is-saving" : "") +
+                  (savedId === row.id ? " is-saved" : "")
+                }
+              >
+                <span className="cell-idx">{String(index + 1).padStart(2, "0")}</span>
+                <span className="cell-name" title={row.name}>
+                  {row.name}
+                </span>
+                <span className="cell-num cell-price">
+                  <span className="cur price-cur">{shop.currency}</span>
                   <input
-                    className="cell-input add-input"
-                    placeholder="Add product"
-                    value={newRow.name}
-                    onChange={(event) => setNewRow({ ...newRow, name: event.target.value })}
-                  />
-                </td>
-                <td className="col-num">
-                  <input
-                    className="cell-input add-input"
+                    className="num-input"
                     type="number"
                     min="0"
-                    placeholder="price"
-                    value={newRow.price}
-                    onChange={(event) => setNewRow({ ...newRow, price: event.target.value })}
+                    step="1"
+                    aria-label={`Price for ${row.name}`}
+                    defaultValue={row.price}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onBlur={(event) => {
+                      const value = Number(event.target.value);
+                      if (value !== row.price) save(row, { price: value });
+                    }}
                   />
-                </td>
-                <td className="col-num">
+                </span>
+                <span className="cell-num cell-stock">
+                  <span className="cur only-mobile">stock</span>
                   <input
-                    className="cell-input add-input"
+                    className="num-input"
                     type="number"
                     min="0"
-                    placeholder="stock"
-                    value={newRow.stock}
-                    onChange={(event) => setNewRow({ ...newRow, stock: event.target.value })}
+                    step="1"
+                    aria-label={`Stock for ${row.name}`}
+                    defaultValue={row.stock}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onBlur={(event) => {
+                      const value = Number(event.target.value);
+                      if (value !== row.stock) save(row, { stock: value });
+                    }}
                   />
-                </td>
-                <td className="col-index">
-                  <button className="row-add-button" onClick={addProduct}>
-                    Add
+                </span>
+                <span className="cell-status">
+                  {savedId === row.id ? (
+                    <span className="chip chip-good">
+                      <CheckIcon size={12} /> Saved
+                    </span>
+                  ) : row.stock > 0 ? (
+                    <span className="chip chip-good">
+                      <span className="chip-dot" /> In stock
+                    </span>
+                  ) : (
+                    <span className="chip chip-out">
+                      <span className="chip-dot" /> Out
+                    </span>
+                  )}
+                </span>
+                <span className="cell-del">
+                  <button
+                    className="row-delete"
+                    title="Remove product"
+                    aria-label={`Remove ${row.name}`}
+                    onClick={() => {
+                      if (confirm(`Remove ${row.name} from the catalogue?`)) {
+                        api.deleteProduct(shop.slug, row.id).then(refresh);
+                      }
+                    }}
+                  >
+                    <XIcon size={14} />
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                </span>
+              </div>
+            ))}
+
+          {!loading && rows.length === 0 && (
+            <div className="empty-state">
+              <span className="empty-mark">
+                Sunscreen SPF 50 | 350 | 4<br />
+                Vitamin C serum 30ml | 420 | 12
+              </span>
+              <p className="empty-title">No products yet</p>
+              <p className="empty-copy">
+                Paste a list above, one product per line, and it lands here ready to publish.
+              </p>
+              <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
+                <PlusIcon size={14} /> Paste a product list
+              </button>
+            </div>
+          )}
         </div>
-        <p className="table-foot">
-          Prices and stock are re-read from this table every time the page updates.
-        </p>
+
+        {!loading && rows.length > 0 && (
+          <div className="add-row">
+            <span className="cell-idx">+</span>
+            <span className="cell-name">
+              <input
+                className="text-input"
+                placeholder="Add product"
+                aria-label="New product name"
+                value={newRow.name}
+                onChange={(event) => setNewRow({ ...newRow, name: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") addProduct();
+                }}
+              />
+            </span>
+            <span className="cell-num cell-price">
+              <input
+                className="text-input"
+                type="number"
+                min="0"
+                placeholder="price"
+                aria-label="New product price"
+                value={newRow.price}
+                onChange={(event) => setNewRow({ ...newRow, price: event.target.value })}
+              />
+            </span>
+            <span className="cell-num cell-stock">
+              <input
+                className="text-input"
+                type="number"
+                min="0"
+                placeholder="stock"
+                aria-label="New product stock"
+                value={newRow.stock}
+                onChange={(event) => setNewRow({ ...newRow, stock: event.target.value })}
+              />
+            </span>
+            <span className="cell-status">
+              <span className="panel-label">new</span>
+            </span>
+            <span className="add-action">
+              <button className="row-add-button btn btn-quiet" onClick={addProduct} aria-label="Add product">
+                <PlusIcon size={14} />
+              </button>
+            </span>
+          </div>
+        )}
+
+        <div className="table-foot">
+          <span>Prices and stock are re-read from this table every time the page updates.</span>
+          <span className="mono faint slug">{shop.slug}</span>
+        </div>
       </section>
 
-      <div className="sticky-action">
-        <button className="button-primary" onClick={publish} disabled={publishing}>
-          {publishing ? "Publishing…" : "Publish product page"}
+      <div className="publish-spacer" aria-hidden="true" />
+
+      <div className="publish-bar">
+        <span className="publish-bar-note">
+          {rows.length} items
+        </span>
+        <button className="btn btn-primary" onClick={publish} disabled={publishing}>
+          {publishing ? "Publishing…" : "Publish"}
         </button>
       </div>
 
       {pasteOpen && (
-        <div className="overlay" role="dialog" aria-modal="true">
+        <div className="overlay" role="dialog" aria-modal="true" aria-label="Paste the product list">
           <div className="dialog">
+            <div className="dialog-grab" aria-hidden="true" />
             <h2>Paste the product list</h2>
-            <p className="muted small">
+            <p className="muted small" style={{ marginTop: 6 }}>
               One product per line: name | price | stock. A header row and Arabic digits are fine.
             </p>
             <textarea
@@ -285,16 +410,16 @@ export default function Catalogue({ shop, onPublished }: Props) {
               placeholder={"Vitamin C serum 30ml | 420 | 12\nSunscreen SPF 50 | 350 | 4"}
             />
             <div className="dialog-actions">
-              <button className="button-secondary" onClick={() => setPasteOpen(false)}>
+              <button className="btn btn-quiet" onClick={() => setPasteOpen(false)}>
                 Cancel
               </button>
-              <button className="button-primary" onClick={importPasted}>
+              <button className="btn btn-primary" onClick={importPasted}>
                 Import products
               </button>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
