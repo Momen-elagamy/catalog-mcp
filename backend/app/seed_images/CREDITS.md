@@ -39,10 +39,10 @@ Rules for anything added here:
   - licence: Unsplash License (free to use, attribution appreciated)
   - cropped to the 4:3 card ratio, resized to 800x600
 - `niacinamide-serum-30ml.jpg` - Niacinamide serum 30ml
-  - source: https://unsplash.com/photos/bottle-on-plate-fMx0jcIxKmw
+  - source: https://unsplash.com/photos/serum-dropper-photo-1731599974324-c770bd331f42
   - photographer: Content Pixie (https://unsplash.com/@contentpixie)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 800x600
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced at high resolution on the user's request)
 - `moisturising-cream-50ml.jpg` - Moisturising cream 50ml
   - source: https://unsplash.com/photos/a-jar-of-honey-with-a-gold-lid-kHuQ0_7Y0Mk
   - photographer: pmv chamara (https://unsplash.com/@pmvch)
@@ -69,10 +69,10 @@ Rules for anything added here:
   - licence: Unsplash License (free to use, attribution appreciated)
   - cropped to the 4:3 card ratio, resized to 800x600
 - `rose-water-toner-200ml.jpg` - Rose water toner 200ml
-  - source: https://unsplash.com/photos/a-glass-bottle-with-water-inside-of-it-IuPRQCp5LFE
+  - source: https://unsplash.com/photos/rose-water-toner-photo-1598341276221-975f3f1c5e4f
   - photographer: Kedibone Isaac Makhumisane (https://unsplash.com/@isaax_the_artist)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 800x600
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced at high resolution on the user's request)
 - `body-lotion-250ml.jpg` - Body lotion 250ml
   - source: https://unsplash.com/photos/a-white-bottle-with-a-silver-cap-on-a-black-background-7oNqAmtBuDA
   - photographer: Leiada Krözjhen (https://unsplash.com/@leiadakrozjhen)

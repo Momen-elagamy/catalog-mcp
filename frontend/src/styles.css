@@ -21,38 +21,40 @@
 }
 
 :root {
-  /* warm neutral ground, white cards */
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --surface-2: #f8f9fb;
-  --surface-3: #eef0f4;
-  --line: #e5e7eb;
-  --line-strong: #d5d9e0;
-  --text: #0f172a;
-  --text-2: #4a5468;
-  --text-3: #6b7488;
-  /* one accent: blue, for actions only */
-  --accent: #2f6bff;
-  --accent-hover: #1f56e0;
-  --accent-soft: #eaf0ff;
-  --accent-ink: #1b45b8;
-  /* pastel status colours, used for state only */
-  --good: #16794a;
-  --good-soft: #e3f5eb;
+  /* Warm paper and sand, the way a skincare shelf reads in daylight: cream
+     surfaces on a warm ground, ink that is nearly black but never blue, and one
+     clay accent that belongs to no other demo in the portfolio. */
+  --bg: #f2ece3;
+  --surface: #fffdfa;
+  --surface-2: #f7f1e8;
+  --surface-3: #efe6da;
+  --line: #e6dccd;
+  --line-strong: #d6c9b6;
+  --text: #171310;
+  --text-2: #5b5048;
+  --text-3: #867a6f;
+  /* one accent: clay, for actions only */
+  --accent: #a9502f;
+  --accent-hover: #8f4126;
+  --accent-soft: #f6e6df;
+  --accent-ink: #7c3a20;
+  /* status colours stay muted so the clay keeps the eye */
+  --good: #2f6b4f;
+  --good-soft: #e6f0e8;
   --warn: #8a5a12;
-  --warn-soft: #fdf1d8;
-  --danger: #b42318;
-  --danger-soft: #fde8e6;
-  --info: #1f56e0;
-  --info-soft: #e7efff;
-  --violet: #6b3fd4;
-  --violet-soft: #efe9ff;
-  --mark-bg: #0f172a;
-  --mark-ink: #ffffff;
-  --mark-dot: #2f6bff;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --warn-soft: #f8ecd7;
+  --danger: #a8321f;
+  --danger-soft: #f8e4df;
+  --info: #4a5568;
+  --info-soft: #eceff2;
+  --violet: #6b4a7a;
+  --violet-soft: #f0e9f2;
+  --mark-bg: #171310;
+  --mark-ink: #fffdfa;
+  --mark-dot: #a9502f;
+  --shadow: 0 1px 2px rgba(23, 19, 16, 0.04), 0 8px 24px rgba(23, 19, 16, 0.05);
   --sidebar-w: 248px;
-  --radius: 14px;
+  --radius: 22px;
   /* type scale */
   --fs-12: 12px;
   --fs-13: 13px;
@@ -68,33 +70,34 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0b0f14;
-  --surface: #121821;
-  --surface-2: #161d27;
-  --surface-3: #1c242f;
-  --line: #222c39;
-  --line-strong: #2e3a49;
-  --text: #e8edf4;
-  --text-2: #a2adbd;
-  --text-3: #7d889a;
-  --accent: #5b8cff;
-  --accent-hover: #7aa2ff;
-  --accent-soft: #16213a;
-  --accent-ink: #a8c0ff;
-  --good: #4ecf95;
-  --good-soft: #10261c;
+  /* The same shelf at night: warm charcoal, not blue-black, and the clay lit up. */
+  --bg: #14100d;
+  --surface: #1c1713;
+  --surface-2: #231d18;
+  --surface-3: #2b241e;
+  --line: #322a23;
+  --line-strong: #433930;
+  --text: #f4ede3;
+  --text-2: #c2b5a6;
+  --text-3: #9a8d7e;
+  --accent: #d9784f;
+  --accent-hover: #e78d66;
+  --accent-soft: #2e1d15;
+  --accent-ink: #f0b294;
+  --good: #6fbf95;
+  --good-soft: #16241c;
   --warn: #e6b45c;
   --warn-soft: #2a2011;
-  --danger: #f08080;
-  --danger-soft: #2a1616;
-  --info: #7aa2ff;
-  --info-soft: #16213a;
-  --violet: #b79bff;
-  --violet-soft: #1e1830;
-  --mark-bg: #e8edf4;
-  --mark-ink: #121821;
-  --mark-dot: #5b8cff;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --danger: #ef8a76;
+  --danger-soft: #2b1714;
+  --info: #b9c2cc;
+  --info-soft: #232a31;
+  --violet: #c3a3d1;
+  --violet-soft: #241d29;
+  --mark-bg: #f4ede3;
+  --mark-ink: #1c1713;
+  --mark-dot: #d9784f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 10px 30px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 
@@ -4409,4 +4412,27 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
 
 .product-card .photo-initial {
   font-size: clamp(28px, 30%, 56px);
+}
+
+/* Product photography sits in a warm well, the way the reference sets its
+   cards: a sand panel, generous radius, and the photo filling it. */
+.photo,
+.product-photo,
+.thumb,
+.photo-large {
+  background: var(--surface-3);
+  border-radius: 16px;
+}
+
+.product-card {
+  border-radius: var(--radius);
+}
+
+.product-card .photo,
+.product-card .product-photo {
+  border-radius: 16px 16px 0 0;
+}
+
+.product-grid {
+  gap: 20px;
 }
