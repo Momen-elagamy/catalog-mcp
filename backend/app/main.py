@@ -7,6 +7,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.db import Base, engine
+from mcp.server.transport_security import TransportSecuritySettings
+
 from app.mcp_server import mcp_server
 from app.routers import auth, catalog, dashboard, live, products, shops
 
@@ -64,7 +66,16 @@ def public_config() -> dict:
 
 
 # The MCP endpoint: any AI client that speaks streamable HTTP points here.
-app.mount("/mcp", mcp_server.streamable_http_app(streamable_http_path="/"))
+# The MCP transport refuses unknown Host headers by default, which rejects every
+# deployment hostname. This endpoint is public and read-only, so the rebinding
+# guard is off here instead of listing every domain the app runs on.
+app.mount(
+    "/mcp",
+    mcp_server.streamable_http_app(
+        streamable_http_path="/",
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    ),
+)
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 if STATIC_DIR.is_dir():
