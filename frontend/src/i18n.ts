@@ -161,6 +161,7 @@ export const dict: Dict = {
   name_en_optional: { ar: "الاسم بالإنجليزية (اختياري)", en: "English name (optional)" },
   english_fallback: { ar: "إن تُرك فارغًا يظهر النص العربي", en: "Left empty, the Arabic text is shown" },
   product_saved: { ar: "تم حفظ المنتج.", en: "Product saved." },
+  saved: { ar: "تم الحفظ", en: "Saved" },
   shop_details: { ar: "بيانات المتجر", en: "Shop details" },
   city: { ar: "المدينة", en: "City" },
   policy: { ar: "سياسة التوصيل والاسترجاع", en: "Delivery and returns policy" },
@@ -357,7 +358,22 @@ export function categoryLabel(value: string, lang: Lang): string {
   return entry ? entry[lang] : value;
 }
 
+const COOKIE = "dokkan_lang";
+
+function readLangCookie(): Lang | null {
+  const hit = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(COOKIE + "="));
+  if (!hit) return null;
+  const value = hit.slice(COOKIE.length + 1);
+  return value === "ar" || value === "en" ? value : null;
+}
+
+/** Cookie first: it is the visitor's choice, and it survives a new browser tab. */
 export function storedLang(): Lang | null {
+  const cookie = readLangCookie();
+  if (cookie) return cookie;
   const value = localStorage.getItem(KEY);
   return value === "ar" || value === "en" ? value : null;
 }
@@ -369,6 +385,8 @@ export function applyLang(lang: Lang) {
 
 export function storeLang(lang: Lang) {
   localStorage.setItem(KEY, lang);
+  // One year, whole site: a visitor who picks English keeps English.
+  document.cookie = `${COOKIE}=${lang}; path=/; max-age=31536000; SameSite=Lax`;
   applyLang(lang);
 }
 

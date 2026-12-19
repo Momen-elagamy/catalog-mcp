@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type OrderStatus as OrderData } from "./api";
 import { currencyLabel, translator, type Lang } from "./i18n";
 import { pick } from "./text";
+import LangSwitch from "./LangSwitch";
 
 const STEPS = ["new", "preparing", "out_for_delivery", "delivered"] as const;
 
@@ -9,10 +10,11 @@ type Props = {
   slug: string;
   token: string;
   lang: Lang;
+  onLang: (lang: Lang) => void;
 };
 
 /** The buyer's own page: where their order is, without an account or a phone call. */
-export default function OrderStatusPage({ slug, token, lang }: Props) {
+export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
   const t = translator(lang);
   const [order, setOrder] = useState<OrderData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,9 +46,12 @@ export default function OrderStatusPage({ slug, token, lang }: Props) {
   return (
     <div className="shop-shell">
       <section className="panel">
-        <div className="panel-head">
+        <div className="panel-head panel-head-row">
           <div className="panel-title">{t("order_status")}</div>
-          {order && <span className="panel-label mono">#{order.id}</span>}
+          <div className="panel-head-actions">
+            {order && <span className="panel-label mono">#{order.id}</span>}
+            <LangSwitch lang={lang} onChange={onLang} />
+          </div>
         </div>
         {error && !order && <p className="empty">{error}</p>}
         {order && (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken, type Account, type Shop, type TokenAccount } from "./api";
 import { applyTheme, readTheme, storedTheme, systemTheme, type Theme } from "./theme";
-import { applyLang, storeLang, storedLang, translator, type Lang } from "./i18n";
+import { applyLang, currencyLabel, storeLang, storedLang, translator, type Lang } from "./i18n";
 import { initials, pick } from "./text";
 import { BrandMark, CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
 import Auth from "./Auth";
@@ -12,6 +12,7 @@ import Admin from "./Admin";
 import PublicShop from "./PublicShop";
 import OrderStatusPage from "./OrderStatus";
 import Landing from "./Landing";
+import LangSwitch from "./LangSwitch";
 
 type Tab = "catalogue" | "page" | "dashboard" | "admin";
 
@@ -70,7 +71,13 @@ export default function App() {
         setAccount(me);
         if (me.shop_slug) {
           const data = await api.shop(me.shop_slug);
-          if (!cancelled) setShop(data);
+          if (!cancelled) {
+            setShop(data);
+            if (!storedLang() && (data.default_lang === "ar" || data.default_lang === "en")) {
+              setLang(data.default_lang);
+              applyLang(data.default_lang);
+            }
+          }
         }
       })
       .catch((err) => {
@@ -99,6 +106,14 @@ export default function App() {
   function chooseLang(next: Lang) {
     setLang(next);
     storeLang(next);
+    // The owner's pick is the shop's default for a first visit, so it is kept
+    // on the shop record too. A visitor's own cookie still wins for them.
+    if (shop && account && next !== shop.default_lang) {
+      api.updateShop(shop.slug, { default_lang: next }).then(
+        (updated) => setShop((current) => (current ? { ...current, default_lang: updated.default_lang } : current)),
+        () => undefined,
+      );
+    }
   }
 
   const themeButton = (
@@ -112,16 +127,7 @@ export default function App() {
     </button>
   );
 
-  const langSwitch = (
-    <div className="lang-switch" role="group" aria-label={t("language")}>
-      <button aria-pressed={lang === "ar"} onClick={() => chooseLang("ar")}>
-        عربي
-      </button>
-      <button aria-pressed={lang === "en"} onClick={() => chooseLang("en")}>
-        EN
-      </button>
-    </div>
-  );
+  const langSwitch = <LangSwitch lang={lang} onChange={chooseLang} />;
 
   // Three landing directions, same copy, for choosing the look.
   const styleMatch = window.location.pathname.match(/^\/style\/(a|b|c)\/?$/);
@@ -130,6 +136,7 @@ export default function App() {
       <Landing
         variant={styleMatch[1] as "a" | "b" | "c"}
         lang={lang}
+        onLang={chooseLang}
         themeButton={themeButton}
         onStart={() => setShowAuth(true)}
         onSignIn={() => setShowAuth(true)}
@@ -144,7 +151,8 @@ export default function App() {
       <OrderStatusPage
         slug={decodeURIComponent(orderMatch[1])}
         token={decodeURIComponent(orderMatch[2])}
-        lang={storedLang()}
+        lang={lang}
+        onLang={chooseLang}
       />
     );
   }
@@ -155,6 +163,8 @@ export default function App() {
     return (
       <PublicShop
         slug={decodeURIComponent(publicMatch[1])}
+        lang={lang}
+        onLang={chooseLang}
         theme={theme}
         onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />
@@ -165,6 +175,7 @@ export default function App() {
     return (
       <Landing
         lang={lang}
+        onLang={chooseLang}
         themeButton={themeButton}
         onStart={() => setShowAuth(true)}
         onSignIn={() => setShowAuth(true)}
@@ -178,7 +189,7 @@ export default function App() {
 
   const tabs: { key: Tab; label: string; short: string; icon: (p: { size?: number }) => JSX.Element }[] = [
     { key: "catalogue", label: t("catalogue"), short: t("catalogue"), icon: GridIcon },
-    { key: "page", label: t("ai_page"), short: t("ai_page"), icon: CodeIcon },
+    { key: "page", label: t("ai_page"), short: lang === "ar" ? "الصفحة" : "AI page", icon: CodeIcon },
     { key: "dashboard", label: t("owner"), short: t("owner"), icon: PulseIcon },
   ];
   if (account?.role === "admin") {
@@ -237,7 +248,7 @@ export default function App() {
             <div className="shop-meta">
               <div className="shop-name">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</div>
               <div className="shop-sub">
-                {[pick(lang, shop.city_ar || shop.city, shop.city_en), shop.currency].filter(Boolean).join(" · ")}
+                {[pick(lang, shop.city_ar || shop.city, shop.city_en), currencyLabel(shop.currency, lang)].filter(Boolean).join(" · ")}
               </div>
             </div>
           </div>
@@ -258,14 +269,14 @@ export default function App() {
             <span>{active.label}</span>
           </div>
           <div className="topbar-right">
-            {langSwitch}
-            {themeButton}
             <button className="account" onClick={signOut} title={t("sign_out")}>
               <span className="avatar">
                 {initials(account.name || pick(lang, shop.name_ar || shop.name, shop.name_en))}
               </span>
-              <span className="account-name">{account.role === "admin" ? "Admin" : t("owner")}</span>
+              <span className="account-name">{account.role === "admin" ? t("admin") : t("owner")}</span>
             </button>
+            {themeButton}
+            {langSwitch}
           </div>
         </header>
 

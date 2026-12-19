@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 2de955ca1077
+Revision ID: 68d641b80c4f
 Revises: 
-Create Date: 2026-12-19 08:45:54.227844
+Create Date: 2026-12-19 09:03:14.153741
 """
 
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '2de955ca1077'
+revision = '68d641b80c4f'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -58,6 +58,7 @@ def upgrade() -> None:
     sa.Column('whatsapp_phone_id', sa.String(length=64), nullable=False),
     sa.Column('instapay_handle', sa.String(length=120), nullable=False),
     sa.Column('vodafone_cash', sa.String(length=40), nullable=False),
+    sa.Column('default_lang', sa.String(length=5), nullable=False),
     sa.Column('owner_id', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['owner_id'], ['users.id'], ),

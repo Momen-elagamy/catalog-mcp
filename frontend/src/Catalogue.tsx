@@ -522,7 +522,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               <div className="cell-status">
                 {savedId === row.id ? (
                   <span className="chip chip-accent">
-                    <CheckIcon size={11} /> Saved
+                    <CheckIcon size={11} /> {t("saved")}
                   </span>
                 ) : row.stock > 0 ? (
                   <span className="chip chip-good">

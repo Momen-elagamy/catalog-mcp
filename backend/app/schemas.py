@@ -82,6 +82,7 @@ class ShopOut(BaseModel):
     contact_en: str = ""
     instapay_handle: str = ""
     vodafone_cash: str = ""
+    default_lang: str = "ar"
     zones: list["ZoneOut"] = []
 
 
@@ -116,6 +117,7 @@ class ShopPatch(BaseModel):
     contact_en: str | None = None
     instapay_handle: str | None = None
     vodafone_cash: str | None = None
+    default_lang: str | None = None
 
 
 class ImportIn(BaseModel):

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, setToken, type TokenAccount } from "./api";
-import { applyLang, storedLang, translator, type Lang } from "./i18n";
+import { applyLang, storeLang, storedLang, translator, type Lang } from "./i18n";
 import { BrandMark } from "./icons";
+import LangSwitch from "./LangSwitch";
 
 type Props = {
   onSignedIn: (account: TokenAccount) => void;
@@ -28,6 +29,11 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
   useEffect(() => {
     applyLang(lang);
   }, [lang]);
+
+  function chooseLang(next: Lang) {
+    setLang(next);
+    storeLang(next);
+  }
 
   useEffect(() => {
     api
@@ -122,14 +128,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
             {t("brand")}
           </span>
           <span className="auth-theme">
-            <span className="lang-switch" role="group" aria-label={t("language")}>
-              <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>
-                عربي
-              </button>
-              <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>
-                EN
-              </button>
-            </span>
+            <LangSwitch lang={lang} onChange={chooseLang} />
             {themeButton}
           </span>
         </div>
@@ -141,7 +140,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
             </h1>
             <p className="auth-sub">
               {lang === "ar"
-                ? "كتالوج واحد: صفحة ليها، وملف بيقراه أي مساعد، وسجل بكل اللي الشاري بيسأل عنه."
+                ? "كتالوج واحد: صفحة يقرأها الناس، وملف يقرأه كل مساعد ذكي، وسجل بكل ما يسأل عنه المشتري."
                 : "One catalogue: a page people read, a machine file any assistant can query, and a record of what buyers ask for."}
             </p>
             <form className="form" onSubmit={submitSignIn}>

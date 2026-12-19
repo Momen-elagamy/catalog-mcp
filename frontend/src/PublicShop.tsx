@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type Order, type PublicShop as ShopData } from "./api";
 import { Photo } from "./art";
-import { applyLang, categoryLabel, currencyLabel, storedLang, translator, type Lang } from "./i18n";
+import { applyLang, categoryLabel, currencyLabel, translator, type Lang } from "./i18n";
+import LangSwitch from "./LangSwitch";
 import { MoonIcon, PlusIcon, SunIcon, XIcon } from "./icons";
 import { initials, pick } from "./text";
 
 type Props = {
   slug: string;
+  lang: Lang;
+  onLang: (lang: Lang) => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
 };
@@ -18,8 +21,7 @@ function whatsappNumber(contact: string): string {
   return digits.replace(/^00/, "");
 }
 
-export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
-  const [lang, setLang] = useState<Lang>(storedLang() ?? "ar");
+export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }: Props) {
   const t = translator(lang);
   const [shop, setShop] = useState<ShopData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,14 +152,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
             </div>
           </div>
           <div className="shop-head-actions">
-            <div className="lang-switch" role="group" aria-label={t("language")}>
-              <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>
-                عربي
-              </button>
-              <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>
-                EN
-              </button>
-            </div>
+            <LangSwitch lang={lang} onChange={onLang} />
             <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
               {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>

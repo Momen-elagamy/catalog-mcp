@@ -114,6 +114,9 @@ class Shop(Base):
     # Manual transfer details the buyer is shown at checkout.
     instapay_handle: Mapped[str] = mapped_column(String(120), default="")
     vodafone_cash: Mapped[str] = mapped_column(String(40), default="")
+    # The language the owner wants the shop opened in ("ar" or "en"). A visitor's
+    # own cookie wins; this is the default for a first visit.
+    default_lang: Mapped[str] = mapped_column(String(5), default="ar")
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

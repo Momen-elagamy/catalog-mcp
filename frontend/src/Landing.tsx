@@ -3,9 +3,11 @@ import QRCode from "qrcode";
 import { api } from "./api";
 import { translator, type Lang } from "./i18n";
 import { BrandMark, CheckIcon } from "./icons";
+import LangSwitch from "./LangSwitch";
 
 type Props = {
   lang: Lang;
+  onLang: (lang: Lang) => void;
   themeButton: JSX.Element;
   onStart: () => void;
   onSignIn: () => void;
@@ -15,7 +17,7 @@ type Props = {
 type Stats = { shops: number; products: number; orders: number; answers: number };
 
 /** The front door. Every screenshot on it is the running product. */
-export default function Landing({ lang, themeButton, onStart, onSignIn, variant }: Props) {
+export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, variant }: Props) {
   const t = translator(lang);
   const [stats, setStats] = useState<Stats | null>(null);
   const qr = useRef<HTMLCanvasElement>(null);
@@ -62,6 +64,7 @@ export default function Landing({ lang, themeButton, onStart, onSignIn, variant 
             <a href="#pricing">{t("pricing")}</a>
           </nav>
           <div className="d-nav-actions">
+            <LangSwitch lang={lang} onChange={onLang} />
             {themeButton}
             <button className="btn btn-quiet" onClick={onSignIn}>
               {t("sign_in")}
