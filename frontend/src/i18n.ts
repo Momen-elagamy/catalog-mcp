@@ -108,7 +108,7 @@ export const dict: Dict = {
   shop_name: { ar: "اسم المتجر", en: "Shop name" },
   your_name_label: { ar: "اسمك", en: "Your name" },
   continue_google: { ar: "المتابعة عبر جوجل", en: "Continue with Google" },
-  google_off: { ar: "يُفعّل جوجل بعد إضافة المفاتيح", en: "Google turns on once the keys are added" },
+  google_off: { ar: "الدخول بحساب جوجل غير مُتاح بعد", en: "Signing in with Google is not available yet" },
   product: { ar: "المنتج", en: "Product" },
   price: { ar: "السعر", en: "Price" },
   stock: { ar: "المخزون", en: "Stock" },
@@ -386,9 +386,27 @@ export function storedLang(): Lang | null {
   return value === "ar" || value === "en" ? value : null;
 }
 
+/** Brand and description that the browser tab shows, per language. */
+const DOC_TITLES: Record<Lang, string> = {
+  ar: "دكان — صفحة متجرك ومساعد ذكي",
+  en: "Dokkan — your shop page and an AI assistant",
+};
+
+const DOC_DESCRIPTIONS: Record<Lang, string> = {
+  ar: "حوّل قائمة منتجاتك إلى صفحة متجر حقيقية، واستقبل الطلبات، ودع مساعدًا ذكيًا يجيب المشترين عنها.",
+  en: "Turn a product list into a real shop page, take the orders, and let an assistant answer buyers.",
+};
+
 export function applyLang(lang: Lang) {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = DOC_TITLES[lang];
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.setAttribute("content", DOC_DESCRIPTIONS[lang]);
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute("content", DOC_TITLES[lang]);
+  const ogDescription = document.querySelector('meta[property="og:description"]');
+  if (ogDescription) ogDescription.setAttribute("content", DOC_DESCRIPTIONS[lang]);
 }
 
 export function storeLang(lang: Lang) {

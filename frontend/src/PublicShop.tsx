@@ -287,7 +287,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   const line = cart.find((item) => item.id === product.id);
                   return (
                     <article className="product-card" key={product.id}>
-                      <Photo src={product.image} className="product-photo" />
+                      <Photo src={product.image} className="product-photo" label={pick(lang, product.name_ar || product.name, product.name_en)} />
                       <div className="product-body">
                         <h3 className="product-name">
                           {pick(lang, product.name_ar || product.name, product.name_en)}

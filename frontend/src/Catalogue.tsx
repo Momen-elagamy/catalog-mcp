@@ -467,7 +467,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                   }}
                   title={row.has_image || row.image_url ? "Change photo" : "Add a photo"}
                 >
-                  <Photo src={productImage(shop.slug, row)} className="thumb" />
+                  <Photo src={productImage(shop.slug, row)} className="thumb" label={row.name_ar || row.name} />
                 </button>
               </span>
               <span className="cell-name" title={pick(lang, row.name_ar || row.name, row.name_en)}>
@@ -780,7 +780,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           <div className="dialog photo-dialog">
             <h2>{pick(lang, photoFor.name_ar || photoFor.name, photoFor.name_en)}</h2>
             <div className="photo-preview">
-              <Photo src={productImage(shop.slug, photoFor)} className="photo-large" />
+              <Photo src={productImage(shop.slug, photoFor)} className="photo-large" label={photoFor.name_ar || photoFor.name} />
             </div>
             <div className="dialog-actions" style={{ justifyContent: "flex-start" }}>
               <button className="btn btn-secondary" onClick={() => photoInput.current?.click()} disabled={photoBusy}>

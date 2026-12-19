@@ -139,7 +139,7 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
                   <span>
                     {item.quantity} × {item.name}
                   </span>
-                  <span className="mono">{item.price * item.quantity}</span>
+                  <span className="mono">{(item.price * item.quantity).toFixed(0)} {currencyLabel(order.currency, lang)}</span>
                 </li>
               ))}
             </ul>

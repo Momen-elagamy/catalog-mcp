@@ -32,6 +32,10 @@ export type Shop = {
   policy_en?: string;
   contact: string;
   contact_en?: string;
+  instapay_handle?: string;
+  vodafone_cash?: string;
+  default_lang?: "ar" | "en";
+  zones?: { id: number; name_ar: string; name_en: string; fee: number; days_min: number; days_max: number }[];
 };
 
 export type CatalogPayload = {

@@ -4395,3 +4395,17 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   }
   .admin-row > :nth-child(2) { display: none; }
 }
+
+/* A product with no photo yet: its own initial, not a grey box. */
+.photo-initial {
+  font-style: normal;
+  font-weight: 600;
+  font-size: clamp(20px, 22%, 46px);
+  line-height: 1;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+
+.product-card .photo-initial {
+  font-size: clamp(28px, 30%, 56px);
+}

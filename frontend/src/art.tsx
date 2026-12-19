@@ -286,7 +286,7 @@ export function ProductThumb({ name, category }: { name: string; category: strin
  * A product photo, or a quiet placeholder when there is none. No illustration:
  * an empty tile should read as empty, not as a product.
  */
-export function Photo({ src, className = "" }: { src?: string | null; className?: string }) {
+export function Photo({ src, className = "", label }: { src?: string | null; className?: string; label?: string }) {
   if (src) {
     return (
       <span className={`photo ${className}`.trim()}>
@@ -294,9 +294,12 @@ export function Photo({ src, className = "" }: { src?: string | null; className?
       </span>
     );
   }
+  // No photo: a monogram tile. A grey box reads as a broken image, a letter
+  // reads as the product's initial.
+  const initial = (label ?? "").trim().charAt(0);
   return (
     <span className={`photo photo-empty ${className}`.trim()} aria-hidden="true">
-      <span />
+      {initial ? <em className="photo-initial">{initial}</em> : <span />}
     </span>
   );
 }
