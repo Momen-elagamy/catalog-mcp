@@ -235,6 +235,7 @@ export const api = {
     }),
   me: () => request<Account>("/api/auth/me"),
   googleStart: () => request<{ configured: boolean; url: string | null }>("/api/auth/google/start"),
+  stats: () => request<{ shops: number; products: number; orders: number; answers: number }>(`/api/public/stats`),
   publicShop: (slug: string) => request<PublicShop>(`/api/public/shops/${slug}`),
   zones: (slug: string) => request<Zone[]>(`/api/shops/${slug}/zones`),
   addZone: (slug: string, payload: Omit<Zone, "id">) =>

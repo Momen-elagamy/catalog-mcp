@@ -32,6 +32,21 @@ def _shop_or_404(db: Session, slug: str) -> Shop:
     return shop
 
 
+@router.get("/api/public/stats")
+def public_stats(db: Session = Depends(get_db)) -> dict:
+    """Real counts from this database. Nothing here is illustrative."""
+    from sqlalchemy import func
+
+    from app.models import Order, Question
+
+    return {
+        "shops": int(db.scalar(select(func.count(Shop.id))) or 0),
+        "products": int(db.scalar(select(func.count(Product.id))) or 0),
+        "orders": int(db.scalar(select(func.count(Order.id))) or 0),
+        "answers": int(db.scalar(select(func.count(Question.id))) or 0),
+    }
+
+
 @router.get("/shops/{slug}/catalog.json")
 def catalog_json(slug: str, db: Session = Depends(get_db)) -> JSONResponse:
     """The public, machine-readable catalogue. No auth: this is what an AI client reads."""
