@@ -52,7 +52,7 @@ def seed() -> None:
     try:
         user = db.scalar(select(User).where(User.email == settings.demo_email))
         if user is None:
-            user = User(email=settings.demo_email, password_hash=hash_password(settings.demo_password))
+            user = User(email=settings.demo_email, password_hash=hash_password(settings.demo_password), is_verified=True)
             db.add(user)
             db.commit()
             db.refresh(user)

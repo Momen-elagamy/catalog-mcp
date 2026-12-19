@@ -114,3 +114,12 @@ export function LogOutIcon({ size = 17 }: IconProps) {
     </svg>
   );
 }
+
+export function ShieldIcon({ size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M12 3.5l7 3v5.5c0 4.2-2.9 7.3-7 8.5-4.1-1.2-7-4.3-7-8.5V6.5l7-3z" />
+      <path d="M9 12l2 2 4-4" />
+    </svg>
+  );
+}

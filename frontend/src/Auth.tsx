@@ -1,0 +1,289 @@
+import { useEffect, useState } from "react";
+import { api, setToken, type TokenAccount } from "./api";
+import { applyLang, storedLang, translator, type Lang } from "./i18n";
+import { BrandMark } from "./icons";
+
+type Props = {
+  onSignedIn: (account: TokenAccount) => void;
+  initialError?: string | null;
+  themeButton?: React.ReactNode;
+};
+
+type Mode = "signin" | "signup" | "verify" | "forgot" | "reset";
+
+export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
+  const [lang, setLang] = useState<Lang>(storedLang() ?? "ar");
+  const t = translator(lang);
+  const [mode, setMode] = useState<Mode>("signin");
+  const [name, setName] = useState("");
+  const [shopName, setShopName] = useState("");
+  const [email, setEmail] = useState("demo@catalog.dev");
+  const [password, setPassword] = useState("demo1234");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(initialError ?? null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [googleReady, setGoogleReady] = useState(false);
+
+  useEffect(() => {
+    applyLang(lang);
+  }, [lang]);
+
+  useEffect(() => {
+    api
+      .googleStart()
+      .then((result) => setGoogleReady(result.configured))
+      .catch(() => setGoogleReady(false));
+  }, []);
+
+  function land(account: TokenAccount) {
+    setToken(account.access_token);
+    onSignedIn(account);
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const submitSignIn = (event: React.FormEvent) => {
+    event.preventDefault();
+    run(async () => {
+      try {
+        land(await api.login(email.trim(), password));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Could not sign in";
+        if (message.toLowerCase().includes("verify")) {
+          setMode("verify");
+          setNotice(message);
+          return;
+        }
+        throw err;
+      }
+    });
+  };
+
+  const submitSignUp = (event: React.FormEvent) => {
+    event.preventDefault();
+    run(async () => {
+      const sent = await api.signup({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        shop_name: shopName.trim() || name.trim() || "My shop",
+      });
+      setMode("verify");
+      setNotice(sent.dev_code ? `${t("verify_copy")} (${sent.dev_code})` : t("verify_copy"));
+    });
+  };
+
+  const submitVerify = (event: React.FormEvent) => {
+    event.preventDefault();
+    run(async () => {
+      land(await api.verify(email.trim(), code.trim()));
+    });
+  };
+
+  const submitForgot = (event: React.FormEvent) => {
+    event.preventDefault();
+    run(async () => {
+      const sent = await api.forgot(email.trim());
+      setMode("reset");
+      setNotice(sent.dev_code ? `${t("verify_copy")} (${sent.dev_code})` : t("verify_copy"));
+    });
+  };
+
+  const submitReset = (event: React.FormEvent) => {
+    event.preventDefault();
+    run(async () => {
+      land(await api.reset(email.trim(), code.trim(), password));
+    });
+  };
+
+  async function google() {
+    const result = await api.googleStart();
+    if (result.configured && result.url) window.location.href = result.url;
+  }
+
+  return (
+    <div className="auth">
+      <div className="auth-card">
+        <div className="auth-brand">
+          <BrandMark size={22} />
+          <span className="brand-name">
+            Catalog <span>MCP</span>
+          </span>
+          <span className="auth-theme">
+            <span className="lang-switch" role="group" aria-label="Language">
+              <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>
+                عربي
+              </button>
+              <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>
+                EN
+              </button>
+            </span>
+            {themeButton}
+          </span>
+        </div>
+
+        {mode === "signin" && (
+          <>
+            <h1 className="auth-title">
+              {lang === "ar" ? "محلك، مقروء لكل مساعد ذكي." : "Your shop, readable by every AI assistant."}
+            </h1>
+            <p className="auth-sub">
+              {lang === "ar"
+                ? "كتالوج واحد: صفحة ليها، وملف بيقراه أي مساعد، وسجل بكل اللي الشاري بيسأل عنه."
+                : "One catalogue: a page people read, a machine file any assistant can query, and a record of what buyers ask for."}
+            </p>
+            <form className="form" onSubmit={submitSignIn}>
+              <label className="field">
+                <span className="field-label">{t("email")}</span>
+                <input className="input" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" inputMode="email" />
+              </label>
+              <label className="field">
+                <span className="field-label">{t("password")}</span>
+                <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
+              </label>
+              {error && <p className="toast toast-error">{error}</p>}
+              {notice && <p className="toast toast-ok">{notice}</p>}
+              <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
+                {busy ? "…" : t("sign_in")}
+              </button>
+            </form>
+
+            <button className="btn btn-secondary btn-block google-button" onClick={google} disabled={!googleReady}>
+              {t("continue_google")}
+            </button>
+            {!googleReady && <p className="auth-hint">{t("google_off")}</p>}
+
+            <div className="auth-links">
+              <button className="link-button" onClick={() => { setMode("signup"); setError(null); }}>
+                {t("sign_up")}
+              </button>
+              <button className="link-button" onClick={() => { setMode("forgot"); setError(null); }}>
+                {t("forgot")}
+              </button>
+            </div>
+          </>
+        )}
+
+        {mode === "signup" && (
+          <>
+            <h1 className="auth-title">{t("sign_up")}</h1>
+            <p className="auth-sub">
+              {lang === "ar" ? "حسابك بياخد كتالوج خاص بيه من أول لحظة." : "Your account starts with its own empty catalogue."}
+            </p>
+            <form className="form" onSubmit={submitSignUp}>
+              <label className="field">
+                <span className="field-label">{t("your_name_label")}</span>
+                <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">{t("shop_name")}</span>
+                <input className="input" value={shopName} onChange={(event) => setShopName(event.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">{t("email")}</span>
+                <input className="input" value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
+              </label>
+              <label className="field">
+                <span className="field-label">{t("password")}</span>
+                <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+              </label>
+              {error && <p className="toast toast-error">{error}</p>}
+              <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
+                {busy ? "…" : t("sign_up")}
+              </button>
+            </form>
+            <div className="auth-links">
+              <button className="link-button" onClick={() => setMode("signin")}>
+                {t("back_to_sign_in")}
+              </button>
+            </div>
+          </>
+        )}
+
+        {(mode === "verify" || mode === "reset") && (
+          <>
+            <h1 className="auth-title">{mode === "verify" ? t("verify_title") : t("reset_title")}</h1>
+            <p className="auth-sub">{notice ?? t("verify_copy")}</p>
+            <form className="form" onSubmit={mode === "verify" ? submitVerify : submitReset}>
+              <label className="field">
+                <span className="field-label">{t("code")}</span>
+                <input className="input code-input" value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" />
+              </label>
+              {mode === "reset" && (
+                <label className="field">
+                  <span className="field-label">{t("password")}</span>
+                  <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+                </label>
+              )}
+              {error && <p className="toast toast-error">{error}</p>}
+              <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy || code.trim().length < 4}>
+                {busy ? "…" : mode === "verify" ? t("verify") : t("save")}
+              </button>
+            </form>
+            <div className="auth-links">
+              {mode === "verify" && (
+                <button
+                  className="link-button"
+                  onClick={() =>
+                    run(async () => {
+                      const sent = await api.resend(email.trim());
+                      setNotice(sent.dev_code ? `${t("verify_copy")} (${sent.dev_code})` : t("verify_copy"));
+                    })
+                  }
+                >
+                  {t("resend")}
+                </button>
+              )}
+              <button className="link-button" onClick={() => { setMode("signin"); setError(null); }}>
+                {t("back_to_sign_in")}
+              </button>
+            </div>
+          </>
+        )}
+
+        {mode === "forgot" && (
+          <>
+            <h1 className="auth-title">{t("forgot")}</h1>
+            <p className="auth-sub">{t("verify_copy")}</p>
+            <form className="form" onSubmit={submitForgot}>
+              <label className="field">
+                <span className="field-label">{t("email")}</span>
+                <input className="input" value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
+              </label>
+              {error && <p className="toast toast-error">{error}</p>}
+              <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
+                {busy ? "…" : t("resend")}
+              </button>
+            </form>
+            <div className="auth-links">
+              <button className="link-button" onClick={() => setMode("signin")}>
+                {t("back_to_sign_in")}
+              </button>
+            </div>
+          </>
+        )}
+
+        {mode === "signin" && (
+          <p className="demo-note">
+            <span className="faint">DEMO</span>
+            <span>
+              <b>demo@catalog.dev</b> / <b>demo1234</b>
+            </span>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

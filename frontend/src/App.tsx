@@ -1,26 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, getToken, setToken, type Shop } from "./api";
+import { api, getToken, setToken, type Account, type Shop, type TokenAccount } from "./api";
 import { applyTheme, readTheme, storedTheme, systemTheme, type Theme } from "./theme";
-import { BrandMark, CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, SunIcon } from "./icons";
-import Login from "./Login";
+import { applyLang, storeLang, storedLang, translator, type Lang } from "./i18n";
+import { BrandMark, CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
+import Auth from "./Auth";
 import Catalogue from "./Catalogue";
 import CatalogPage from "./CatalogPage";
 import Dashboard from "./Dashboard";
+import Admin from "./Admin";
+import PublicShop from "./PublicShop";
 
-type Tab = "catalogue" | "page" | "dashboard";
-
-const TABS: {
-  key: Tab;
-  label: string;
-  short: string;
-  icon: (p: { size?: number }) => JSX.Element;
-}[] = [
-  { key: "catalogue", label: "Catalogue", short: "Catalogue", icon: GridIcon },
-  { key: "page", label: "AI page", short: "AI page", icon: CodeIcon },
-  { key: "dashboard", label: "Owner", short: "Owner", icon: PulseIcon },
-];
-
-const SLUG_KEY = "catalog_mcp_slug";
+type Tab = "catalogue" | "page" | "dashboard" | "admin";
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -30,17 +20,25 @@ function initials(name: string) {
 }
 
 export default function App() {
-  const [slug, setSlug] = useState<string | null>(localStorage.getItem(SLUG_KEY));
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const [lang, setLang] = useState<Lang>(storedLang() ?? "ar");
+  const [token, setTokenState] = useState<string | null>(getToken());
+  const [account, setAccount] = useState<Account | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [tab, setTab] = useState<Tab>("catalogue");
   const [error, setError] = useState<string | null>(null);
-  const [theme, setTheme] = useState<Theme>(readTheme);
+
+  const t = translator(lang);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  // Until someone picks a theme, follow the system setting as it changes.
+  useEffect(() => {
+    applyLang(lang);
+  }, [lang]);
+
+  // Follow the system setting until someone picks a theme.
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const follow = () => {
@@ -50,36 +48,60 @@ export default function App() {
     return () => media.removeEventListener("change", follow);
   }, []);
 
-  const loadShop = useCallback(async (targetSlug: string) => {
-    try {
-      const data = await api.shop(targetSlug);
-      setShop(data);
-      setError(null);
-    } catch (err) {
-      setToken(null);
-      localStorage.removeItem(SLUG_KEY);
-      setSlug(null);
-      setShop(null);
-      setError(err instanceof Error ? err.message : "Could not load the shop");
+  // Google sign-in lands back here with a token in the query string.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const incoming = params.get("token");
+    if (incoming) {
+      setToken(incoming);
+      setTokenState(incoming);
+      window.history.replaceState({}, "", "/");
     }
   }, []);
 
   useEffect(() => {
-    if (!getToken() || !slug) return;
-    loadShop(slug);
-  }, [slug, loadShop]);
+    if (!token) {
+      setAccount(null);
+      setShop(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .me()
+      .then(async (me) => {
+        if (cancelled) return;
+        setAccount(me);
+        if (me.shop_slug) {
+          const data = await api.shop(me.shop_slug);
+          if (!cancelled) setShop(data);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setToken(null);
+        setTokenState(null);
+        setError(err instanceof Error ? err.message : "Could not load your account");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
-  function handleSignedIn(shopSlug: string) {
-    localStorage.setItem(SLUG_KEY, shopSlug);
-    setSlug(shopSlug);
+  const handleSignedIn = useCallback((signed: TokenAccount) => {
+    setTokenState(signed.access_token);
     setTab("catalogue");
-  }
+  }, []);
 
   function signOut() {
     setToken(null);
-    localStorage.removeItem(SLUG_KEY);
-    setSlug(null);
+    setTokenState(null);
+    setAccount(null);
     setShop(null);
+  }
+
+  function chooseLang(next: Lang) {
+    setLang(next);
+    storeLang(next);
   }
 
   const themeButton = (
@@ -93,23 +115,55 @@ export default function App() {
     </button>
   );
 
-  if (!slug || !getToken()) {
-    return <Login onSignedIn={handleSignedIn} initialError={error} themeButton={themeButton} />;
+  const langSwitch = (
+    <div className="lang-switch" role="group" aria-label="Language">
+      <button aria-pressed={lang === "ar"} onClick={() => chooseLang("ar")}>
+        عربي
+      </button>
+      <button aria-pressed={lang === "en"} onClick={() => chooseLang("en")}>
+        EN
+      </button>
+    </div>
+  );
+
+  // A shop's own public page, what a buyer opens.
+  const publicMatch = window.location.pathname.match(/^\/shops\/([^/]+)\/?$/);
+  if (publicMatch) {
+    return (
+      <PublicShop
+        slug={decodeURIComponent(publicMatch[1])}
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+      />
+    );
   }
 
-  if (!shop) {
+  if (!token) {
+    return <Auth onSignedIn={handleSignedIn} initialError={error} themeButton={themeButton} />;
+  }
+
+  const tabs: { key: Tab; label: string; short: string; icon: (p: { size?: number }) => JSX.Element }[] = [
+    { key: "catalogue", label: t("catalogue"), short: t("catalogue"), icon: GridIcon },
+    { key: "page", label: t("ai_page"), short: t("ai_page"), icon: CodeIcon },
+    { key: "dashboard", label: t("owner"), short: t("owner"), icon: PulseIcon },
+  ];
+  if (account?.role === "admin") {
+    tabs.push({ key: "admin", label: t("admin"), short: t("admin"), icon: ShieldIcon });
+  }
+
+  if (!shop || !account) {
     return (
       <div className="shell">
         <div className="main">
           <div className="page">
-            <p className="muted small">Loading the shop…</p>
+            <p className="muted small">{error ?? "…"}</p>
           </div>
         </div>
       </div>
     );
   }
 
-  const active = TABS.find((item) => item.key === tab) ?? TABS[0];
+  const active = tabs.find((item) => item.key === tab) ?? tabs[0];
 
   return (
     <div className="shell">
@@ -122,8 +176,8 @@ export default function App() {
         </div>
 
         <nav className="sidenav" aria-label="Sections">
-          <p className="side-label">Shop</p>
-          {TABS.map((item) => {
+          <p className="side-label">{t("shop")}</p>
+          {tabs.map((item) => {
             const Icon = item.icon;
             return (
               <button
@@ -146,13 +200,14 @@ export default function App() {
             <span className="shop-tile">{initials(shop.name)}</span>
             <div className="shop-meta">
               <div className="shop-name">{shop.name}</div>
-              <div className="shop-sub">
-                {[shop.city, shop.currency].filter(Boolean).join(" · ")}
-              </div>
+              <div className="shop-sub">{[shop.city, shop.currency].filter(Boolean).join(" · ")}</div>
             </div>
           </div>
+          <a className="btn btn-secondary btn-block" href={`/shops/${shop.slug}`} target="_blank" rel="noreferrer">
+            {lang === "ar" ? "صفحة المتجر" : "Public page"}
+          </a>
           <button className="btn btn-secondary btn-block" onClick={signOut}>
-            <LogOutIcon size={14} /> Sign out
+            <LogOutIcon size={14} /> {t("sign_out")}
           </button>
         </div>
       </aside>
@@ -165,23 +220,25 @@ export default function App() {
             <span>{active.label}</span>
           </div>
           <div className="topbar-right">
+            {langSwitch}
             {themeButton}
-            <button className="account" onClick={signOut} title="Sign out">
-              <span className="avatar">{initials(shop.name)}</span>
-              <span className="account-name">Owner</span>
+            <button className="account" onClick={signOut} title={t("sign_out")}>
+              <span className="avatar">{initials(account.name || shop.name)}</span>
+              <span className="account-name">{account.role === "admin" ? "Admin" : t("owner")}</span>
             </button>
           </div>
         </header>
 
         <main className="page">
-          {tab === "catalogue" && <Catalogue shop={shop} onPublished={() => setTab("page")} />}
-          {tab === "page" && <CatalogPage shop={shop} />}
-          {tab === "dashboard" && <Dashboard shop={shop} />}
+          {tab === "catalogue" && <Catalogue shop={shop} lang={lang} onPublished={() => setTab("page")} />}
+          {tab === "page" && <CatalogPage shop={shop} lang={lang} />}
+          {tab === "dashboard" && <Dashboard shop={shop} lang={lang} />}
+          {tab === "admin" && <Admin lang={lang} />}
         </main>
       </div>
 
       <nav className="tabbar" aria-label="Sections">
-        {TABS.map((item) => {
+        {tabs.map((item) => {
           const Icon = item.icon;
           return (
             <button

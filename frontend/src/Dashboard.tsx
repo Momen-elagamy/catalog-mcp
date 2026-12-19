@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, getToken, type Dashboard as DashboardData, type Shop } from "./api";
+import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
+import { translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
+  lang: Lang;
 };
 
 type LiveEvent = { query: string; result: string; source: string; at: string };
@@ -49,7 +51,8 @@ function timeLabel(iso: string) {
   return `${Math.round(seconds / 86400)}d ago`;
 }
 
-export default function Dashboard({ shop }: Props) {
+export default function Dashboard({ shop, lang }: Props) {
+  const t = translator(lang);
   const [data, setData] = useState<DashboardData | null>(null);
   const [live, setLive] = useState(false);
   const [realtime, setRealtime] = useState<boolean | null>(null);
@@ -181,12 +184,39 @@ export default function Dashboard({ shop }: Props) {
   const outShare = questions > 0 ? ((totals?.out_of_stock ?? 0) / questions) * 100 : 0;
   const topMax = data?.top_questions.reduce((max, item) => Math.max(max, item.count), 0) ?? 0;
   const shown = useCountUp(answered);
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    const pull = () =>
+      api
+        .orders(shop.slug)
+        .then((rows) => {
+          if (alive) setOrders(rows);
+        })
+        .catch(() => undefined);
+    pull();
+    const timer = window.setInterval(pull, 5000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [shop.slug]);
+
+  async function setStatus(id: number, status: string) {
+    try {
+      const updated = await api.updateOrder(shop.slug, id, status);
+      setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
+    } catch {
+      /* the next poll will correct it */
+    }
+  }
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Overview</h1>
+          <h1 className="page-title">{t("overview")}</h1>
           <p className="page-sub">
             <span>
               Last {data?.window_days ?? 7} days · {questions.toLocaleString()} questions
@@ -214,22 +244,22 @@ export default function Dashboard({ shop }: Props) {
 
       <section className="kpis">
         <div className="kpi">
-          <div className="kpi-label">Questions answered</div>
+          <div className="kpi-label">{t("questions_answered")}</div>
           <div className="kpi-value">{shown.toLocaleString()}</div>
           <div className="kpi-sub">of {questions.toLocaleString()} asked</div>
         </div>
         <div className="kpi">
-          <div className="kpi-label">Answer rate</div>
+          <div className="kpi-label">{t("answer_rate")}</div>
           <div className="kpi-value">{Math.round(answeredShare)}%</div>
           <div className="kpi-sub">answered from the catalogue</div>
         </div>
         <div className="kpi">
-          <div className="kpi-label">Not stocked</div>
+          <div className="kpi-label">{t("not_stocked")}</div>
           <div className="kpi-value">{(totals?.no_match ?? 0).toLocaleString()}</div>
           <div className="kpi-sub">demand you could add</div>
         </div>
         <div className="kpi">
-          <div className="kpi-label">Ran out</div>
+          <div className="kpi-label">{t("ran_out")}</div>
           <div className="kpi-value">{(totals?.out_of_stock ?? 0).toLocaleString()}</div>
           <div className="kpi-sub">asked for at zero stock</div>
         </div>
@@ -237,7 +267,7 @@ export default function Dashboard({ shop }: Props) {
 
       <section className="panel" style={{ marginBottom: 16 }} aria-label="Where the questions landed">
         <div className="panel-head">
-          <div className="panel-title">Where the questions landed</div>
+          <div className="panel-title">{t("where_landed")}</div>
           <span className="panel-label">
             {questions.toLocaleString()} asked in {data?.window_days ?? 7} days
           </span>
@@ -270,7 +300,7 @@ export default function Dashboard({ shop }: Props) {
       <div className="dash-grid">
         <section className="panel">
           <div className="panel-head">
-            <div className="panel-title">Top questions</div>
+            <div className="panel-title">{t("top_questions")}</div>
             <span className="panel-label">this week</span>
           </div>
           <ul className="list">
@@ -294,7 +324,7 @@ export default function Dashboard({ shop }: Props) {
 
         <section className="panel">
           <div className="panel-head">
-            <div className="panel-title">Latest questions</div>
+            <div className="panel-title">{t("latest_questions")}</div>
             <span className="panel-label">
               {live ? (realtime === false ? "refreshing every 2s" : "streaming") : "last known"}
             </span>
@@ -320,7 +350,7 @@ export default function Dashboard({ shop }: Props) {
 
         <section className="panel">
           <div className="panel-head">
-            <div className="panel-title">Not in catalogue</div>
+            <div className="panel-title">{t("not_in_catalogue")}</div>
             <span className="panel-label">demand to add</span>
           </div>
           <ul className="list">
@@ -341,7 +371,7 @@ export default function Dashboard({ shop }: Props) {
 
         <section className="panel">
           <div className="panel-head">
-            <div className="panel-title">Ran out</div>
+            <div className="panel-title">{t("ran_out_panel")}</div>
             <span className="panel-label">at zero</span>
           </div>
           <ul className="list">
@@ -361,6 +391,48 @@ export default function Dashboard({ shop }: Props) {
           </ul>
         </section>
       </div>
+
+      <section className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-head">
+          <div className="panel-title">{t("orders")}</div>
+          <span className="panel-label">{orders.length}</span>
+        </div>
+        <div className="list">
+          {orders.length === 0 ? (
+            <div className="empty" style={{ padding: 14 }}>
+              {t("no_orders")}
+            </div>
+          ) : (
+            orders.map((order) => (
+              <div className="order-row" key={order.id}>
+                <div className="order-main">
+                  <span className="order-id mono">#{order.id}</span>
+                  <span className="order-buyer">
+                    {order.buyer_name} · <span className="mono">{order.buyer_phone}</span>
+                  </span>
+                  <span className="order-items">
+                    {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}
+                  </span>
+                </div>
+                <span className="order-total mono">
+                  {order.total} {shop.currency}
+                </span>
+                <select
+                  className="order-status"
+                  value={order.status}
+                  onChange={(event) => setStatus(order.id, event.target.value)}
+                  aria-label={`Status for order ${order.id}`}
+                >
+                  <option value="new">{t("new")}</option>
+                  <option value="confirmed">{t("confirmed")}</option>
+                  <option value="done">{t("done")}</option>
+                  <option value="cancelled">{t("cancelled")}</option>
+                </select>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
 
       <p className="footnote">Restock an item or add one, and the page the AI reads updates with it.</p>
     </>

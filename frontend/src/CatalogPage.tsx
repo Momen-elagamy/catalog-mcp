@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { api, type CatalogPayload, type Shop } from "./api";
 import { CheckIcon, CodeIcon, CopyIcon } from "./icons";
+import { translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
+  lang: Lang;
 };
 
 type Tok = { t: "str" | "num" | "bool" | "punc" | "ws"; v: string; key?: boolean };
@@ -57,7 +59,8 @@ function JsonView({ data }: { data: unknown }) {
   );
 }
 
-export default function CatalogPage({ shop }: Props) {
+export default function CatalogPage({ shop, lang }: Props) {
+  const t = translator(lang);
   const [catalog, setCatalog] = useState<CatalogPayload | null>(null);
   const [question, setQuestion] = useState("Do you have sunscreen SPF 50?");
   const [answer, setAnswer] = useState<{ text: string; result: string } | null>(null);
@@ -110,7 +113,7 @@ export default function CatalogPage({ shop }: Props) {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">AI page</h1>
+          <h1 className="page-title">{t("ai_page")}</h1>
           <p className="page-sub">
             <span>
               {catalog ? `${catalog.product_count} products · ${catalog.in_stock_count} in stock` : "Loading…"}

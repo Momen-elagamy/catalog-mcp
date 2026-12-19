@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -10,7 +10,7 @@ from app.db import Base, engine
 from mcp.server.transport_security import TransportSecuritySettings
 
 from app.mcp_server import mcp_server
-from app.routers import auth, catalog, dashboard, live, products, shops
+from app.routers import admin, auth, catalog, dashboard, live, orders, products, shops
 
 settings = get_settings()
 
@@ -24,6 +24,17 @@ async def lifespan(app: FastAPI):
         from app.seed import seed
 
         seed()
+    if settings.admin_email:
+        from sqlalchemy import select as _select
+
+        from app.db import SessionLocal as _SessionLocal
+        from app.models import User as _User
+
+        with _SessionLocal() as session:
+            promoted = session.scalar(_select(_User).where(_User.email == settings.admin_email.strip().lower()))
+            if promoted is not None and promoted.role != "admin":
+                promoted.role = "admin"
+                session.commit()
     async with mcp_server.session_manager.run():
         yield
 
@@ -48,6 +59,8 @@ app.include_router(shops.router, prefix="/api")
 app.include_router(products.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(catalog.router)
+app.include_router(orders.router, prefix="/api")
+app.include_router(admin.router, prefix="/api")
 app.include_router(live.router)
 
 @app.get("/api/health")
@@ -79,5 +92,17 @@ app.mount(
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 if STATIC_DIR.is_dir():
-    app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="ui")
+    from fastapi.responses import FileResponse
+
+    app.mount("/assets", StaticFiles(directory=str(STATIC_DIR / "assets")), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str) -> FileResponse:
+        """Everything that is not the API is the app: deep links like /shops/demo-shop work."""
+        if path.startswith(("api/", "mcp")):
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = STATIC_DIR / path
+        if path and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(STATIC_DIR / "index.html")
 

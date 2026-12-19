@@ -24,6 +24,25 @@ class Settings(BaseSettings):
     inline_tasks: bool = False
     auto_seed: bool = True
 
+    # Accounts. Codes go out through one adapter chosen by otp_provider, so the
+    # auth flow never depends on a single vendor.
+    otp_provider: str = "console"  # console | resend | smtp
+    otp_from_email: str = "Catalog MCP <no-reply@catalog.local>"
+    otp_ttl_minutes: int = 10
+    otp_debug: bool = True  # return the code in the response while on the console adapter
+    resend_api_key: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+    # Google sign-in switches on when both of these exist.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = ""
+    # This address becomes the admin account when it signs up or logs in.
+    admin_email: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

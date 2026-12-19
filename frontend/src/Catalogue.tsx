@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { ProductThumb } from "./art";
+import { translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
+  lang: Lang;
   onPublished: () => void;
 };
 
@@ -12,7 +14,8 @@ type SortKey = "name" | "price" | "stock";
 
 const PAGE_SIZE = 12;
 
-export default function Catalogue({ shop, onPublished }: Props) {
+export default function Catalogue({ shop, lang, onPublished }: Props) {
+  const t = translator(lang);
   const [rows, setRows] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
@@ -225,7 +228,7 @@ export default function Catalogue({ shop, onPublished }: Props) {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Catalogue</h1>
+          <h1 className="page-title">{t("catalogue")}</h1>
           <p className="page-sub">
             <span>
               {rows.length} products · {inStock} in stock · {outOfStock} out
@@ -238,10 +241,10 @@ export default function Catalogue({ shop, onPublished }: Props) {
         </div>
         <div className="page-actions">
           <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
-            Paste list
+            {lang === "ar" ? "لصق قائمة" : "Paste list"}
           </button>
           <button className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
-            Upload file
+            {lang === "ar" ? "رفع ملف" : "Upload file"}
           </button>
           <input
             ref={fileInput}
@@ -276,13 +279,13 @@ export default function Catalogue({ shop, onPublished }: Props) {
         </label>
         <div className="filters" role="group" aria-label="Filter products">
           <button className={filter === "all" ? "filter on" : "filter"} onClick={() => setFilter("all")}>
-            All <b>{rows.length}</b>
+            {t("all")} <b>{rows.length}</b>
           </button>
           <button className={filter === "in" ? "filter on" : "filter"} onClick={() => setFilter("in")}>
-            In stock <b>{inStock}</b>
+            {t("only_in_stock")} <b>{inStock}</b>
           </button>
           <button className={filter === "out" ? "filter on" : "filter"} onClick={() => setFilter("out")}>
-            Out <b>{outOfStock}</b>
+            {t("only_out")} <b>{outOfStock}</b>
           </button>
         </div>
       </div>

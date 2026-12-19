@@ -1,0 +1,131 @@
+"""Request and response shapes for accounts, orders and the admin area."""
+
+from datetime import datetime
+
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _email(value: str) -> str:
+    value = (value or "").strip().lower()
+    if not EMAIL_RE.match(value):
+        raise ValueError("That does not look like an email address")
+    return value
+
+
+class SignupIn(BaseModel):
+    name: str = Field(default="", max_length=120)
+    email: str
+    password: str = Field(min_length=8, max_length=200)
+    shop_name: str = Field(min_length=1, max_length=160)
+
+    _check_email = field_validator("email")(_email)
+
+
+class VerifyIn(BaseModel):
+    email: str
+    code: str = Field(min_length=4, max_length=10)
+
+    _check_email = field_validator("email")(_email)
+
+
+class EmailIn(BaseModel):
+    email: str
+
+    _check_email = field_validator("email")(_email)
+
+
+class ResetIn(BaseModel):
+    email: str
+    code: str = Field(min_length=4, max_length=10)
+    password: str = Field(min_length=8, max_length=200)
+
+    _check_email = field_validator("email")(_email)
+
+
+class TokenAccountOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    shop_slug: str
+    email: str
+    name: str = ""
+    role: str = "owner"
+
+
+class CodeSentOut(BaseModel):
+    sent: bool = True
+    provider: str
+    expires_in: int
+    dev_code: str | None = None
+
+
+class MeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    name: str
+    role: str
+    is_verified: bool
+    shop_slug: str | None = None
+
+
+class OrderItemIn(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1, le=99)
+
+
+class OrderIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    phone: str = Field(min_length=4, max_length=40)
+    note: str = Field(default="", max_length=500)
+    items: list[OrderItemIn] = Field(min_length=1)
+
+
+class OrderItemOut(BaseModel):
+    name: str
+    price: float
+    quantity: int
+
+
+class OrderOut(BaseModel):
+    id: int
+    buyer_name: str
+    buyer_phone: str
+    note: str
+    total: float
+    status: str
+    created_at: datetime
+    items: list[OrderItemOut]
+
+
+class PublicShopOut(BaseModel):
+    slug: str
+    name: str
+    city: str
+    currency: str
+    contact: str
+    policy: str
+    products: list[dict]
+
+
+class AdminShopRow(BaseModel):
+    slug: str
+    name: str
+    owner_id: int
+    owner_email: str
+    products: int
+    orders: int
+    revenue: float
+    disabled: bool
+    created_at: datetime
+
+
+class AdminOverviewOut(BaseModel):
+    shops: list[AdminShopRow]
+    users: int
+    orders: int
+    products: int

@@ -81,11 +81,103 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export type Account = {
+  id: number;
+  email: string;
+  name: string;
+  role: "owner" | "admin";
+  is_verified: boolean;
+  shop_slug: string | null;
+};
+
+export type TokenAccount = {
+  access_token: string;
+  shop_slug: string;
+  email: string;
+  name: string;
+  role: "owner" | "admin";
+};
+
+export type PublicShop = {
+  slug: string;
+  name: string;
+  city: string;
+  currency: string;
+  contact: string;
+  policy: string;
+  products: {
+    id: number;
+    name: string;
+    category: string;
+    price: number;
+    stock: number;
+    in_stock: boolean;
+    description: string;
+  }[];
+};
+
+export type Order = {
+  id: number;
+  buyer_name: string;
+  buyer_phone: string;
+  note: string;
+  total: number;
+  status: string;
+  created_at: string;
+  items: { name: string; price: number; quantity: number }[];
+};
+
+export type AdminOverview = {
+  users: number;
+  orders: number;
+  products: number;
+  shops: {
+    slug: string;
+    name: string;
+    owner_id: number;
+    owner_email: string;
+    products: number;
+    orders: number;
+    revenue: number;
+    disabled: boolean;
+    created_at: string;
+  }[];
+};
+
+export type CodeSent = { sent: boolean; provider: string; expires_in: number; dev_code: string | null };
+
 export const api = {
   login: (email: string, password: string) =>
-    request<{ access_token: string; shop_slug: string }>("/api/auth/token", {
+    request<TokenAccount>("/api/auth/token", {
       method: "POST",
       body: JSON.stringify({ email, password }),
+    }),
+  signup: (payload: { name: string; email: string; password: string; shop_name: string }) =>
+    request<CodeSent>("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
+  verify: (email: string, code: string) =>
+    request<TokenAccount>("/api/auth/verify", { method: "POST", body: JSON.stringify({ email, code }) }),
+  resend: (email: string) =>
+    request<CodeSent>("/api/auth/resend", { method: "POST", body: JSON.stringify({ email }) }),
+  forgot: (email: string) =>
+    request<CodeSent>("/api/auth/forgot", { method: "POST", body: JSON.stringify({ email }) }),
+  reset: (email: string, code: string, password: string) =>
+    request<TokenAccount>("/api/auth/reset", {
+      method: "POST",
+      body: JSON.stringify({ email, code, password }),
+    }),
+  me: () => request<Account>("/api/auth/me"),
+  googleStart: () => request<{ configured: boolean; url: string | null }>("/api/auth/google/start"),
+  publicShop: (slug: string) => request<PublicShop>(`/api/public/shops/${slug}`),
+  placeOrder: (slug: string, payload: { name: string; phone: string; note: string; items: { product_id: number; quantity: number }[] }) =>
+    request<Order>(`/api/public/shops/${slug}/orders`, { method: "POST", body: JSON.stringify(payload) }),
+  orders: (slug: string) => request<Order[]>(`/api/shops/${slug}/orders`),
+  updateOrder: (slug: string, id: number, status: string) =>
+    request<Order>(`/api/shops/${slug}/orders/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  adminOverview: () => request<AdminOverview>("/api/admin/overview"),
+  setUserDisabled: (id: number, disabled: boolean) =>
+    request<{ id: number; email: string; disabled: boolean }>(`/api/admin/users/${id}/disabled`, {
+      method: "POST",
+      body: JSON.stringify({ disabled }),
     }),
   shop: (slug: string) => request<Shop>(`/api/shops/${slug}`),
   products: (slug: string) => request<Product[]>(`/api/shops/${slug}/products`),
