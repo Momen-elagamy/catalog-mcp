@@ -152,14 +152,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
             </div>
           </div>
           <div className="shop-head-actions">
-            <LangSwitch lang={lang} onChange={onLang} />
-            <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
-              {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
-            </button>
             <button className="btn btn-primary cart-button" onClick={() => setCartOpen(true)}>
               {t("cart")}
               {count > 0 && <span className="cart-count">{count}</span>}
             </button>
+            <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
+              {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+            </button>
+            <LangSwitch lang={lang} onChange={onLang} />
           </div>
         </div>
       </header>

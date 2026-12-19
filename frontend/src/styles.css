@@ -4233,3 +4233,20 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   .tr .cell-price .num-input { max-width: 64px; text-align: end; }
   .tr .cell-stock .num-input { max-width: 56px; text-align: end; }
 }
+
+/* the landing header on a phone: keep the corner control on screen */
+@media (max-width: 720px) {
+  .d-nav { gap: 8px; flex-wrap: nowrap; }
+  .d-nav-links { display: none; }
+  .d-nav-actions { gap: 6px; margin-inline-start: auto; }
+  .d-nav-actions .btn-quiet { display: none; }
+  .d-nav-actions .btn-primary { padding: 7px 12px; font-size: var(--fs-13); }
+}
+
+/* the public shop header on a phone: brand on its own line, controls under it */
+@media (max-width: 720px) {
+  .shop-head-inner { flex-wrap: wrap; row-gap: 8px; }
+  .shop-brand { flex: 1 1 100%; min-width: 0; }
+  .shop-title, .shop-meta-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shop-head-actions { flex: 1 1 100%; justify-content: space-between; }
+}

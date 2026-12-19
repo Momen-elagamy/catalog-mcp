@@ -64,7 +64,6 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
             <a href="#pricing">{t("pricing")}</a>
           </nav>
           <div className="d-nav-actions">
-            <LangSwitch lang={lang} onChange={onLang} />
             {themeButton}
             <button className="btn btn-quiet" onClick={onSignIn}>
               {t("sign_in")}
@@ -72,6 +71,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
             <button className="btn btn-primary" onClick={onStart}>
               {t("start_free")}
             </button>
+            <LangSwitch lang={lang} onChange={onLang} />
           </div>
         </header>
 
