@@ -298,13 +298,18 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
         <div className="bulkbar">
           <div className="bulk-info">{selectionLabel(selected.length, lang)}</div>
           <div className="bulk-group">
-            <span className="bulk-label">{t("set_stock_to")}</span>
-            <input
-              value={bulkStock}
-              onChange={(event) => setBulkStock(event.target.value)}
-              inputMode="numeric"
-              aria-label={t("set_stock_to")}
-            />
+            <label className="cell-field bulk-field">
+              <span className="cell-label">{t("set_stock_to")}</span>
+              <span className="field-box">
+                <input
+                  className="num-input"
+                  value={bulkStock}
+                  onChange={(event) => setBulkStock(event.target.value)}
+                  inputMode="numeric"
+                  aria-label={t("set_stock_to")}
+                />
+              </span>
+            </label>
             <button className="btn btn-secondary" onClick={applyBulkStock}>
               {t("apply")}
             </button>
@@ -415,37 +420,43 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                 <span className="cell-cat">{row.category || "—"}</span>
               </span>
               <div className="cell-nums">
-                <div className="cell-num cell-price">
-                  <span className="cur">{shop.currency}</span>
-                  <input
-                    className="num-input"
-                    type="number"
-                    min="0"
-                    step="1"
-                    aria-label={`${t("price")} ${row.name}`}
-                    defaultValue={row.price}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onBlur={(event) => {
-                      const value = Number(event.target.value);
-                      if (value !== row.price) save(row, { price: value });
-                    }}
-                  />
-                </div>
-                <div className="cell-num cell-stock">
-                  <input
-                    className="num-input"
-                    type="number"
-                    min="0"
-                    step="1"
-                    aria-label={`${t("stock")} ${row.name}`}
-                    defaultValue={row.stock}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onBlur={(event) => {
-                      const value = Number(event.target.value);
-                      if (value !== row.stock) save(row, { stock: value });
-                    }}
-                  />
-                </div>
+                <label className="cell-field cell-price">
+                  <span className="cell-label">{t("price")}</span>
+                  <span className="field-box">
+                    <span className="cur">{shop.currency}</span>
+                    <input
+                      className="num-input"
+                      type="number"
+                      min="0"
+                      step="1"
+                      aria-label={`${t("price")} ${row.name}`}
+                      defaultValue={row.price}
+                      onFocus={(event) => event.currentTarget.select()}
+                      onBlur={(event) => {
+                        const value = Number(event.target.value);
+                        if (value !== row.price) save(row, { price: value });
+                      }}
+                    />
+                  </span>
+                </label>
+                <label className="cell-field cell-stock">
+                  <span className="cell-label">{t("stock")}</span>
+                  <span className="field-box">
+                    <input
+                      className="num-input"
+                      type="number"
+                      min="0"
+                      step="1"
+                      aria-label={`${t("stock")} ${row.name}`}
+                      defaultValue={row.stock}
+                      onFocus={(event) => event.currentTarget.select()}
+                      onBlur={(event) => {
+                        const value = Number(event.target.value);
+                        if (value !== row.stock) save(row, { stock: value });
+                      }}
+                    />
+                  </span>
+                </label>
               </div>
               <div className="cell-status">
                 {savedId === row.id ? (
@@ -519,28 +530,33 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               />
             </span>
             <div className="cell-nums">
-              <span className="cell-num cell-price">
-                <input
-                  className="text-input"
-                  type="number"
-                  min="0"
-                  placeholder="price"
-                  aria-label="New product price"
-                  value={newRow.price}
-                  onChange={(event) => setNewRow({ ...newRow, price: event.target.value })}
-                />
-              </span>
-              <span className="cell-num cell-stock">
-                <input
-                  className="text-input"
-                  type="number"
-                  min="0"
-                  placeholder="stock"
-                  aria-label="New product stock"
-                  value={newRow.stock}
-                  onChange={(event) => setNewRow({ ...newRow, stock: event.target.value })}
-                />
-              </span>
+              <label className="cell-field cell-price">
+                <span className="cell-label">{t("price")}</span>
+                <span className="field-box">
+                  <span className="cur">{shop.currency}</span>
+                  <input
+                    className="num-input"
+                    type="number"
+                    min="0"
+                    aria-label={`${t("price")} new product`}
+                    value={newRow.price}
+                    onChange={(event) => setNewRow({ ...newRow, price: event.target.value })}
+                  />
+                </span>
+              </label>
+              <label className="cell-field cell-stock">
+                <span className="cell-label">{t("stock")}</span>
+                <span className="field-box">
+                  <input
+                    className="num-input"
+                    type="number"
+                    min="0"
+                    aria-label={`${t("stock")} new product`}
+                    value={newRow.stock}
+                    onChange={(event) => setNewRow({ ...newRow, stock: event.target.value })}
+                  />
+                </span>
+              </label>
             </div>
             <span className="cell-status">
               <button className="btn btn-quiet" onClick={addProduct} aria-label="Add product">

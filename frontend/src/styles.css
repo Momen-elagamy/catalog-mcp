@@ -777,17 +777,39 @@ ol {
   display: contents;
 }
 
-.cell-num {
+/* Each number field carries its own caption, so price and stock never read as a
+   pair of anonymous boxes. The caption sits above the value at every width. */
+.cell-field {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  cursor: text;
 }
 
-.cell-price,
-.cell-stock {
+.cell-label {
+  font-size: 9.5px;
+  line-height: 1;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 550;
+  color: var(--text-3);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.field-box {
+  display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
 }
 
 .cell-price .num-input {
@@ -1857,35 +1879,61 @@ ol {
 
   .cell-nums {
     grid-area: nums;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 2px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 7px;
   }
 
-  .cell-price,
-  .cell-stock {
-    justify-content: flex-start;
+  .cell-field {
+    align-items: stretch;
     gap: 3px;
+    max-width: 220px;
+    padding: 6px 9px 7px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
   }
 
-  .cell-stock::before {
-    content: "stock";
-    font-size: 11px;
-    color: var(--text-3);
+  .cell-label {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  .field-box {
+    justify-content: flex-start;
+    gap: 5px;
   }
 
   .cell-price .num-input,
   .cell-stock .num-input {
-    max-width: 64px;
+    max-width: none;
+    flex: 0 0 auto;
+  }
+
+  .cell-price .num-input {
+    width: 5ch;
+  }
+
+  .cell-stock .num-input {
+    width: 4ch;
   }
 
   .num-input {
-    max-width: 64px;
-    text-align: left;
-    padding-left: 2px;
-    border-color: var(--line);
-    background: var(--surface);
+    height: 21px;
+    padding: 0;
+    text-align: start;
+    border-color: transparent;
+    background: transparent;
+    font-size: 13.5px;
+  }
+
+  .num-input:hover,
+  .num-input:focus {
+    border-color: transparent;
+    box-shadow: none;
+    background: transparent;
   }
 
   .cell-status {
@@ -1924,8 +1972,8 @@ ol {
     margin-top: 0;
   }
 
-  .add-row .cell-stock::before {
-    content: none;
+  .add-row .cell-field {
+    padding: 5px 8px 6px;
   }
 
   .add-row .cell-status {
@@ -2492,12 +2540,23 @@ ol {
   margin-inline-start: auto;
 }
 
-[dir="rtl"] .num-input,
-[dir="rtl"] .cell-price,
-[dir="rtl"] .cell-stock,
 [dir="rtl"] .score-n,
 [dir="rtl"] .order-total {
   text-align: left;
+}
+
+/* The currency follows the figure in both directions: "120 EGP" reads
+   correctly right-to-left and left-to-right. */
+[dir="rtl"] .cur {
+  order: 1;
+}
+
+[dir="rtl"] .cell-price,
+[dir="rtl"] .cell-stock {
+  align-items: flex-start;
+}
+
+[dir="rtl"] .field-box {
   justify-content: flex-start;
 }
 
@@ -2686,28 +2745,20 @@ ol {
 
 .bulk-group {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-end;
+  gap: 8px;
   white-space: nowrap;
   flex: 0 1 auto;
   min-width: 0;
 }
 
-.bulk-label {
-  white-space: nowrap;
-}
-
-.bulk-group input {
-  width: 64px;
+.bulk-field .num-input {
+  width: 72px;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 5px;
-  background: var(--surface);
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: var(--text);
   text-align: end;
+  border-color: var(--line-strong);
+  background: var(--surface);
 }
 
 .bulk-actions {
@@ -2738,8 +2789,17 @@ ol {
     flex: 0 0 auto;
   }
 
+  .bulk-field {
+    flex: 0 0 auto;
+    align-items: flex-start;
+  }
+
+  .bulk-field .num-input {
+    width: 88px;
+  }
+
   .bulk-group .btn {
-    margin-inline-start: auto;
+    margin-inline-start: 0;
   }
 
   .bulk-actions {
@@ -2751,6 +2811,7 @@ ol {
 }
 
 /* The little "stock" caption beside the quantity is chrome, so it follows the language. */
-[dir="rtl"] .cell-stock::before {
-  content: "المخزون";
+[dir="rtl"] .cell-label {
+  letter-spacing: 0;
+  text-transform: none;
 }
