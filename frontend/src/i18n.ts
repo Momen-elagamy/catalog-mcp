@@ -436,3 +436,57 @@ export function translator(lang: Lang) {
 export function counted(template: string, n: number): string {
   return template.replace("{n}", String(n));
 }
+
+/** The API answers in English; these are the ones a person actually sees. */
+const API_MESSAGES: Record<string, { ar: string; en: string }> = {
+  "That email already has an account. Sign in instead.": {
+    ar: "هذا البريد له حساب بالفعل. سجّل الدخول بدلًا من ذلك.",
+    en: "That email already has an account. Sign in instead.",
+  },
+  "Wrong email or password": {
+    ar: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+    en: "Wrong email or password",
+  },
+  "No account with that email": { ar: "لا يوجد حساب بهذا البريد.", en: "No account with that email" },
+  "No code was sent to that address": {
+    ar: "لم يُرسل رمز إلى هذا البريد.",
+    en: "No code was sent to that address",
+  },
+  "That code has expired. Ask for a new one.": {
+    ar: "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.",
+    en: "That code has expired. Ask for a new one.",
+  },
+  "That code is not right": { ar: "الرمز غير صحيح.", en: "That code is not right" },
+  "Too many tries on that code. Ask for a new one.": {
+    ar: "محاولات كثيرة على هذا الرمز. اطلب رمزًا جديدًا.",
+    en: "Too many tries on that code. Ask for a new one.",
+  },
+  "Verify your email first. We can send a new code.": {
+    ar: "أكّد بريدك أولًا، ويمكننا إرسال رمز جديد.",
+    en: "Verify your email first. We can send a new code.",
+  },
+  "This account is switched off. Talk to the admin.": {
+    ar: "هذا الحساب موقوف. تواصل مع الإدارة.",
+    en: "This account is switched off. Talk to the admin.",
+  },
+  "Email delivery is not configured on this site yet, so password reset is unavailable. Ask the site owner.": {
+    ar: "إرسال البريد غير مُهيّأ على هذا الموقع بعد، لذا استعادة كلمة المرور غير متاحة. تواصل مع مالك الموقع.",
+    en: "Email delivery is not configured on this site yet, so password reset is unavailable. Ask the site owner.",
+  },
+};
+
+/** A message a person can read, in the language they picked. */
+export function apiMessage(message: string, lang: Lang): string {
+  const hit = API_MESSAGES[message.trim()];
+  return hit ? hit[lang] : message;
+}
+
+/** Any thrown error, said in the reader's language. */
+export function errorText(err: unknown, lang: Lang): string {
+  const raw = err instanceof Error ? err.message : "";
+  const known = raw ? API_MESSAGES[raw.trim()] : undefined;
+  if (known) return known[lang];
+  if (!raw) return lang === "ar" ? "تعذّر إتمام العملية. حاول مرة أخرى." : "Something went wrong. Try again.";
+  if (lang === "ar" && /[A-Za-z]{3,}/.test(raw)) return "تعذّر إتمام العملية. حاول مرة أخرى.";
+  return raw;
+}

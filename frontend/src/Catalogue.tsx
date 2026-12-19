@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
-import { categoryLabel, currencyLabel, selectionLabel, translator, type Lang } from "./i18n";
+import { categoryLabel, currencyLabel, selectionLabel, translator, type Lang, errorText } from "./i18n";
 import { pick } from "./text";
 
 type Props = {
@@ -66,7 +66,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       setRows(await api.products(shop.slug));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the catalogue");
+      setError(errorText(err, lang));
     } finally {
       setLoading(false);
     }
@@ -88,7 +88,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       window.clearTimeout(savedTimer.current);
       savedTimer.current = window.setTimeout(() => setSavedId(null), 1400);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save that change");
+      setError(errorText(err, lang));
       refresh();
     } finally {
       setSavingId(null);
@@ -103,7 +103,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       setRows(result.products);
       setPage(1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not read that file");
+      setError(errorText(err, lang));
     }
   }
 
@@ -118,7 +118,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       setPasteText("");
       setPage(1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not read that text");
+      setError(errorText(err, lang));
     }
   }
 
@@ -136,7 +136,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       flash("Product added.");
       refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add that product");
+      setError(errorText(err, lang));
     }
   }
 
@@ -148,7 +148,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       flash(`Published ${result.product_count} products (${result.in_stock_count} in stock).`);
       onPublished();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not publish");
+      setError(errorText(err, lang));
     } finally {
       setPublishing(false);
     }
@@ -187,7 +187,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       setEditFor(null);
       flash(t("product_saved"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save that product");
+      setError(errorText(err, lang));
     } finally {
       setEditBusy(false);
     }
@@ -200,7 +200,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       setSelected((prev) => prev.filter((id) => id !== row.id));
       refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove that product");
+      setError(errorText(err, lang));
     }
   }
 
@@ -214,7 +214,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
         const updated = await api.updateProduct(shop.slug, row.id, { stock: value });
         setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not update the selection");
+        setError(errorText(err, lang));
         break;
       }
     }
@@ -229,7 +229,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       try {
         await api.deleteProduct(shop.slug, id);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not remove the selection");
+        setError(errorText(err, lang));
         break;
       }
     }
@@ -798,7 +798,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                       setPhotoFor(updated);
                       flash(t("photo_removed"));
                     } catch (err) {
-                      setError(err instanceof Error ? err.message : "Could not remove that photo");
+                      setError(errorText(err, lang));
                     } finally {
                       setPhotoBusy(false);
                     }
@@ -824,7 +824,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                   setPhotoFor(updated);
                   flash(t("photo_saved"));
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Could not upload that photo");
+                  setError(errorText(err, lang));
                 } finally {
                   setPhotoBusy(false);
                 }
@@ -852,7 +852,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                       setPhotoFor(updated);
                       flash(t("photo_saved"));
                     } catch (err) {
-                      setError(err instanceof Error ? err.message : "Could not save that link");
+                      setError(errorText(err, lang));
                     } finally {
                       setPhotoBusy(false);
                     }

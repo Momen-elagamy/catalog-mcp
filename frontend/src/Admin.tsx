@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type AdminOverview } from "./api";
 import { pick } from "./text";
-import { translator, type Lang } from "./i18n";
+import { translator, type Lang, errorText } from "./i18n";
 
 type Props = { lang: Lang };
 
@@ -28,7 +28,7 @@ export default function Admin({ lang }: Props) {
       setData(await api.adminOverview());
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the admin view");
+      setError(errorText(err, lang));
     }
   }
 
@@ -42,7 +42,7 @@ export default function Admin({ lang }: Props) {
       await api.setUserDisabled(ownerId, disabled);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not change that account");
+      setError(errorText(err, lang));
     } finally {
       setBusy(null);
     }

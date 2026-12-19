@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
-import { counted, currencyLabel, translator, type Lang } from "./i18n";
+import { counted, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import { pick } from "./text";
 import Share from "./Share";
 
@@ -85,7 +85,7 @@ export default function Dashboard({ shop, lang }: Props) {
       await api.updateShop(shop.slug, details);
       setDetailsNote(t("shop_saved"));
     } catch (err) {
-      setDetailsNote(err instanceof Error ? err.message : "Could not save the shop details");
+      setDetailsNote(errorText(err, lang));
     } finally {
       setDetailsBusy(false);
     }

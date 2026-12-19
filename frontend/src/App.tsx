@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken, type Account, type Shop, type TokenAccount } from "./api";
 import { applyTheme, readTheme, storedTheme, systemTheme, type Theme } from "./theme";
-import { applyLang, currencyLabel, storeLang, storedLang, translator, type Lang } from "./i18n";
+import { applyLang, currencyLabel, storeLang, storedLang, translator, type Lang, errorText } from "./i18n";
 import { initials, pick } from "./text";
 import { BrandMark, CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
 import Auth from "./Auth";
@@ -84,7 +84,7 @@ export default function App() {
         if (cancelled) return;
         setToken(null);
         setTokenState(null);
-        setError(err instanceof Error ? err.message : "Could not load your account");
+        setError(errorText(err, lang));
       });
     return () => {
       cancelled = true;

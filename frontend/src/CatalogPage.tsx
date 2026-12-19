@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type CatalogPayload, type Shop } from "./api";
 import { CheckIcon, CodeIcon, CopyIcon } from "./icons";
-import { translator, type Lang } from "./i18n";
+import { translator, type Lang, errorText } from "./i18n";
 import { pick } from "./text";
 
 type Props = {
@@ -77,7 +77,7 @@ export default function CatalogPage({ shop, lang }: Props) {
     try {
       setCatalog(await api.catalog(shop.slug));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the catalogue");
+      setError(errorText(err, lang));
     }
   }
 
@@ -94,7 +94,7 @@ export default function CatalogPage({ shop, lang }: Props) {
       const result = await api.ask(shop.slug, question);
       setAnswer({ text: result.answer, result: result.result });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not answer that");
+      setError(errorText(err, lang));
     } finally {
       setAsking(false);
     }

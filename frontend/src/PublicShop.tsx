@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type Order, type PublicShop as ShopData } from "./api";
 import { Photo } from "./art";
-import { applyLang, categoryLabel, currencyLabel, translator, type Lang } from "./i18n";
+import { applyLang, categoryLabel, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import LangSwitch from "./LangSwitch";
 import { MoonIcon, PlusIcon, SunIcon, XIcon } from "./icons";
 import { initials, pick } from "./text";
@@ -54,7 +54,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
         setShop(data);
         setError(null);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load the shop"));
+      .catch((err) => setError(errorText(err, lang)));
   }, [slug]);
 
   const visible = useMemo(() => {
@@ -88,7 +88,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
       const result = await api.ask(slug, question, lang);
       setAnswer(result.answer);
     } catch (err) {
-      setAnswer(err instanceof Error ? err.message : "Could not answer that");
+      setAnswer(errorText(err, lang));
     } finally {
       setAsking(false);
     }
@@ -113,7 +113,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
       setCheckout(false);
       setCartOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not place that order");
+      setError(errorText(err, lang));
     } finally {
       setPlacing(false);
     }
@@ -203,7 +203,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                           setPlaced(updated);
                           setProofNote(t("proof_sent"));
                         } catch (err) {
-                          setProofNote(err instanceof Error ? err.message : "Could not upload that image");
+                          setProofNote(errorText(err, lang));
                         } finally {
                           setProofBusy(false);
                         }

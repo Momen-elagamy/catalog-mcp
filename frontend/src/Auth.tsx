@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, setToken, type TokenAccount } from "./api";
-import { applyLang, storeLang, storedLang, translator, type Lang } from "./i18n";
+import { apiMessage, applyLang, storeLang, storedLang, translator, type Lang } from "./i18n";
 import { BrandMark } from "./icons";
 import LangSwitch from "./LangSwitch";
 
@@ -54,7 +54,8 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const raw = err instanceof Error ? err.message : "";
+      setError(raw ? apiMessage(raw, lang) : lang === "ar" ? "حدث خطأ، حاول مرة أخرى." : "Something went wrong");
     } finally {
       setBusy(false);
     }
