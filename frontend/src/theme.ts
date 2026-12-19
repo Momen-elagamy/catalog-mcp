@@ -2,13 +2,22 @@ export type Theme = "light" | "dark";
 
 const KEY = "catalog_mcp_theme";
 
-export function readTheme(): Theme {
+/** The theme the person picked, or null while they are still on the system setting. */
+export function storedTheme(): Theme | null {
   const stored = localStorage.getItem(KEY);
-  if (stored === "dark" || stored === "light") return stored;
-  return "light";
+  return stored === "dark" || stored === "light" ? stored : null;
 }
 
-export function applyTheme(theme: Theme) {
+export function systemTheme(): Theme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+export function readTheme(): Theme {
+  return storedTheme() ?? systemTheme();
+}
+
+export function applyTheme(theme: Theme, persist = true) {
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem(KEY, theme);
+  if (persist) localStorage.setItem(KEY, theme);
+  else localStorage.removeItem(KEY);
 }

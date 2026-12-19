@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken, type Shop } from "./api";
-import { applyTheme, readTheme, type Theme } from "./theme";
+import { applyTheme, readTheme, storedTheme, systemTheme, type Theme } from "./theme";
 import { BrandMark, CodeIcon, GridIcon, LogOutIcon, MoonIcon, PulseIcon, SunIcon } from "./icons";
 import Login from "./Login";
 import Catalogue from "./Catalogue";
@@ -39,6 +39,16 @@ export default function App() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  // Until someone picks a theme, follow the system setting as it changes.
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      if (!storedTheme()) setTheme(systemTheme());
+    };
+    media.addEventListener("change", follow);
+    return () => media.removeEventListener("change", follow);
+  }, []);
 
   const loadShop = useCallback(async (targetSlug: string) => {
     try {
