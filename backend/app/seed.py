@@ -43,6 +43,8 @@ SHOP = {
     "currency": "EGP",
     "contact": "واتساب ‎+20 100 000 0000",
     "contact_en": "WhatsApp ‎+20 100 000 0000",
+    # Placeholder Meta business number id; the demo webhook maps to this shop.
+    "whatsapp_phone_id": "demo-shop-number",
     "policy": (
         "التوصيل داخل المنصورة وطلخا خلال 1-2 يوم، 25 ج.م. الدفع عند الاستلام. "
         "الاسترجاع خلال 3 أيام إذا كان المنتج مغلقًا. الطلبات عبر واتساب."

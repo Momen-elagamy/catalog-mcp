@@ -94,6 +94,8 @@ class Shop(Base):
     policy_en: Mapped[str] = mapped_column(Text, default="")
     contact: Mapped[str] = mapped_column(String(160), default="")
     contact_en: Mapped[str] = mapped_column(String(160), default="")
+    # The Meta business number that writes to this shop, once WhatsApp is connected.
+    whatsapp_phone_id: Mapped[str] = mapped_column(String(64), default="")
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

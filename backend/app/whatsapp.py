@@ -1,0 +1,155 @@
+"""WhatsApp as a second counter for the same shop.
+
+The Cloud API is spoken to through one small adapter, the same way email is:
+nothing in the shop logic knows whether a message really left the building.
+With WHATSAPP_PROVIDER=console the reply is logged and the flow is testable
+end to end without a Meta app, a business number or a token.
+"""
+
+import json
+import re
+import urllib.request
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.answers import answer, is_policy_question, policy_answer
+from app.config import get_settings
+from app.matching import search
+from app.models import Order, OrderItem, Product, Shop
+
+settings = get_settings()
+
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+ORDER_WORDS = {"اطلب", "أطلب", "عايز", "عاوز", "محتاج", "هات", "order", "buy", "want", "need"}
+QUANTITY = re.compile(r"^\s*(\d{1,2})\s*(?:x|×)?\s+(.*)$")
+
+
+def lang_of(text: str) -> str:
+    return "ar" if ARABIC.search(text or "") else "en"
+
+
+def provider() -> str:
+    return (settings.whatsapp_provider or "console").lower()
+
+
+def configured() -> bool:
+    return provider() == "cloud" and bool(settings.whatsapp_token and settings.whatsapp_phone_id)
+
+
+def send_message(to: str, text: str) -> str:
+    """Deliver one reply. Returns the provider that handled it."""
+    if not configured():
+        print(f"[whatsapp:console] to={to} text={text[:400]}")
+        return "console"
+    payload = json.dumps(
+        {
+            "messaging_product": "whatsapp",
+            "to": to,
+            "type": "text",
+            "text": {"body": text[:4000]},
+        }
+    ).encode()
+    request = urllib.request.Request(
+        f"https://graph.facebook.com/v20.0/{settings.whatsapp_phone_id}/messages",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {settings.whatsapp_token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        response.read()
+    return "cloud"
+
+
+def shop_for_phone_number(db: Session, phone_number_id: str) -> Shop | None:
+    """Meta tells us which business number was written to; that names the shop."""
+    if not phone_number_id:
+        return None
+    return db.scalar(select(Shop).where(Shop.whatsapp_phone_id == phone_number_id))
+
+
+def parse_inbound(payload: dict) -> list[dict]:
+    """Flatten the Cloud API webhook into the messages we care about."""
+    messages: list[dict] = []
+    for entry in payload.get("entry", []) or []:
+        for change in entry.get("changes", []) or []:
+            value = change.get("value", {}) or {}
+            phone_number_id = ((value.get("metadata") or {}).get("phone_number_id")) or ""
+            for message in value.get("messages", []) or []:
+                if message.get("type") != "text":
+                    continue
+                body = ((message.get("text") or {}).get("body")) or ""
+                messages.append(
+                    {
+                        "from": message.get("from", ""),
+                        "text": body.strip(),
+                        "phone_number_id": phone_number_id,
+                        "message_id": message.get("id", ""),
+                    }
+                )
+    return messages
+
+
+def _order_from_text(db: Session, shop: Shop, products: list[Product], text: str, sender: str) -> Order | None:
+    """`2 toner` or `اطلب 2 تونر`: the simplest order a buyer can type."""
+    cleaned = text
+    for word in ORDER_WORDS:
+        cleaned = re.sub(rf"\b{re.escape(word)}\b", " ", cleaned, flags=re.IGNORECASE)
+    quantity = 1
+    match = QUANTITY.match(cleaned.strip())
+    if match:
+        quantity = max(1, min(99, int(match.group(1))))
+        cleaned = match.group(2)
+    matches = search(products, cleaned.strip(), limit=1)
+    if not matches:
+        return None
+    product = matches[0]
+    order = Order(
+        shop_id=shop.id,
+        buyer_name=f"WhatsApp {sender[-4:]}" if sender else "WhatsApp",
+        buyer_phone=sender,
+        note="طلب من واتساب" if lang_of(text) == "ar" else "Order from WhatsApp",
+        total=Decimal(product.price) * quantity,
+    )
+    order.items = [
+        OrderItem(product_id=product.id, name=product.name_ar, price=product.price, quantity=quantity)
+    ]
+    db.add(order)
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: str = "") -> tuple[str, str]:
+    """One inbound message in, one reply out. Returns (reply, intent)."""
+    lang = lang_of(text)
+    products = list(
+        db.scalars(select(Product).where(Product.shop_id == shop.id, Product.active.is_(True))).all()
+    )
+    words = set(re.findall(r"[^\W\d_]+", text.lower()))
+    wants_order = bool(words & ORDER_WORDS) or bool(QUANTITY.match(text.strip() or ""))
+
+    if wants_order:
+        order = _order_from_text(db, shop, products, text, sender)
+        if order is not None:
+            link = f"{base_url}/shops/{shop.slug}/order/{order.token}" if base_url else ""
+            if lang == "ar":
+                reply = f"تم تسجيل طلبك رقم {order.id} بمبلغ {float(order.total):g} {shop.currency}."
+                if link:
+                    reply += f" تابع الطلب من هنا: {link}"
+            else:
+                reply = f"Order {order.id} is in, {float(order.total):g} {shop.currency}."
+                if link:
+                    reply += f" Track it here: {link}"
+            return reply, "order"
+
+    if is_policy_question(text):
+        return policy_answer(shop, lang), "policy"
+
+    matches = search(products, text, limit=3)
+    reply, _result = answer(shop, matches, text, lang)
+    return reply, "answer"

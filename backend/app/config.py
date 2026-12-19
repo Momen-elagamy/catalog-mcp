@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     # This address becomes the admin account when it signs up or logs in.
     admin_email: str = ""
 
+    # WhatsApp. With the console provider the flow runs end to end without a Meta
+    # app; the Cloud API takes over once a token and a business number exist.
+    whatsapp_provider: str = "console"  # console | cloud
+    whatsapp_token: str = ""
+    whatsapp_phone_id: str = ""
+    whatsapp_verify_token: str = "catalog-mcp-verify"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

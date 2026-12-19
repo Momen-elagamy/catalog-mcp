@@ -56,6 +56,7 @@ function timeLabel(iso: string, lang: Lang) {
 
 export default function Dashboard({ shop, lang }: Props) {
   const t = translator(lang);
+  const [wa, setWa] = useState<{ provider: string; configured: boolean; webhook_path: string; verify_token: string } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsBusy, setDetailsBusy] = useState(false);
   const [detailsNote, setDetailsNote] = useState<string | null>(null);
@@ -69,6 +70,13 @@ export default function Dashboard({ shop, lang }: Props) {
     contact: shop.contact || "",
     contact_en: shop.contact_en || "",
   });
+
+  useEffect(() => {
+    api
+      .whatsappStatus()
+      .then(setWa)
+      .catch(() => setWa(null));
+  }, []);
 
   async function saveDetails() {
     setDetailsBusy(true);
@@ -460,6 +468,25 @@ export default function Dashboard({ shop, lang }: Props) {
               </div>
             ))
           )}
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-head">
+          <div className="panel-title">{t("whatsapp_panel")}</div>
+          <span className="panel-label">{wa?.configured ? t("whatsapp_live") : t("whatsapp_console")}</span>
+        </div>
+        <div style={{ padding: 14 }}>
+          <p className="faint small" style={{ marginBottom: 10 }}>
+            {t("whatsapp_hint")}
+          </p>
+          <p className="share-url mono" dir="ltr">
+            {window.location.origin}
+            {wa?.webhook_path ?? "/api/whatsapp/webhook"}
+          </p>
+          <p className="share-url mono" dir="ltr">
+            {t("verify_token")}: {wa?.verify_token ?? "…"}
+          </p>
         </div>
       </section>
 
