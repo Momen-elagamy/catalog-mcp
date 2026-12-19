@@ -395,7 +395,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                   className="check"
                   checked={selected.includes(row.id)}
                   onChange={() => toggleRow(row.id)}
-                  aria-label={`Select ${row.name}`}
+                  aria-label={`${t("product")} ${row.name}`}
                 />
               </span>
               <span className="cell-thumb">
@@ -422,7 +422,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                     type="number"
                     min="0"
                     step="1"
-                    aria-label={`Price for ${row.name}`}
+                    aria-label={`${t("price")} ${row.name}`}
                     defaultValue={row.price}
                     onFocus={(event) => event.currentTarget.select()}
                     onBlur={(event) => {
@@ -437,7 +437,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                     type="number"
                     min="0"
                     step="1"
-                    aria-label={`Stock for ${row.name}`}
+                    aria-label={`${t("stock")} ${row.name}`}
                     defaultValue={row.stock}
                     onFocus={(event) => event.currentTarget.select()}
                     onBlur={(event) => {
@@ -465,8 +465,8 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               <div className="cell-del">
                 <button
                   className="row-delete"
-                  title="Remove product"
-                  aria-label={`Remove ${row.name}`}
+                  title={t("remove")}
+                  aria-label={`${t("remove")} ${row.name}`}
                   onClick={() => removeRow(row)}
                 >
                   <XIcon size={13} />

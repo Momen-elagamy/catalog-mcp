@@ -2749,3 +2749,8 @@ ol {
     justify-content: flex-end;
   }
 }
+
+/* The little "stock" caption beside the quantity is chrome, so it follows the language. */
+[dir="rtl"] .cell-stock::before {
+  content: "المخزون";
+}
