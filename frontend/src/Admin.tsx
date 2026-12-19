@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type AdminOverview } from "./api";
+import { pick } from "./text";
 import { translator, type Lang } from "./i18n";
 
 type Props = { lang: Lang };
@@ -74,7 +75,7 @@ export default function Admin({ lang }: Props) {
           <div className="kpi-value">{data?.users ?? 0}</div>
         </div>
         <div className="kpi">
-          <div className="kpi-label">{t("products")}</div>
+          <div className="kpi-label">{t("products_tile")}</div>
           <div className="kpi-value">{data?.products ?? 0}</div>
         </div>
         <div className="kpi">
@@ -96,7 +97,7 @@ export default function Admin({ lang }: Props) {
         {(data?.shops ?? []).map((shop) => (
           <div className="tr row admin-row" key={shop.slug}>
             <span className="cell-name">
-              <span className="name-text">{shop.name}</span>
+              <span className="name-text">{pick(lang, shop.name, shop.name_en)}</span>
               <span className="cell-cat">/{shop.slug}</span>
             </span>
             <span className="admin-owner">{shop.owner_email}</span>

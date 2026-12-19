@@ -161,6 +161,7 @@ class PublicShopOut(BaseModel):
 class AdminShopRow(BaseModel):
     slug: str
     name: str
+    name_en: str = ""
     owner_id: int
     owner_email: str
     products: int

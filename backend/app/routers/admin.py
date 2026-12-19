@@ -39,6 +39,7 @@ def overview(admin: User = Depends(get_current_admin), db: Session = Depends(get
             AdminShopRow(
                 slug=shop.slug,
                 name=shop.name,
+                name_en=shop.name_en,
                 owner_id=owner.id if owner else 0,
                 owner_email=owner.email if owner else "",
                 products=int(products),

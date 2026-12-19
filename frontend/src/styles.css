@@ -4251,8 +4251,8 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   .shop-head-actions { flex: 1 1 100%; justify-content: space-between; }
 }
 
-/* admin shop list on a phone: one record per card, each number named */
-@media (max-width: 900px) {
+/* admin shop list below 1200: one record per card, each number named */
+@media (max-width: 1199px) {
   .admin-row {
     display: flex;
     flex-wrap: wrap;
@@ -4274,7 +4274,7 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   .admin-row .admin-status { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1199px) {
   .admin-row.thead { display: none; }
 }
 
@@ -4337,3 +4337,61 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   transition: opacity 120ms ease;
 }
 .thead .th:not(.sorted):hover::after { opacity: 0.7; }
+
+/* ============================================================
+   Admin table on a desktop: seven columns, one per cell, and a
+   channels cell that wraps its chips instead of spilling.
+   ============================================================ */
+@media (min-width: 1200px) {
+  .admin-row {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1.5fr) minmax(0, 1.1fr) 90px 80px 100px minmax(0, 300px) minmax(0, 190px);
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 6px;
+    min-height: 60px;
+    height: auto;
+    padding: 10px 14px;
+  }
+
+  .admin-row .cell-name {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .admin-row .cell-name .name-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .admin-row .cell-name .cell-cat { max-width: 100%; }
+
+  .admin-row .admin-owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .admin-row .cell-num { justify-self: end; }
+
+  .admin-row .admin-channels { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+
+  .admin-row .admin-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .admin-row.thead { min-height: 42px; }
+  .admin-row.thead .th, .admin-row.thead span { white-space: nowrap; }
+}
+
+/* between 1200 and 1439 the owner email column is the one that gives way:
+   name, slug, the three numbers, channels, status and the action all keep room */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .admin-row {
+    grid-template-columns:
+      minmax(0, 1fr) 80px 70px 90px minmax(0, 250px) minmax(0, 170px);
+    column-gap: 14px;
+  }
+  .admin-row > :nth-child(2) { display: none; }
+}

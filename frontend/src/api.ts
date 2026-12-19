@@ -199,6 +199,7 @@ export type AdminOverview = {
   shops: {
     slug: string;
     name: string;
+    name_en?: string;
     owner_id: number;
     owner_email: string;
     products: number;

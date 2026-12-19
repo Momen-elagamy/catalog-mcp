@@ -11,6 +11,7 @@ type Dict = Record<string, { ar: string; en: string }>;
 export const dict: Dict = {
   shop: { ar: "المتجر", en: "Shop" },
   products: { ar: "منتج", en: "products" },
+  products_tile: { ar: "المنتجات", en: "Products" },
   in_stock: { ar: "متوفر", en: "in stock" },
   out: { ar: "نفد", en: "out" },
   search_products: { ar: "ابحث عن منتج", en: "Search products" },
