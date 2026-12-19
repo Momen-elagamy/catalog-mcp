@@ -2182,6 +2182,17 @@ ol {
   font-size: var(--fs-16);
   font-weight: 600;
   letter-spacing: -0.015em;
+  /* A longer shop name shortens on one line instead of stacking over the header. */
+  max-width: 46vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 901px) {
+  .shop-title {
+    max-width: 32ch;
+  }
 }
 
 .shop-meta-line {

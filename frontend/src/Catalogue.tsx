@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
-import { categoryLabel, selectionLabel, translator, type Lang } from "./i18n";
+import { categoryLabel, currencyLabel, selectionLabel, translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
@@ -421,7 +421,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                 <label className="cell-field cell-price">
                   <span className="cell-label">{t("price")}</span>
                   <span className="field-box">
-                    <span className="cur">{shop.currency}</span>
+                    <span className="cur">{currencyLabel(shop.currency, lang)}</span>
                     <input
                       className="num-input"
                       type="number"
@@ -531,7 +531,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               <label className="cell-field cell-price">
                 <span className="cell-label">{t("price")}</span>
                 <span className="field-box">
-                  <span className="cur">{shop.currency}</span>
+                  <span className="cur">{currencyLabel(shop.currency, lang)}</span>
                   <input
                     className="num-input"
                     type="number"
@@ -569,7 +569,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           <span>
             {visible.length === 0
               ? t("no_products_show")
-              : `${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, visible.length)} of ${
+              : `${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, visible.length)} ${t("of_total")} ${
                   visible.length
                 }`}{" "}
             · {t("edits_save")}

@@ -9,7 +9,7 @@ def test_catalog_is_public_and_has_seeded_products(client):
     payload = response.json()
     assert payload["shop"]["slug"] == "demo-shop"
     assert payload["product_count"] >= 15
-    assert any(p["name"] == "Vitamin C serum 30ml" for p in payload["products"])
+    assert any(p["name"] == "سيروم فيتامين سي 30 مل" for p in payload["products"])
 
 
 def test_unknown_shop_catalog_returns_404(client):
@@ -67,7 +67,7 @@ def test_import_text_upserts_products(client, auth):
 
 
 def test_ask_answers_and_shows_up_on_the_dashboard(client, auth):
-    response = client.post("/shops/demo-shop/ask", json={"question": "How much is the vitamin C serum?"})
+    response = client.post("/shops/demo-shop/ask", json={"question": "بكام سيروم فيتامين سي؟"})
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["result"] == "answered"
@@ -75,7 +75,7 @@ def test_ask_answers_and_shows_up_on_the_dashboard(client, auth):
 
     dashboard = client.get("/api/shops/demo-shop/dashboard", headers=auth).json()
     assert dashboard["totals"]["questions"] >= 1
-    assert any("vitamin c serum" in q["query"].lower() for q in dashboard["top_questions"])
+    assert any("فيتامين سي" in q["query"] for q in dashboard["top_questions"])
     assert dashboard["recent"][0]["source"] == "demo_chat"
 
 
@@ -88,20 +88,20 @@ def test_unknown_question_is_recorded_as_demand(client, auth):
 
 
 def test_policy_question_is_answered_and_not_counted_as_missing_demand(client, auth):
-    response = client.post("/shops/demo-shop/ask", json={"question": "Do you deliver to Talkha?"})
+    response = client.post("/shops/demo-shop/ask", json={"question": "هل توصلون إلى طلخا؟"})
     body = response.json()
     assert body["result"] == "answered"
-    assert "Talkha" in body["answer"]
+    assert "طلخا" in body["answer"]
 
     dashboard = client.get("/api/shops/demo-shop/dashboard", headers=auth).json()
-    assert not any("talkha" in item["query"].lower() for item in dashboard["not_in_catalog"])
+    assert not any("talkha" in item["query"].lower() or "طلخا" in item["query"] for item in dashboard["not_in_catalog"])
 
 
 def test_out_of_stock_products_are_listed_as_ran_out(client, auth):
     dashboard = client.get("/api/shops/demo-shop/dashboard", headers=auth).json()
     names = {item["name"] for item in dashboard["ran_out"]}
-    assert "Hyaluronic acid 20ml" in names
-    assert "Lip balm" in names
+    assert "حمض الهيالورونيك 20 مل" in names
+    assert "بلسم الشفاه" in names
 
 
 def test_dashboard_socket_streams_a_question(client, auth):

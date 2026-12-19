@@ -36,32 +36,32 @@ def _seed_image(name: str) -> tuple[bytes, str] | None:
 
 SHOP = {
     "slug": "demo-shop",
-    "name": "Demo shop",
-    "city": "Mansoura",
+    "name": "المتجر التجريبي",
+    "city": "المنصورة",
     "currency": "EGP",
-    "contact": "WhatsApp +20 100 000 0000",
+    "contact": "واتساب ‎+20 100 000 0000",
     "policy": (
-        "Delivery in Mansoura and Talkha, 1-2 days, 25 EGP. Cash on delivery. "
-        "Returns accepted within 3 days if the item is unopened. Orders on WhatsApp."
+        "التوصيل داخل المنصورة وطلخا خلال 1-2 يوم، 25 ج.م. الدفع عند الاستلام. "
+        "الاسترجاع خلال 3 أيام إذا كان المنتج مغلقًا. الطلبات عبر واتساب."
     ),
 }
 
 PRODUCTS = [
-    ("Vitamin C serum 30ml", "420", 12, "Serum", "Brightening vitamin C serum, 30ml dropper bottle"),
-    ("Sunscreen SPF 50", "350", 4, "Sun care", "Light daily sunscreen, SPF 50, 50ml"),
-    ("Hyaluronic acid 20ml", "280", 0, "Serum", "Hydrating hyaluronic acid serum, 20ml"),
-    ("Lip balm", "90", 0, "Lip care", "Moisturising lip balm with shea butter"),
-    ("Gentle face wash", "180", 9, "Cleanser", "Soap-free daily face wash, 150ml"),
-    ("Niacinamide serum 30ml", "310", 6, "Serum", "10% niacinamide serum for uneven tone"),
-    ("Moisturising cream 50ml", "240", 7, "Moisturiser", "Fragrance-free daily moisturiser"),
-    ("Micellar water 200ml", "150", 11, "Cleanser", "Micellar cleansing water for sensitive skin"),
-    ("Clay mask 100ml", "300", 5, "Mask", "Kaolin clay mask for oily skin"),
-    ("Aloe vera gel 150ml", "120", 14, "Soothing", "Pure aloe vera gel, soothing after sun"),
-    ("Eye cream 15ml", "260", 6, "Eye care", "Light eye cream for dark circles"),
-    ("Rose water toner 200ml", "200", 8, "Toner", "Rose water toner, alcohol free"),
-    ("Body lotion 250ml", "220", 10, "Body care", "Daily body lotion with urea"),
-    ("Sunscreen SPF 30 kids", "300", 5, "Sun care", "Mineral sunscreen for children"),
-    ("Salicylic acid 2% solution 30ml", "330", 3, "Treatment", "BHA exfoliant for congested skin"),
+    ('سيروم فيتامين سي 30 مل', '420', 12, 'Serum', 'سيروم فيتامين سي لتفتيح البشرة، زجاجة 30 مل بقطارة', 'vitamin-c-serum-30ml'),
+    ('واقي شمس 50 SPF', '350', 4, 'Sun care', 'واقٍ شمسي خفيف للاستخدام اليومي، 50 مل', 'sunscreen-spf-50'),
+    ('حمض الهيالورونيك 20 مل', '280', 0, 'Serum', 'سيروم حمض الهيالورونيك لترطيب البشرة، 20 مل', 'hyaluronic-acid-20ml'),
+    ('بلسم الشفاه', '90', 0, 'Lip care', 'بلسم شفاه مرطب بزبدة الشيا', 'lip-balm'),
+    ('غسول وجه لطيف', '180', 9, 'Cleanser', 'غسول يومي خالٍ من الصابون، 150 مل', 'gentle-face-wash'),
+    ('سيروم النياسيناميد 30 مل', '310', 6, 'Serum', 'سيروم نياسيناميد 10% لتوحيد لون البشرة', 'niacinamide-serum-30ml'),
+    ('كريم مرطب 50 مل', '240', 7, 'Moisturiser', 'كريم مرطب يومي بلا عطور', 'moisturising-cream-50ml'),
+    ('ماء ميسيلار 200 مل', '150', 11, 'Cleanser', 'ماء تنظيف للبشرة الحساسة', 'micellar-water-200ml'),
+    ('قناع الطين 100 مل', '300', 5, 'Mask', 'قناع طين الكاولين للبشرة الدهنية', 'clay-mask-100ml'),
+    ('جل الألوفيرا 150 مل', '120', 14, 'Soothing', 'جل ألوفيرا نقي، مهدئ للبشرة بعد الشمس', 'aloe-vera-gel-150ml'),
+    ('كريم العين 15 مل', '260', 6, 'Eye care', 'كريم عين خفيف للهالات السوداء', 'eye-cream-15ml'),
+    ('تونر ماء الورد 200 مل', '200', 8, 'Toner', 'تونر ماء ورد خالٍ من الكحول', 'rose-water-toner-200ml'),
+    ('لوشن الجسم 250 مل', '220', 10, 'Body care', 'لوشن يومي للجسم بزيت اليوريا', 'body-lotion-250ml'),
+    ('واقي شمس للأطفال 30 SPF', '300', 5, 'Sun care', 'واقٍ شمسي معدني للأطفال', 'sunscreen-spf-30-kids'),
+    ('محلول حمض الساليسيليك 2% 30 مل', '330', 3, 'Treatment', 'مقشر BHA للبشرة المسدودة المسام', 'salicylic-acid-2-solution-30ml'),
 ]
 
 
@@ -84,7 +84,7 @@ def seed() -> None:
             db.refresh(shop)
 
         existing = {p.name: p for p in db.scalars(select(Product).where(Product.shop_id == shop.id))}
-        for name, price, stock, category, description in PRODUCTS:
+        for name, price, stock, category, description, image_key in PRODUCTS:
             product = existing.get(name)
             if product is None:
                 product = Product(
@@ -97,7 +97,7 @@ def seed() -> None:
                 )
                 db.add(product)
             # A photograph dropped into seed_images comes back on every reseed.
-            image = _seed_image(name)
+            image = _seed_image(image_key)
             if image is not None and not product.image_data:
                 product.image_data, product.image_type = image
         db.commit()

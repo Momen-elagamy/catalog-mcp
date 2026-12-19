@@ -139,6 +139,9 @@ def test_product_photo_round_trip(client, auth):
 def test_a_hosted_photo_url_is_used_when_there_is_no_upload(client, auth):
     products = client.get("/api/shops/demo-shop/products", headers=auth).json()
     target = products[1]
+    # The demo seed may ship a photograph for this product; the case under test
+    # is a product with no stored image at all.
+    client.delete(f"/api/shops/demo-shop/products/{target['id']}/image", headers=auth)
     patched = client.patch(
         f"/api/shops/demo-shop/products/{target['id']}",
         json={"image_url": "https://cdn.example.com/photo.jpg"},

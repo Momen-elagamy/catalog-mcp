@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
-import { counted, translator, type Lang } from "./i18n";
+import { counted, currencyLabel, translator, type Lang } from "./i18n";
 
 type Props = {
   shop: Shop;
@@ -414,7 +414,7 @@ export default function Dashboard({ shop, lang }: Props) {
                   </span>
                 </div>
                 <span className="order-total mono">
-                  {order.total} {shop.currency}
+                  {order.total} {currencyLabel(shop.currency, lang)}
                 </span>
                 <select
                   className="order-status"

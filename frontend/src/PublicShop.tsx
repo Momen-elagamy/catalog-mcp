@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type Order, type PublicShop as ShopData } from "./api";
 import { Photo } from "./art";
-import { applyLang, categoryLabel, storedLang, translator, type Lang } from "./i18n";
+import { applyLang, categoryLabel, currencyLabel, storedLang, translator, type Lang } from "./i18n";
 import { MoonIcon, PlusIcon, SunIcon, XIcon } from "./icons";
 
 type Props = {
@@ -119,7 +119,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
   const wa = whatsappNumber(shop.contact);
   const waText = encodeURIComponent(
     placed
-      ? `#${placed.id}\n${placed.items.map((item) => `${item.quantity} x ${item.name}`).join("\n")}\n${placed.total} ${shop.currency}`
+      ? `#${placed.id}\n${placed.items.map((item) => `${item.quantity} x ${item.name}`).join("\n")}\n${placed.total} ${currencyLabel(shop.currency, lang)}`
       : cart.map((line) => `${line.quantity} x ${line.name}`).join("\n")
   );
 
@@ -162,7 +162,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
             <p className="order-done-title">{t("order_sent")}</p>
             <p className="muted">{t("order_sent_copy")}</p>
             <p className="order-done-number">
-              #{placed.id} · {placed.total} {shop.currency}
+              #{placed.id} · {placed.total} {currencyLabel(shop.currency, lang)}
             </p>
             <ul className="order-done-items">
               {placed.items.map((item) => (
@@ -250,7 +250,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                       </div>
                       <div className="product-foot">
                         <span className="product-price">
-                          <span className="cur">{shop.currency}</span>
+                          <span className="cur">{currencyLabel(shop.currency, lang)}</span>
                           <b>{product.price}</b>
                         </span>
                         {product.stock > 0 ? (
@@ -334,7 +334,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                 )}
                 <div className="cart-foot">
                   <span>
-                    {t("total")} <b className="mono">{total}</b> {shop.currency}
+                    {t("total")} <b className="mono">{total}</b> {currencyLabel(shop.currency, lang)}
                   </span>
                   <button className="btn btn-primary" disabled={cart.length === 0} onClick={() => setCheckout(true)}>
                     {t("order")}

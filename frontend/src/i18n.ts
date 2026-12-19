@@ -153,6 +153,7 @@ export const dict: Dict = {
   apply: { ar: "تطبيق", en: "Apply" },
   clear: { ar: "إلغاء التحديد", en: "Clear selection" },
   page_of: { ar: "صفحة", en: "Page" },
+  of_total: { ar: "من", en: "of" },
   previous: { ar: "السابق", en: "Previous" },
   next: { ar: "التالي", en: "Next" },
   edits_save: { ar: "يُحفظ التعديل عند مغادرة الحقل", en: "edits save as you leave the field" },
@@ -195,6 +196,20 @@ export const categories: Dict = {
   "Body care": { ar: "العناية بالجسم", en: "Body care" },
   Treatment: { ar: "علاج", en: "Treatment" },
 };
+
+const CURRENCIES: Record<string, { ar: string; en: string }> = {
+  EGP: { ar: "ج.م", en: "EGP" },
+  SAR: { ar: "ر.س", en: "SAR" },
+  AED: { ar: "د.إ", en: "AED" },
+  USD: { ar: "دولار", en: "USD" },
+  EUR: { ar: "يورو", en: "EUR" },
+};
+
+/** The currency as the buyer reads it: ج.م on an Arabic page, EGP on an English one. */
+export function currencyLabel(code: string, lang: Lang): string {
+  const entry = CURRENCIES[code];
+  return entry ? entry[lang] : code;
+}
 
 export function categoryLabel(value: string, lang: Lang): string {
   const entry = categories[value];

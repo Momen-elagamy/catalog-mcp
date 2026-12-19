@@ -16,10 +16,10 @@ def call(tool: str, arguments: dict) -> dict:
 
 
 def test_search_products_finds_a_real_product():
-    payload = call("search_products", {"shop_slug": "demo-shop", "query": "vitamin c serum"})
+    payload = call("search_products", {"shop_slug": "demo-shop", "query": "فيتامين سي"})
     assert payload["count"] >= 1
     first = payload["products"][0]
-    assert "Vitamin C" in first["name"]
+    assert "فيتامين" in first["name"]
     assert first["price"] > 0
     assert first["currency"] == "EGP"
 
@@ -36,7 +36,7 @@ def test_get_stock_reports_live_stock_and_out_of_stock():
     assert payload["product"]["in_stock"] is False
     assert payload["product"]["stock"] == 0
 
-    payload = call("get_stock", {"shop_slug": "demo-shop", "product_name": "Gentle face wash"})
+    payload = call("get_stock", {"shop_slug": "demo-shop", "product_name": "غسول وجه لطيف"})
     assert payload["product"]["in_stock"] is True
 
 
@@ -47,8 +47,8 @@ def test_get_stock_on_unknown_product():
 
 def test_get_policy_returns_delivery_rules():
     payload = call("get_policy", {"shop_slug": "demo-shop"})
-    assert payload["city"] == "Mansoura"
-    assert "Talkha" in payload["policy"]
+    assert payload["city"] == "المنصورة"
+    assert "طلخا" in payload["policy"]
     assert payload["product_count"] >= 15
 
 

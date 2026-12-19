@@ -8,7 +8,8 @@ POLICY_WORDS = {
     "deliver", "delivery", "delivers", "ship", "shipping", "return", "returns", "refund", "exchange",
     "pay", "payment", "cash", "cod", "open", "opening", "close", "closing", "hours", "contact",
     "whatsapp", "phone", "number", "address", "location", "branch",
-    "توصيل", "الشحن", "شحن", "ارجاع", "استرجاع", "الدفع", "كاش", "مواعيد", "العنوان", "رقم", "فرع",
+    "توصيل", "التوصيل", "توصلون", "بتوصلوا", "الشحن", "شحن", "تشحنون", "ارجاع", "استرجاع",
+    "الاسترجاع", "استبدال", "الدفع", "كاش", "مواعيد", "العنوان", "رقم", "فرع", "الطلبات",
 }
 
 
