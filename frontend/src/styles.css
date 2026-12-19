@@ -2914,3 +2914,55 @@ ol {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.order-track {
+  padding: 16px 14px;
+}
+
+.order-track-shop {
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.track-steps {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.track-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.track-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  flex: none;
+}
+
+.track-step.is-done {
+  color: var(--text);
+}
+
+.track-step.is-done .track-dot {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.track-step.is-now .track-label {
+  font-weight: 600;
+}
+
+.order-track-cancelled {
+  color: #b42318;
+  font-weight: 600;
+  margin-bottom: 12px;
+}

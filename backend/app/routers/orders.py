@@ -9,7 +9,10 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.models import Order, OrderItem, Product, Shop, User
-from app.schemas_accounts import OrderIn, OrderItemOut, OrderOut, PublicShopOut
+from app.schemas_accounts import OrderIn, OrderItemOut, OrderOut, OrderStatusOut, PublicShopOut
+
+# The order moves through these states, in this order, and can be cancelled from any of them.
+ORDER_STATUSES = ("new", "preparing", "out_for_delivery", "delivered", "cancelled")
 
 router = APIRouter(tags=["orders"])
 
@@ -29,6 +32,26 @@ def _out(order: Order) -> OrderOut:
         note=order.note,
         total=float(order.total),
         status=order.status,
+        token=order.token,
+        created_at=order.created_at,
+        items=[OrderItemOut(name=i.name, price=float(i.price), quantity=i.quantity) for i in order.items],
+    )
+
+
+@router.get("/public/shops/{slug}/orders/{token}", response_model=OrderStatusOut)
+def public_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderStatusOut:
+    """The buyer's own order page. The token is the only key, so no account is needed."""
+    shop = _shop(db, slug)
+    order = db.scalar(select(Order).where(Order.shop_id == shop.id, Order.token == token))
+    if order is None:
+        raise HTTPException(status_code=404, detail="No such order")
+    return OrderStatusOut(
+        id=order.id,
+        status=order.status,
+        total=float(order.total),
+        currency=shop.currency,
+        shop_name=shop.name_ar,
+        shop_name_en=shop.name_en,
         created_at=order.created_at,
         items=[OrderItemOut(name=i.name, price=float(i.price), quantity=i.quantity) for i in order.items],
     )
@@ -143,7 +166,7 @@ def update_order(
     if order is None or order.shop_id != shop.id:
         raise HTTPException(status_code=404, detail="No such order")
     status = str(payload.get("status", order.status))
-    if status not in {"new", "confirmed", "done", "cancelled"}:
+    if status not in ORDER_STATUSES:
         raise HTTPException(status_code=400, detail="Unknown status")
     order.status = status
     db.commit()

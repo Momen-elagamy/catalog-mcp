@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -53,8 +54,10 @@ class Order(Base):
     buyer_phone: Mapped[str] = mapped_column(String(40))
     note: Mapped[str] = mapped_column(Text, default="")
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
-    # new | confirmed | done | cancelled
-    status: Mapped[str] = mapped_column(String(16), default="new")
+    # new | preparing | out_for_delivery | delivered | cancelled
+    status: Mapped[str] = mapped_column(String(20), default="new")
+    # Unguessable handle the buyer keeps to follow their own order without an account.
+    token: Mapped[str] = mapped_column(String(32), unique=True, index=True, default=lambda: secrets.token_urlsafe(12))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
     shop: Mapped["Shop"] = relationship(back_populates="orders")

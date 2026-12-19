@@ -452,8 +452,9 @@ export default function Dashboard({ shop, lang }: Props) {
                   aria-label={`Status for order ${order.id}`}
                 >
                   <option value="new">{t("new")}</option>
-                  <option value="confirmed">{t("confirmed")}</option>
-                  <option value="done">{t("done")}</option>
+                  <option value="preparing">{t("preparing")}</option>
+                  <option value="out_for_delivery">{t("out_for_delivery")}</option>
+                  <option value="delivered">{t("delivered")}</option>
                   <option value="cancelled">{t("cancelled")}</option>
                 </select>
               </div>

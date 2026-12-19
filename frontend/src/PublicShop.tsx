@@ -184,6 +184,11 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                   {t("whatsapp")}
                 </a>
               )}
+              {placed.token && (
+                <a className="btn btn-secondary" href={`/shops/${shop.slug}/order/${placed.token}`}>
+                  {t("track_order")}
+                </a>
+              )}
               <button className="btn btn-secondary" onClick={() => setPlaced(null)}>
                 {t("order_again")}
               </button>

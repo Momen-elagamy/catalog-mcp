@@ -87,9 +87,9 @@ def test_a_buyer_order_lands_on_the_owner_dashboard(client, auth):
     listed = client.get("/api/shops/demo-shop/orders", headers=auth).json()
     assert any(row["id"] == order["id"] for row in listed)
 
-    confirmed = client.patch(f"/api/shops/demo-shop/orders/{order['id']}", json={"status": "confirmed"}, headers=auth)
+    confirmed = client.patch(f"/api/shops/demo-shop/orders/{order['id']}", json={"status": "preparing"}, headers=auth)
     assert confirmed.status_code == 200
-    assert confirmed.json()["status"] == "confirmed"
+    assert confirmed.json()["status"] == "preparing"
 
 
 def test_an_out_of_stock_item_cannot_be_ordered(client, auth):

@@ -98,6 +98,20 @@ class OrderOut(BaseModel):
     note: str
     total: float
     status: str
+    token: str = ""
+    created_at: datetime
+    items: list[OrderItemOut]
+
+
+class OrderStatusOut(BaseModel):
+    """What the buyer sees on their own order page: no phone, no address."""
+
+    id: int
+    status: str
+    total: float
+    currency: str
+    shop_name: str
+    shop_name_en: str = ""
     created_at: datetime
     items: list[OrderItemOut]
 

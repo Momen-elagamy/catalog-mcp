@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 912202cfa8af
+Revision ID: 1e784ff272a5
 Revises: 
-Create Date: 2026-12-19 08:24:24.605938
+Create Date: 2026-12-19 08:31:31.287777
 """
 
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '912202cfa8af'
+revision = '1e784ff272a5'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -68,13 +68,15 @@ def upgrade() -> None:
     sa.Column('buyer_phone', sa.String(length=40), nullable=False),
     sa.Column('note', sa.Text(), nullable=False),
     sa.Column('total', sa.Numeric(precision=10, scale=2), nullable=False),
-    sa.Column('status', sa.String(length=16), nullable=False),
+    sa.Column('status', sa.String(length=20), nullable=False),
+    sa.Column('token', sa.String(length=32), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['shop_id'], ['shops.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_orders_created_at'), 'orders', ['created_at'], unique=False)
     op.create_index(op.f('ix_orders_shop_id'), 'orders', ['shop_id'], unique=False)
+    op.create_index(op.f('ix_orders_token'), 'orders', ['token'], unique=True)
     op.create_table('products',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('shop_id', sa.Integer(), nullable=False),
@@ -135,6 +137,7 @@ def downgrade() -> None:
     op.drop_table('order_items')
     op.drop_index(op.f('ix_products_shop_id'), table_name='products')
     op.drop_table('products')
+    op.drop_index(op.f('ix_orders_token'), table_name='orders')
     op.drop_index(op.f('ix_orders_shop_id'), table_name='orders')
     op.drop_index(op.f('ix_orders_created_at'), table_name='orders')
     op.drop_table('orders')

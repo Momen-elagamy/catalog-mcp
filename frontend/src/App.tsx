@@ -10,6 +10,7 @@ import CatalogPage from "./CatalogPage";
 import Dashboard from "./Dashboard";
 import Admin from "./Admin";
 import PublicShop from "./PublicShop";
+import OrderStatusPage from "./OrderStatus";
 
 type Tab = "catalogue" | "page" | "dashboard" | "admin";
 
@@ -119,6 +120,18 @@ export default function App() {
       </button>
     </div>
   );
+
+  // A buyer's own order page: the token in the URL is the only key it needs.
+  const orderMatch = window.location.pathname.match(/^\/shops\/([^/]+)\/order\/([^/]+)\/?$/);
+  if (orderMatch) {
+    return (
+      <OrderStatusPage
+        slug={decodeURIComponent(orderMatch[1])}
+        token={decodeURIComponent(orderMatch[2])}
+        lang={storedLang()}
+      />
+    );
+  }
 
   // A shop's own public page, what a buyer opens.
   const publicMatch = window.location.pathname.match(/^\/shops\/([^/]+)\/?$/);
