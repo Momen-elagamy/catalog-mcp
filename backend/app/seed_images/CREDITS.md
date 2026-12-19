@@ -19,30 +19,30 @@ Rules for anything added here:
   - licence: Unsplash License (free to use, attribution appreciated)
   - cropped to the 4:3 card ratio, resized to 800x600
 - `sunscreen-spf-50.jpg` - Sunscreen SPF 50
-  - source: https://unsplash.com/photos/a-white-tube-of-essence-on-a-pink-background-photo-1686831451910-be038fcaa48c
+  - source: https://unsplash.com/photos/a-white-tube-on-a-pink-pedestal-photo-1647492989217-afaf693e19b8
   - photographer: Lal MAHAMMAD (https://unsplash.com/@lmahammad)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame showed another brand's logo)
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame showed another brand's label)
 - `hyaluronic-acid-20ml.jpg` - Hyaluronic acid 20ml
   - source: https://unsplash.com/photos/a-bottle-of-essential-oil-sitting-on-a-cloth-JpnqiMBf7zQ
   - photographer: Denise Chan (https://unsplash.com/@elchan)
   - licence: Unsplash License (free to use, attribution appreciated)
   - cropped to the 4:3 card ratio, resized to 800x600
 - `lip-balm.jpg` - Lip balm
-  - source: https://unsplash.com/photos/a-close-up-of-a-tube-of-lipstick-on-a-bed-Wc7uLCRLna8
+  - source: https://unsplash.com/photos/two-lip-balm-tins-on-a-wooden-surface-photo-1599305090598-fe179d501227
   - photographer: CRYSTALWEED cannabis (https://unsplash.com/@crystalweed)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 800x600
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame showed another brand's label)
 - `gentle-face-wash.jpg` - Gentle face wash
-  - source: https://unsplash.com/photos/white-cosmetic-tubes-on-a-yellow-background-photo-1741896136021-ae070f0b6f24
+  - source: https://unsplash.com/photos/two-plain-white-cosmetic-tubes-photo-1711779187539-ef05cbaf5ff6
   - photographer: Ayush Kumar (https://unsplash.com/@spexypants)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced for colour on the user's request)
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame carried another brand's name)
 - `niacinamide-serum-30ml.jpg` - Niacinamide serum 30ml
-  - source: https://unsplash.com/photos/serum-dropper-photo-1731599974324-c770bd331f42
+  - source: https://unsplash.com/photos/amber-serum-bottles-on-a-white-surface-photo-1671493229048-4dddd00ca84a
   - photographer: Content Pixie (https://unsplash.com/@contentpixie)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced at high resolution on the user's request)
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame carried another brand's label)
 - `moisturising-cream-50ml.jpg` - Moisturising cream 50ml
   - source: https://unsplash.com/photos/a-jar-of-honey-with-a-gold-lid-kHuQ0_7Y0Mk
   - photographer: pmv chamara (https://unsplash.com/@pmvch)
@@ -69,20 +69,20 @@ Rules for anything added here:
   - licence: Unsplash License (free to use, attribution appreciated)
   - cropped to the 4:3 card ratio, resized to 800x600
 - `rose-water-toner-200ml.jpg` - Rose water toner 200ml
-  - source: https://unsplash.com/photos/rose-water-toner-photo-1598341276221-975f3f1c5e4f
+  - source: https://unsplash.com/photos/a-pink-bottle-of-serum-on-a-pink-surface-photo-1676839574523-54ad8dbaf5b7
   - photographer: Kedibone Isaac Makhumisane (https://unsplash.com/@isaax_the_artist)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced at high resolution on the user's request)
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame showed another brand's label)
 - `body-lotion-250ml.jpg` - Body lotion 250ml
-  - source: https://unsplash.com/photos/a-white-bottle-with-a-silver-cap-on-a-black-background-7oNqAmtBuDA
+  - source: https://unsplash.com/photos/amber-bottles-on-a-white-surface-photo-1671493227667-a1c472392c45
   - photographer: Leiada Krözjhen (https://unsplash.com/@leiadakrozjhen)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 800x600
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame carried another brand's label)
 - `sunscreen-spf-30-kids.jpg` - Sunscreen SPF 30 kids
-  - source: https://unsplash.com/photos/a-white-tube-of-essence-on-a-pink-background-photo-1686831451322-8d8e234a51e1
+  - source: https://unsplash.com/photos/a-plain-white-tube-on-a-grey-surface-photo-1711779187543-78c33ee515c0
   - photographer: Lal MAHAMMAD (https://unsplash.com/@lmahammad)
   - licence: Unsplash License (free to use, attribution appreciated)
-  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame showed another brand's logo)
+  - cropped to the 4:3 card ratio, resized to 1200x900 (replaced: the previous frame showed another brand's label)
 - `salicylic-acid-2-solution-30ml.jpg` - Salicylic acid 2% solution 30ml
   - source: https://unsplash.com/photos/a-small-bottle-of-liquid-sitting-on-top-of-a-table-5lVlt93fn7w
   - photographer: Cosmin Ursea (https://unsplash.com/@cosminursea)
