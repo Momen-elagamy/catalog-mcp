@@ -2966,3 +2966,16 @@ ol {
   font-weight: 600;
   margin-bottom: 12px;
 }
+
+.pay-choice {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+.pay-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}

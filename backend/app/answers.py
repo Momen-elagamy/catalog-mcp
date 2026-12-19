@@ -3,6 +3,7 @@
 import re
 
 from app.models import Product, Shop
+from app.money import label as money_label
 
 POLICY_WORDS = {
     "deliver", "delivery", "delivers", "ship", "shipping", "return", "returns", "refund", "exchange",
@@ -26,8 +27,8 @@ def policy_answer(shop: Shop, lang: str = "en") -> str:
     return f"{shop.name_for('en')}: {shop.policy_en or shop.policy}{contact}"
 
 
-def price_line(shop: Shop, product: Product) -> str:
-    return f"{float(product.price):g} {shop.currency}"
+def price_line(shop: Shop, product: Product, lang: str = "en") -> str:
+    return f"{float(product.price):g} {money_label(shop.currency, lang)}"
 
 
 def answer(shop: Shop, products: list[Product], question: str, lang: str = "en") -> tuple[str, str]:
@@ -47,13 +48,13 @@ def answer(shop: Shop, products: list[Product], question: str, lang: str = "en")
     if not in_stock:
         product = products[0]
         return (
-            f"{sname} has {product.name_for('en')} for {price_line(shop, product)}, "
+            f"{sname} has {product.name_for('en')} for {price_line(shop, product, 'en')}, "
             f"but it is out of stock right now.",
             "out_of_stock",
         )
 
     product = in_stock[0]
-    text = f"Yes, {sname} has {product.name_for('en')} for {price_line(shop, product)} and it's in stock."
+    text = f"Yes, {sname} has {product.name_for('en')} for {price_line(shop, product, 'en')} and it's in stock."
     if len(in_stock) > 1:
         text += f" Also available: {', '.join(p.name_for('en') for p in in_stock[1:3])}."
     return text, "answered"
@@ -71,12 +72,12 @@ def _answer_ar(shop: Shop, products: list[Product], question: str) -> tuple[str,
     if not in_stock:
         product = products[0]
         return (
-            f"{shop.name} عندها {product.name} بـ {price_line(shop, product)}، بس خلص من المخزن دلوقتي.",
+            f"{shop.name} عندها {product.name} بـ {price_line(shop, product, 'ar')}، لكنه خلص من المخزن دلوقتي.",
             "out_of_stock",
         )
 
     product = in_stock[0]
-    text = f"أيوه، {shop.name} عندها {product.name} بـ {price_line(shop, product)} ومتوفر."
+    text = f"أيوه، {shop.name} عندها {product.name} بـ {price_line(shop, product, 'ar')} وهو متوفر."
     if len(in_stock) > 1:
         text += f" وكمان متوفر: {', '.join(p.name_ar for p in in_stock[1:3])}."
     return text, "answered"

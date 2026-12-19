@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     whatsapp_phone_id: str = ""
     whatsapp_verify_token: str = "catalog-mcp-verify"
 
+    # Card payments. manual means cash on delivery only; paymob switches cards on.
+    payment_provider: str = "manual"  # manual | paymob
+    paymob_api_key: str = ""
+    paymob_integration_id: str = ""
+    paymob_iframe_id: str = ""
+    paymob_hmac_secret: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

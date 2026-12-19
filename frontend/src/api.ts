@@ -213,13 +213,24 @@ export const api = {
   me: () => request<Account>("/api/auth/me"),
   googleStart: () => request<{ configured: boolean; url: string | null }>("/api/auth/google/start"),
   publicShop: (slug: string) => request<PublicShop>(`/api/public/shops/${slug}`),
+  paymentsStatus: () =>
+    request<{ provider: string; configured: boolean; methods: string[] }>(`/api/payments/status`),
   whatsappStatus: () =>
     request<{ provider: string; configured: boolean; webhook_path: string; verify_token: string }>(
       `/api/whatsapp/status`,
     ),
   orderStatus: (slug: string, token: string) =>
     request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}`),
-  placeOrder: (slug: string, payload: { name: string; phone: string; note: string; items: { product_id: number; quantity: number }[] }) =>
+  placeOrder: (
+    slug: string,
+    payload: {
+      name: string;
+      phone: string;
+      note: string;
+      payment_method?: string;
+      items: { product_id: number; quantity: number }[];
+    },
+  ) =>
     request<Order>(`/api/public/shops/${slug}/orders`, { method: "POST", body: JSON.stringify(payload) }),
   orders: (slug: string) => request<Order[]>(`/api/shops/${slug}/orders`),
   updateOrder: (slug: string, id: number, status: string) =>

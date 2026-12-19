@@ -80,6 +80,7 @@ class OrderItemIn(BaseModel):
 
 class OrderIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
+    payment_method: str = "cod"
     phone: str = Field(min_length=4, max_length=40)
     note: str = Field(default="", max_length=500)
     items: list[OrderItemIn] = Field(min_length=1)
@@ -98,6 +99,8 @@ class OrderOut(BaseModel):
     note: str
     total: float
     status: str
+    payment_method: str = "cod"
+    payment_status: str = "unpaid"
     token: str = ""
     created_at: datetime
     items: list[OrderItemOut]
@@ -112,6 +115,8 @@ class OrderStatusOut(BaseModel):
     currency: str
     shop_name: str
     shop_name_en: str = ""
+    payment_method: str = "cod"
+    payment_status: str = "unpaid"
     created_at: datetime
     items: list[OrderItemOut]
 

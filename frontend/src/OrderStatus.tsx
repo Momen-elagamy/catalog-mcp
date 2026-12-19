@@ -55,6 +55,10 @@ export default function OrderStatusPage({ slug, token, lang }: Props) {
               {pick(lang, order.shop_name, order.shop_name_en)} · {order.total}{" "}
               {currencyLabel(order.currency, lang)}
             </p>
+            <p className="faint small" style={{ marginBottom: 12 }}>
+              {t("payment")}: {order.payment_method === "card" ? t("pay_card") : t("pay_cod")} ·{" "}
+              {order.payment_status === "paid" ? t("paid") : t("unpaid")}
+            </p>
             <ol className="track-steps">
               {STEPS.map((step, index) => (
                 <li

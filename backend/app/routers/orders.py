@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.models import Order, OrderItem, Product, Shop, User
+from app import payments
 from app.schemas_accounts import OrderIn, OrderItemOut, OrderOut, OrderStatusOut, PublicShopOut
 
 # The order moves through these states, in this order, and can be cancelled from any of them.
@@ -32,6 +33,8 @@ def _out(order: Order) -> OrderOut:
         note=order.note,
         total=float(order.total),
         status=order.status,
+        payment_method=order.payment_method,
+        payment_status=order.payment_status,
         token=order.token,
         created_at=order.created_at,
         items=[OrderItemOut(name=i.name, price=float(i.price), quantity=i.quantity) for i in order.items],
@@ -52,6 +55,8 @@ def public_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderS
         currency=shop.currency,
         shop_name=shop.name_ar,
         shop_name_en=shop.name_en,
+        payment_method=order.payment_method,
+        payment_status=order.payment_status,
         created_at=order.created_at,
         items=[OrderItemOut(name=i.name, price=float(i.price), quantity=i.quantity) for i in order.items],
     )
@@ -117,6 +122,7 @@ def place_order(slug: str, payload: OrderIn, db: Session = Depends(get_db)) -> O
     }
     order = Order(
         shop_id=shop.id,
+        payment_method="card" if payload.payment_method == "card" and payments.configured() else "cod",
         buyer_name=payload.name.strip(),
         buyer_phone=payload.phone.strip(),
         note=payload.note.strip(),

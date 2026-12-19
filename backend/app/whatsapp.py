@@ -18,6 +18,7 @@ from app.answers import answer, is_policy_question, policy_answer
 from app.config import get_settings
 from app.matching import search
 from app.models import Order, OrderItem, Product, Shop
+from app.money import label as money_label
 
 settings = get_settings()
 
@@ -138,11 +139,11 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
         if order is not None:
             link = f"{base_url}/shops/{shop.slug}/order/{order.token}" if base_url else ""
             if lang == "ar":
-                reply = f"تم تسجيل طلبك رقم {order.id} بمبلغ {float(order.total):g} {shop.currency}."
+                reply = f"تم تسجيل طلبك رقم {order.id} بمبلغ {float(order.total):g} {money_label(shop.currency, 'ar')}."
                 if link:
                     reply += f" تابع الطلب من هنا: {link}"
             else:
-                reply = f"Order {order.id} is in, {float(order.total):g} {shop.currency}."
+                reply = f"Order {order.id} is in, {float(order.total):g} {money_label(shop.currency, 'en')}."
                 if link:
                     reply += f" Track it here: {link}"
             return reply, "order"

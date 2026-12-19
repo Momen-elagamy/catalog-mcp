@@ -1,0 +1,48 @@
+"""What the checkout may offer, and the provider's confirmation callback."""
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import payments
+from app.db import get_db
+from app.models import Order, Shop
+
+router = APIRouter(tags=["payments"])
+
+
+@router.get("/api/payments/status")
+def status() -> dict:
+    return {"provider": payments.provider(), "configured": payments.configured(), "methods": payments.methods()}
+
+
+@router.post("/api/public/shops/{slug}/orders/{token}/pay")
+def pay(slug: str, token: str, db: Session = Depends(get_db)) -> dict:
+    """Send the buyer to the provider's page for an order that already exists."""
+    shop = db.scalar(select(Shop).where(Shop.slug == slug))
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    order = db.scalar(select(Order).where(Order.shop_id == shop.id, Order.token == token))
+    if order is None:
+        raise HTTPException(status_code=404, detail="No such order")
+    url = payments.start_card_payment(order, shop, {"name": order.buyer_name, "phone": order.buyer_phone})
+    if url is None:
+        raise HTTPException(status_code=409, detail="This shop does not take card payments yet")
+    return {"redirect_url": url}
+
+
+@router.post("/api/payments/paymob/webhook")
+async def paymob_webhook(request: Request, db: Session = Depends(get_db)) -> dict:
+    payload = await request.json()
+    verified = payments.verify_webhook(payload)
+    if verified is None:
+        raise HTTPException(status_code=403, detail="Bad signature")
+    merchant_order_id, paid = verified
+    order = db.get(Order, int(merchant_order_id)) if merchant_order_id.isdigit() else None
+    if order is None:
+        raise HTTPException(status_code=404, detail="No such order")
+    order.payment_status = "paid" if paid else "failed"
+    if paid and order.status == "new":
+        order.status = "preparing"
+    db.commit()
+    return {"ok": True}

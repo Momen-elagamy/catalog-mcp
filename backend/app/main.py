@@ -10,7 +10,7 @@ from app.db import Base, engine
 from mcp.server.transport_security import TransportSecuritySettings
 
 from app.mcp_server import mcp_server
-from app.routers import admin, whatsapp, auth, catalog, dashboard, live, orders, products, shops
+from app.routers import admin, payments, whatsapp, auth, catalog, dashboard, live, orders, products, shops
 
 settings = get_settings()
 
@@ -62,6 +62,7 @@ app.include_router(catalog.router)
 app.include_router(orders.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(whatsapp.router)
+app.include_router(payments.router)
 app.include_router(live.router)
 
 @app.get("/api/health")

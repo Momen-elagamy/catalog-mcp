@@ -33,6 +33,8 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
   const [checkout, setCheckout] = useState(false);
   const [buyer, setBuyer] = useState({ name: "", phone: "", note: "" });
   const [placed, setPlaced] = useState<Order | null>(null);
+  const [methods, setMethods] = useState<string[]>(["cod"]);
+  const [payMethod, setPayMethod] = useState("cod");
   const [placing, setPlacing] = useState(false);
 
   useEffect(() => {
@@ -95,6 +97,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
         name: buyer.name.trim(),
         phone: buyer.phone.trim(),
         note: buyer.note.trim(),
+        payment_method: payMethod,
         items: cart.map((line) => ({ product_id: line.id, quantity: line.quantity })),
       });
       setPlaced(order);
@@ -385,6 +388,21 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                   <span className="field-label">{t("note")}</span>
                   <input className="input" value={buyer.note} onChange={(event) => setBuyer({ ...buyer, note: event.target.value })} />
                 </label>
+                {methods.includes("card") ? (
+                  <div className="pay-choice">
+                    <span className="field-label">{t("payment")}</span>
+                    <label className="pay-option">
+                      <input type="radio" checked={payMethod === "cod"} onChange={() => setPayMethod("cod")} />
+                      {t("pay_cod")}
+                    </label>
+                    <label className="pay-option">
+                      <input type="radio" checked={payMethod === "card"} onChange={() => setPayMethod("card")} />
+                      {t("pay_card")}
+                    </label>
+                  </div>
+                ) : (
+                  <p className="faint small">{t("pay_cod")}</p>
+                )}
                 {error && <p className="toast toast-error">{error}</p>}
                 <div className="cart-foot">
                   <button className="btn btn-quiet" onClick={() => setCheckout(false)}>

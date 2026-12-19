@@ -56,6 +56,10 @@ class Order(Base):
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     # new | preparing | out_for_delivery | delivered | cancelled
     status: Mapped[str] = mapped_column(String(20), default="new")
+    # cod | card
+    payment_method: Mapped[str] = mapped_column(String(12), default="cod")
+    # unpaid | paid | failed
+    payment_status: Mapped[str] = mapped_column(String(12), default="unpaid")
     # Unguessable handle the buyer keeps to follow their own order without an account.
     token: Mapped[str] = mapped_column(String(32), unique=True, index=True, default=lambda: secrets.token_urlsafe(12))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
