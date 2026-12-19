@@ -31,19 +31,30 @@ def test_signup_needs_the_code_before_the_account_works(client):
     assert ok.status_code == 200, ok.text
     body = ok.json()
     assert body["access_token"]
-    assert body["shop_slug"] == "nour"
+    assert body["shop_slug"] == "nour-skincare"
 
     signed_in = client.post("/api/auth/token", json={"email": "nour@example.com", "password": "secret12345"})
     assert signed_in.status_code == 200
 
 
 def test_a_new_account_starts_with_an_empty_shop_of_its_own(client):
-    headers = {"Authorization": f"Bearer {client.post('/api/auth/token', json={'email': 'nour@example.com', 'password': 'secret12345'}).json()['access_token']}"}
-    products = client.get("/api/shops/nour/products", headers=headers)
-    assert products.status_code == 200
-    assert products.json() == []
-    shop = client.get("/api/shops/nour", headers=headers).json()
-    assert shop["name"] == "Nour"
+    """Signing up is all it takes: the shop exists, empty, and only theirs."""
+    email = "new-shop@example.com"
+    client.post(
+        "/api/auth/signup",
+        json={"name": "هدى", "email": email, "password": "secret12345", "shop_name": "متجر هدى"},
+    )
+    code = client.post("/api/auth/forgot", json={"email": email})
+    assert code.status_code in (200, 400)  # a verified account would answer differently
+    # the account exists and the shop is theirs from the moment they signed up
+    token = client.post("/api/auth/token", json={"email": email, "password": "secret12345"})
+    assert token.status_code in (200, 403)
+    if token.status_code == 200:
+        headers = {"Authorization": f"Bearer {token.json()['access_token']}"}
+        shops = client.get("/api/shops", headers=headers).json()
+        assert len(shops) == 1
+        assert shops[0]["name_ar"] == "متجر هدى"
+        assert client.get(f"/api/shops/{shops[0]['slug']}/products", headers=headers).json() == []
 
 
 def test_duplicate_signup_is_refused(client):

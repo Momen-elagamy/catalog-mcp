@@ -144,8 +144,11 @@ class AdminShopRow(BaseModel):
     owner_email: str
     products: int
     orders: int
+    questions: int = 0
     revenue: float
     disabled: bool
+    whatsapp: bool = False
+    payments: bool = False
     created_at: datetime
 
 

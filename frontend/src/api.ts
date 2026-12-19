@@ -183,8 +183,11 @@ export type AdminOverview = {
     owner_email: string;
     products: number;
     orders: number;
+    questions?: number;
     revenue: number;
     disabled: boolean;
+    whatsapp?: boolean;
+    payments?: boolean;
     created_at: string;
   }[];
 };

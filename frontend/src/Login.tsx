@@ -38,7 +38,7 @@ export default function Login({ lang, onSignedIn, initialError, themeButton }: P
         <div className="auth-brand">
           <BrandMark size={22} />
           <span className="brand-name">
-            Catalog <span>MCP</span>
+            {t("brand")}
           </span>
           <span className="auth-theme">{themeButton}</span>
         </div>

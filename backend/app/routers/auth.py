@@ -44,13 +44,19 @@ def _unique_slug(db: Session, name: str) -> str:
     return slug
 
 
-def _shop_for(db: Session, user: User) -> Shop:
+def _shop_for(db: Session, user: User, shop_name: str = "") -> Shop:
+    """Every account owns exactly one shop, made the moment they sign up.
+
+    Nothing about it is hand-made: the name they typed becomes the shop, the
+    slug is derived and made unique, and the catalogue starts empty.
+    """
     shop = db.scalar(select(Shop).where(Shop.owner_id == user.id))
     if shop is not None:
         return shop
+    name = (shop_name or user.name or "").strip() or "متجري"
     shop = Shop(
-        slug=_unique_slug(db, user.name or user.email.split("@")[0]),
-        name_ar=user.name or "My shop",
+        slug=_unique_slug(db, name if re.search(r"[a-z0-9]", name, re.I) else user.email.split("@")[0]),
+        name_ar=name,
         owner_id=user.id,
     )
     db.add(shop)
@@ -134,7 +140,7 @@ def signup(payload: SignupIn, db: Session = Depends(get_db)) -> CodeSentOut:
     db.add(user)
     db.commit()
     db.refresh(user)
-    _shop_for(db, user)
+    _shop_for(db, user, payload.shop_name)
     return _send(db, email, "verify")
 
 

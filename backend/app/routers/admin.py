@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_current_admin
-from app.models import Order, Product, Shop, User
+from app import payments
+from app.models import Order, Product, Question, Shop, User
 from app.schemas_accounts import AdminOverviewOut, AdminShopRow
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -20,6 +21,7 @@ def overview(admin: User = Depends(get_current_admin), db: Session = Depends(get
         owner = db.get(User, shop.owner_id)
         products = db.scalar(select(func.count(Product.id)).where(Product.shop_id == shop.id)) or 0
         orders = db.scalar(select(func.count(Order.id)).where(Order.shop_id == shop.id)) or 0
+        questions = db.scalar(select(func.count(Question.id)).where(Question.shop_id == shop.id)) or 0
         revenue = db.scalar(select(func.coalesce(func.sum(Order.total), 0)).where(Order.shop_id == shop.id)) or 0
         rows.append(
             AdminShopRow(
@@ -29,6 +31,9 @@ def overview(admin: User = Depends(get_current_admin), db: Session = Depends(get
                 owner_email=owner.email if owner else "",
                 products=int(products),
                 orders=int(orders),
+                questions=int(questions),
+                whatsapp=bool(shop.whatsapp_phone_id),
+                payments=payments.configured(),
                 revenue=float(revenue),
                 disabled=bool(owner.is_disabled) if owner else False,
                 created_at=shop.created_at,

@@ -2979,3 +2979,231 @@ ol {
   gap: 8px;
   font-size: 13px;
 }
+
+/* Landing page */
+.landing {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+
+.landing-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0;
+}
+
+.landing-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.landing-hero {
+  padding: 48px 0 36px;
+  max-width: 720px;
+}
+
+.landing-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.landing-title {
+  font-size: 34px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+
+.landing-lede {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text-2);
+  margin-bottom: 22px;
+}
+
+.landing-cta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.btn-lg {
+  padding: 12px 20px;
+  font-size: 14px;
+}
+
+.landing-points {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.landing-points li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.landing-block {
+  padding: 34px 0;
+  border-top: 1px solid var(--line);
+}
+
+.landing-h2 {
+  font-size: 20px;
+  font-weight: 620;
+  margin-bottom: 18px;
+}
+
+.landing-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.landing-steps li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.landing-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+
+.landing-steps b {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.landing-steps p {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.chat-mock {
+  display: grid;
+  gap: 10px;
+  max-width: 520px;
+}
+
+.chat-line {
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  max-width: 85%;
+}
+
+.chat-buyer {
+  background: var(--surface-3);
+  color: var(--text);
+  justify-self: start;
+}
+
+.chat-shop {
+  background: var(--accent);
+  color: #fff;
+  justify-self: end;
+}
+
+.landing-note {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  max-width: 560px;
+  line-height: 1.7;
+}
+
+.price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.price-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.price-card-accent {
+  border-color: var(--accent);
+}
+
+.price-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.price-amount {
+  font-size: 26px;
+  font-weight: 650;
+}
+
+.price-amount span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.price-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 10px;
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.price-fine {
+  font-size: 11.5px;
+  color: var(--text-3);
+  line-height: 1.6;
+}
+
+.landing-foot {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.admin-channels {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

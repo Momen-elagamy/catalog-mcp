@@ -77,7 +77,8 @@ export default function Admin({ lang }: Props) {
           <span>{t("owner")}</span>
           <span className="right">{t("products")}</span>
           <span className="right">{t("orders")}</span>
-          <span className="right">{t("revenue")}</span>
+          <span className="right">{t("questions")}</span>
+          <span className="right">{t("channels")}</span>
           <span className="right">{t("status")}</span>
         </div>
         {(data?.shops ?? []).map((shop) => (
@@ -89,7 +90,11 @@ export default function Admin({ lang }: Props) {
             <span className="admin-owner">{shop.owner_email}</span>
             <span className="cell-num right">{shop.products}</span>
             <span className="cell-num right">{shop.orders}</span>
-            <span className="cell-num right">{shop.revenue}</span>
+            <span className="cell-num right">{shop.questions ?? 0}</span>
+            <span className="admin-channels">
+              <span className={"chip " + (shop.whatsapp ? "chip-good" : "chip-out")}>{t("whatsapp_panel")}</span>
+              <span className={"chip " + (shop.payments ? "chip-good" : "chip-out")}>{t("payment")}</span>
+            </span>
             <span className="admin-status">
               {shop.disabled ? (
                 <span className="chip chip-out">{t("disabled")}</span>

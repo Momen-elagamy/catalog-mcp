@@ -119,7 +119,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
         <div className="auth-brand">
           <BrandMark size={22} />
           <span className="brand-name">
-            Catalog <span>MCP</span>
+            {t("brand")}
           </span>
           <span className="auth-theme">
             <span className="lang-switch" role="group" aria-label={t("language")}>

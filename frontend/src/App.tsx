@@ -11,11 +11,13 @@ import Dashboard from "./Dashboard";
 import Admin from "./Admin";
 import PublicShop from "./PublicShop";
 import OrderStatusPage from "./OrderStatus";
+import Landing from "./Landing";
 
 type Tab = "catalogue" | "page" | "dashboard" | "admin";
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [showAuth, setShowAuth] = useState(false);
   const [lang, setLang] = useState<Lang>(storedLang() ?? "ar");
   const [token, setTokenState] = useState<string | null>(getToken());
   const [account, setAccount] = useState<Account | null>(null);
@@ -145,6 +147,17 @@ export default function App() {
     );
   }
 
+  if (!token && !showAuth) {
+    return (
+      <Landing
+        lang={lang}
+        themeButton={themeButton}
+        onStart={() => setShowAuth(true)}
+        onSignIn={() => setShowAuth(true)}
+      />
+    );
+  }
+
   if (!token) {
     return <Auth onSignedIn={handleSignedIn} initialError={error} themeButton={themeButton} />;
   }
@@ -178,7 +191,7 @@ export default function App() {
         <div className="brand">
           <BrandMark size={20} />
           <span className="brand-name">
-            Catalog <span>MCP</span>
+            {t("brand")}
           </span>
         </div>
 
