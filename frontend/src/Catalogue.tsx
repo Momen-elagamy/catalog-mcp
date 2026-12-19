@@ -463,11 +463,8 @@ export default function Catalogue({ shop, onPublished }: Props) {
 
         {!loading && rows.length === 0 && (
           <div className="empty-state">
-            <span className="empty-mark">{"Sunscreen SPF 50 | 350 | 4\nVitamin C serum 30ml | 420 | 12"}</span>
             <p className="empty-title">Nothing in the catalogue yet</p>
-            <p className="empty-copy">
-              Paste the list you already send on WhatsApp, one product per line, and it lands here ready to publish.
-            </p>
+            <p className="empty-copy">Paste a list or upload a sheet, one product per line.</p>
             <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
               <PlusIcon size={13} /> Paste a product list
             </button>

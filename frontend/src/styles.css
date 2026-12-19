@@ -5,16 +5,16 @@
    ============================================================ */
 
 @font-face {
-  font-family: "Inter Tight";
-  src: url("/fonts/inter-tight-latin.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Geist";
+  src: url("/fonts/geist-latin.woff2") format("woff2");
+  font-weight: 300 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/jbmono-latin.woff2") format("woff2");
-  font-weight: 100 800;
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+  font-weight: 400 600;
   font-style: normal;
   font-display: swap;
 }
@@ -36,60 +36,72 @@
 }
 
 :root {
-  --bg: #f6f7f9;
+  /* warm neutral ground, white cards */
+  --bg: #faf9f7;
   --surface: #ffffff;
-  --surface-2: #fafbfc;
-  --surface-3: #f1f3f5;
-  --line: #e5e7eb;
-  --line-strong: #d5d8de;
-  --text: #14171c;
-  --text-2: #565d68;
-  --text-3: #8b929d;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eef3ff;
-  --accent-ink: #1d4ed8;
-  --good: #0b7a44;
-  --good-soft: #e8f6ee;
-  --warn: #9a5b00;
-  --warn-soft: #fdf4e4;
-  --danger: #b91c1c;
-  --danger-soft: #fdecec;
-  --mark-bg: #14171c;
-  --mark-ink: #ffffff;
-  --mark-dot: #2563eb;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --sidebar-w: 232px;
+  --surface-2: #f7f6f3;
+  --surface-3: #f1efea;
+  --line: #e7e4dd;
+  --line-strong: #d8d4ca;
+  --text: #1a1a17;
+  --text-2: #5b5850;
+  --text-3: #8c887e;
+  /* one accent: deep forest green */
+  --accent: #1f5a45;
+  --accent-hover: #174534;
+  --accent-soft: #e9f1ec;
+  --accent-ink: #1b4c3b;
+  /* muted statuses */
+  --good: #2c6a4c;
+  --good-soft: #eaf2ed;
+  --warn: #8a5a20;
+  --warn-soft: #f6efe3;
+  --danger: #8d2f2f;
+  --danger-soft: #f8ebeb;
+  --mark-bg: #1a1a17;
+  --mark-ink: #faf9f7;
+  --mark-dot: #1f5a45;
+  --shadow: 0 1px 2px rgba(28, 24, 16, 0.05);
+  --sidebar-w: 236px;
   --radius: 8px;
-  --sans: "Inter Tight", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* type scale */
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-28: 28px;
+  --fs-34: 34px;
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: #0c0e12;
-  --surface: #12151a;
-  --surface-2: #161a20;
-  --surface-3: #1c2129;
-  --line: #232831;
-  --line-strong: #303742;
-  --text: #e9ecf1;
-  --text-2: #9aa3b0;
-  --text-3: #6d7683;
-  --accent: #5b8cff;
-  --accent-hover: #7aa2ff;
-  --accent-soft: #17203a;
-  --accent-ink: #a9c2ff;
-  --good: #4ade80;
-  --good-soft: #10241a;
-  --warn: #f0b45c;
-  --warn-soft: #2a2113;
-  --danger: #f87171;
-  --danger-soft: #2a1616;
-  --mark-bg: #e9ecf1;
-  --mark-ink: #12151a;
-  --mark-dot: #5b8cff;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --bg: #100f0d;
+  --surface: #171613;
+  --surface-2: #1c1b17;
+  --surface-3: #232119;
+  --line: #2a2823;
+  --line-strong: #38352d;
+  --text: #f0eee9;
+  --text-2: #a8a49b;
+  --text-3: #7a766c;
+  --accent: #57a982;
+  --accent-hover: #6dbd95;
+  --accent-soft: #17251e;
+  --accent-ink: #9ed3b8;
+  --good: #6cb894;
+  --good-soft: #16241d;
+  --warn: #cfa063;
+  --warn-soft: #241d13;
+  --danger: #d98484;
+  --danger-soft: #261717;
+  --mark-bg: #f0eee9;
+  --mark-ink: #171613;
+  --mark-dot: #57a982;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 
@@ -110,8 +122,9 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: var(--fs-13);
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -181,7 +194,7 @@ ol {
 
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 /* ------------------------------------------------------------
@@ -313,9 +326,9 @@ ol {
 }
 
 .brand-name {
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .brand-name span {
@@ -519,10 +532,10 @@ ol {
 }
 
 .page-title {
-  font-size: 20px;
+  font-size: var(--fs-20);
   font-weight: 600;
-  letter-spacing: -0.012em;
-  line-height: 1.25;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .page-sub {
@@ -657,7 +670,9 @@ ol {
   min-height: 34px;
   border-top: 0;
   background: var(--surface-2);
-  font-size: 11.5px;
+  font-size: var(--fs-11);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   font-weight: 550;
   color: var(--text-3);
 }
@@ -795,7 +810,8 @@ ol {
   height: 26px;
   padding: 0 6px;
   text-align: right;
-  font-size: 13px;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
   color: var(--text);
   background: transparent;
@@ -1096,8 +1112,9 @@ ol {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .panel-label {
@@ -1162,8 +1179,9 @@ ol {
 
 .kpi-value {
   margin-top: 6px;
-  font-size: 26px;
-  font-weight: 600;
+  font-family: var(--mono);
+  font-size: var(--fs-28);
+  font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -1212,6 +1230,8 @@ ol {
 
 .score-n {
   text-align: right;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
   color: var(--text);
   font-weight: 500;
@@ -1270,7 +1290,8 @@ ol {
 }
 
 .count-badge {
-  font-size: 12px;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
   text-align: right;
@@ -1668,94 +1689,46 @@ ol {
 .auth {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 440px;
+  place-items: center;
+  padding: 32px 20px;
   background: var(--bg);
 }
 
-.auth-story {
-  padding: 40px 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
+.auth-card {
+  width: 100%;
+  max-width: 348px;
 }
 
 .auth-brand {
   display: flex;
   align-items: center;
   gap: 9px;
+  margin-bottom: 28px;
+}
+
+.auth-theme {
+  margin-left: auto;
 }
 
 .auth-title {
-  margin-top: auto;
-  font-size: 30px;
+  font-size: var(--fs-28);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   line-height: 1.15;
-  max-width: 520px;
 }
 
 .auth-sub {
-  margin-top: 12px;
-  font-size: 14px;
+  margin-top: 10px;
+  font-size: var(--fs-13);
   color: var(--text-2);
-  max-width: 460px;
   line-height: 1.6;
-}
-
-.auth-points {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  max-width: 460px;
-}
-
-.auth-point {
-  display: flex;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-
-.auth-point b {
-  color: var(--text);
-  font-weight: 550;
-}
-
-.auth-point .n {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--text-3);
-  padding-top: 2px;
-}
-
-.auth-panel {
-  display: grid;
-  place-items: center;
-  padding: 32px;
-  background: var(--bg);
-}
-
-.auth-form-wrap {
-  width: 100%;
-  max-width: 330px;
-}
-
-.auth-form-head h1 {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .form {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 24px;
 }
 
 .field {
@@ -1765,7 +1738,7 @@ ol {
 }
 
 .field-label {
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-2);
 }
@@ -1779,7 +1752,7 @@ ol {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 
@@ -1790,7 +1763,6 @@ ol {
 
 .auth .toast {
   position: static;
-  margin-top: 4px;
   box-shadow: none;
   max-width: none;
 }
@@ -2014,29 +1986,8 @@ ol {
     max-width: none;
   }
 
-  .auth {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .auth-story {
-    padding: 28px 20px 20px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    gap: 16px;
-  }
-
   .auth-title {
-    font-size: 22px;
-    margin-top: 12px;
-  }
-
-  .auth-points {
-    display: none;
-  }
-
-  .auth-panel {
-    padding: 24px 20px 40px;
-    align-items: start;
+    font-size: var(--fs-20);
   }
 
   .json {
