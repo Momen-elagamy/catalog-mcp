@@ -24,9 +24,35 @@ STOPWORDS = {
 }
 
 
+# The catalogue is written in English; buyers here ask in Arabic. One word each.
+GLOSSARY = {
+    "صن": "sun", "بلوك": "sunscreen", "صنبلوك": "sunscreen", "واقي": "sunscreen",
+    "واقية": "sunscreen", "شمس": "sun", "شمسية": "sun", "كريم": "cream",
+    "مرطب": "moisturiser", "مرطبات": "moisturiser", "سيروم": "serum", "مصل": "serum",
+    "غسول": "wash", "ماسك": "mask", "قناع": "mask", "زيت": "oil", "شامبو": "shampoo",
+    "بلسم": "balm", "ماء": "water", "ميسيلار": "micellar", "طين": "clay",
+    "صبار": "aloe", "فيتامين": "vitamin", "هيالورونيك": "hyaluronic",
+    "نياسيناميد": "niacinamide", "حمض": "acid", "تونر": "toner", "بشرة": "skin",
+    "جسم": "body", "وجه": "face", "شفايف": "lip", "شفة": "lip", "مرطبة": "moisturiser",
+}
+
+
+def variants(token: str) -> set[str]:
+    """A query word and the catalogue word it stands for, if we know one."""
+    out = {token}
+    if token in GLOSSARY:
+        out.add(GLOSSARY[token])
+    if token.startswith("ال") and token[2:] in GLOSSARY:
+        out.add(GLOSSARY[token[2:]])
+    return out
+
+
+_AR_PUNCT = re.compile(r"[؟،؛ـ?]")
+
+
 def tokens(text: str) -> set[str]:
     out: set[str] = set()
-    for raw in _SPLIT.split((text or "").lower()):
+    for raw in _SPLIT.split(_AR_PUNCT.sub(" ", (text or "").lower())):
         if not raw or raw in STOPWORDS:
             continue
         out.add(raw)
@@ -47,9 +73,19 @@ def score(product: Product, query_tokens: set[str]) -> int:
     haystack = tokens(" ".join([product.name, product.description, product.category, product.sku]))
     matched = 0
     for query_token in query_tokens:
-        if any(_same_word(query_token, candidate) for candidate in haystack):
+        if any(_same_word(variant, candidate) for variant in variants(query_token) for candidate in haystack):
             matched += 1
     return matched
+
+
+def name_hits(product: Product, query_tokens: set[str]) -> int:
+    """How many of the query's words appear in the product's own name. Used only to rank."""
+    name_tokens = tokens(product.name)
+    hits = 0
+    for query_token in query_tokens:
+        if any(_same_word(variant, candidate) for variant in variants(query_token) for candidate in name_tokens):
+            hits += 1
+    return hits
 
 
 def required_matches(query_tokens: set[str]) -> int:
@@ -61,10 +97,10 @@ def search(products: list[Product], query: str, limit: int = 5) -> list[Product]
     if not query_tokens:
         return []
     needed = required_matches(query_tokens)
-    hits = [(score(p, query_tokens), p) for p in products]
-    hits = [(s, p) for s, p in hits if s >= needed]
-    hits.sort(key=lambda pair: (-pair[0], pair[1].name))
-    return [p for _, p in hits[:limit]]
+    hits = [(score(p, query_tokens), name_hits(p, query_tokens), p) for p in products]
+    hits = [(s, n, p) for s, n, p in hits if s >= needed]
+    hits.sort(key=lambda row: (-row[0], -row[1], row[2].name))
+    return [p for _, _, p in hits[:limit]]
 
 
 def best(products: list[Product], name: str) -> Product | None:

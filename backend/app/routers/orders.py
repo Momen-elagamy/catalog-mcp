@@ -62,6 +62,11 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
                 "stock": p.stock,
                 "in_stock": p.stock > 0,
                 "description": p.description,
+                "image": (
+                    f"/shops/{shop.slug}/products/{p.id}/image?v={int(p.updated_at.timestamp())}"
+                    if p.image_data
+                    else p.image_url
+                ),
             }
             for p in products
         ],

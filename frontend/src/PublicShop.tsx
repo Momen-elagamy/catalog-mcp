@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type Order, type PublicShop as ShopData } from "./api";
-import { ProductThumb } from "./art";
+import { Photo } from "./art";
 import { applyLang, storedLang, translator, type Lang } from "./i18n";
 import { MoonIcon, PlusIcon, SunIcon, XIcon } from "./icons";
 
@@ -75,7 +75,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
     if (!question.trim()) return;
     setAsking(true);
     try {
-      const result = await api.ask(slug, question);
+      const result = await api.ask(slug, question, lang);
       setAnswer(result.answer);
     } catch (err) {
       setAnswer(err instanceof Error ? err.message : "Could not answer that");
@@ -242,9 +242,7 @@ export default function PublicShop({ slug, theme, onToggleTheme }: Props) {
                   const line = cart.find((item) => item.id === product.id);
                   return (
                     <article className="product-card" key={product.id}>
-                      <span className="thumb product-thumb">
-                        <ProductThumb name={product.name} category={product.category} />
-                      </span>
+                      <Photo src={product.image} className="product-photo" />
                       <div className="product-body">
                         <h3 className="product-name">{product.name}</h3>
                         <p className="product-cat">{product.category}</p>

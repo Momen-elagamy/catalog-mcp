@@ -246,22 +246,22 @@ export default function Dashboard({ shop, lang }: Props) {
         <div className="kpi">
           <div className="kpi-label">{t("questions_answered")}</div>
           <div className="kpi-value">{shown.toLocaleString()}</div>
-          <div className="kpi-sub">of {questions.toLocaleString()} asked</div>
+          <div className="kpi-sub">{t("of_asked")} {questions.toLocaleString()} {t("asked")}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">{t("answer_rate")}</div>
           <div className="kpi-value">{Math.round(answeredShare)}%</div>
-          <div className="kpi-sub">answered from the catalogue</div>
+          <div className="kpi-sub">{t("answered_short")}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">{t("not_stocked")}</div>
           <div className="kpi-value">{(totals?.no_match ?? 0).toLocaleString()}</div>
-          <div className="kpi-sub">demand you could add</div>
+          <div className="kpi-sub">{t("demand_add")}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">{t("ran_out")}</div>
           <div className="kpi-value">{(totals?.out_of_stock ?? 0).toLocaleString()}</div>
-          <div className="kpi-sub">asked for at zero stock</div>
+          <div className="kpi-sub">{t("asked_at_zero")}</div>
         </div>
       </section>
 
@@ -269,26 +269,26 @@ export default function Dashboard({ shop, lang }: Props) {
         <div className="panel-head">
           <div className="panel-title">{t("where_landed")}</div>
           <span className="panel-label">
-            {questions.toLocaleString()} asked in {data?.window_days ?? 7} days
+            {questions.toLocaleString()} {t("asked")} · {data?.window_days ?? 7} {t("days")}
           </span>
         </div>
         <div className="panel-body">
           <div className="score-row is-lead">
-            <span className="score-label">Answered</span>
+            <span className="score-label">{t("answered")}</span>
             <span className="score-bar">
               <i style={{ width: `${answeredShare}%` }} />
             </span>
             <span className="score-n">{answered.toLocaleString()}</span>
           </div>
           <div className="score-row">
-            <span className="score-label">Not stocked</span>
+            <span className="score-label">{t("not_stocked")}</span>
             <span className="score-bar">
               <i style={{ width: `${Math.max(1, noMatchShare)}%` }} />
             </span>
             <span className="score-n">{totals?.no_match ?? 0}</span>
           </div>
           <div className="score-row">
-            <span className="score-label">Ran out</span>
+            <span className="score-label">{t("ran_out")}</span>
             <span className="score-bar">
               <i style={{ width: `${Math.max(1, outShare)}%` }} />
             </span>
@@ -301,7 +301,7 @@ export default function Dashboard({ shop, lang }: Props) {
         <section className="panel">
           <div className="panel-head">
             <div className="panel-title">{t("top_questions")}</div>
-            <span className="panel-label">this week</span>
+            <span className="panel-label">{t("this_week")}</span>
           </div>
           <ul className="list">
             {data?.top_questions.length ? (
@@ -317,7 +317,7 @@ export default function Dashboard({ shop, lang }: Props) {
                 </li>
               ))
             ) : (
-              <li className="empty">No questions yet. Ask one on the AI page.</li>
+              <li className="empty">{t("no_questions_yet")}</li>
             )}
           </ul>
         </section>
@@ -326,7 +326,7 @@ export default function Dashboard({ shop, lang }: Props) {
           <div className="panel-head">
             <div className="panel-title">{t("latest_questions")}</div>
             <span className="panel-label">
-              {live ? (realtime === false ? "refreshing every 2s" : "streaming") : "last known"}
+              {live ? (realtime === false ? t("refreshing") : "streaming") : "—"}
             </span>
           </div>
           <ul className="list">
@@ -343,7 +343,7 @@ export default function Dashboard({ shop, lang }: Props) {
                 </li>
               ))
             ) : (
-              <li className="empty">Nothing yet. Questions land here the moment they are asked.</li>
+              <li className="empty">{t("no_feed_yet")}</li>
             )}
           </ul>
         </section>
@@ -351,7 +351,7 @@ export default function Dashboard({ shop, lang }: Props) {
         <section className="panel">
           <div className="panel-head">
             <div className="panel-title">{t("not_in_catalogue")}</div>
-            <span className="panel-label">demand to add</span>
+            <span className="panel-label">{t("demand_to_add")}</span>
           </div>
           <ul className="list">
             {data?.not_in_catalog.length ? (
@@ -372,7 +372,7 @@ export default function Dashboard({ shop, lang }: Props) {
         <section className="panel">
           <div className="panel-head">
             <div className="panel-title">{t("ran_out_panel")}</div>
-            <span className="panel-label">at zero</span>
+            <span className="panel-label">{t("at_zero")}</span>
           </div>
           <ul className="list">
             {data?.ran_out.length ? (
@@ -386,7 +386,7 @@ export default function Dashboard({ shop, lang }: Props) {
                 </li>
               ))
             ) : (
-              <li className="empty">Everything in the catalogue is in stock.</li>
+              <li className="empty">{t("all_in_stock")}</li>
             )}
           </ul>
         </section>
@@ -434,7 +434,7 @@ export default function Dashboard({ shop, lang }: Props) {
         </div>
       </section>
 
-      <p className="footnote">Restock an item or add one, and the page the AI reads updates with it.</p>
+      <p className="footnote">{t("restock_note")}</p>
     </>
   );
 }

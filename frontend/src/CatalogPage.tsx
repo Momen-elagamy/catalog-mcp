@@ -127,7 +127,7 @@ export default function CatalogPage({ shop, lang }: Props) {
         <div className="page-actions">
           <button className="btn btn-secondary" onClick={() => copy("catalog")}>
             {copied === "catalog" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-            {copied === "catalog" ? "Copied" : "Copy URL"}
+            {copied === "catalog" ? t("copied") : t("copy_url")}
           </button>
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function CatalogPage({ shop, lang }: Props) {
         <section className="panel">
           <div className="panel-head">
             <div className="panel-title">
-              <span className="panel-label">Machine sees</span>
+              <span className="panel-label">{t("machine_sees")}</span>
             </div>
             <div className="seg" role="group" aria-label="View">
               <button aria-pressed={view === "json"} onClick={() => setView("json")}>
@@ -205,9 +205,9 @@ export default function CatalogPage({ shop, lang }: Props) {
           <section className="panel">
             <div className="panel-head">
               <div className="panel-title">
-                <span className="panel-label">Customer sees</span>
+                <span className="panel-label">{t("customer_sees")}</span>
               </div>
-              <span className="panel-label">same data, one sentence</span>
+              <span className="panel-label">{t("same_data")}</span>
             </div>
             <div className="panel-body">
               <div className="ask-row">
@@ -218,7 +218,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                   onKeyDown={(event) => {
                     if (event.key === "Enter") ask();
                   }}
-                  placeholder="Ask the shop a question"
+                  placeholder={t("ask_placeholder")}
                   aria-label="Ask the shop a question"
                 />
                 <button className="btn btn-primary" onClick={ask} disabled={asking}>
@@ -245,9 +245,9 @@ export default function CatalogPage({ shop, lang }: Props) {
           <section className="panel">
             <div className="panel-head">
               <div className="panel-title">
-                <span className="panel-label">MCP server</span>
+                <span className="panel-label">{t("mcp_server")}</span>
               </div>
-              <span className="panel-label">for AI clients</span>
+              <span className="panel-label">{t("for_ai")}</span>
             </div>
             <div className="panel-body">
               <div className="mcp-line">

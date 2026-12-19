@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -104,10 +104,18 @@ class Product(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     stock: Mapped[int] = mapped_column(Integer, default=0)
     sku: Mapped[str] = mapped_column(String(80), default="")
+    # A photo the owner uploaded lives in the row; a photo they host lives in image_url.
+    image_url: Mapped[str] = mapped_column(String(600), default="")
+    image_type: Mapped[str] = mapped_column(String(60), default="")
+    image_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     active: Mapped[bool] = mapped_column(default=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     shop: Mapped[Shop] = relationship(back_populates="products")
+
+    @property
+    def has_image(self) -> bool:
+        return bool(self.image_data)
 
 
 class Question(Base):

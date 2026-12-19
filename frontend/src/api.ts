@@ -8,6 +8,8 @@ export type Product = {
   sku: string;
   active: boolean;
   updated_at: string;
+  image_url: string;
+  has_image: boolean;
 };
 
 export type Shop = {
@@ -113,6 +115,7 @@ export type PublicShop = {
     stock: number;
     in_stock: boolean;
     description: string;
+    image: string;
   }[];
 };
 
@@ -200,16 +203,23 @@ export const api = {
       body: form,
     });
   },
+  uploadProductImage: (slug: string, id: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Product>(`/api/shops/${slug}/products/${id}/image`, { method: "POST", body: form });
+  },
+  removeProductImage: (slug: string, id: number) =>
+    request<Product>(`/api/shops/${slug}/products/${id}/image`, { method: "DELETE" }),
   publish: (slug: string) =>
     request<{ status: string; catalog_url: string; product_count: number; in_stock_count: number }>(
       `/api/shops/${slug}/publish`,
       { method: "POST" }
     ),
   catalog: (slug: string) => request<CatalogPayload>(`/shops/${slug}/catalog.json`),
-  ask: (slug: string, question: string) =>
+  ask: (slug: string, question: string, lang = "en") =>
     request<{ answer: string; result: string; matched: any[] }>(`/shops/${slug}/ask`, {
       method: "POST",
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, lang }),
     }),
   dashboard: (slug: string) => request<Dashboard>(`/api/shops/${slug}/dashboard`),
 };

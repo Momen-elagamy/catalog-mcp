@@ -280,3 +280,31 @@ export function ProductThumb({ name, category }: { name: string; category: strin
     </svg>
   );
 }
+
+
+/**
+ * A product photo, or a quiet placeholder when there is none. No illustration:
+ * an empty tile should read as empty, not as a product.
+ */
+export function Photo({ src, className = "" }: { src?: string | null; className?: string }) {
+  if (src) {
+    return (
+      <span className={`photo ${className}`.trim()}>
+        <img src={src} alt="" loading="lazy" />
+      </span>
+    );
+  }
+  return (
+    <span className={`photo photo-empty ${className}`.trim()} aria-hidden="true">
+      <span />
+    </span>
+  );
+}
+
+export function productImage(
+  slug: string,
+  product: { id: number; has_image?: boolean; image_url?: string; updated_at?: string }
+) {
+  if (product.has_image) return `/shops/${slug}/products/${product.id}/image?v=${product.updated_at ?? ""}`;
+  return product.image_url || "";
+}

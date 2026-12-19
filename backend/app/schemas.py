@@ -24,6 +24,7 @@ class ProductIn(BaseModel):
 
 
 class ProductPatch(BaseModel):
+    image_url: str | None = None
     name: str | None = None
     price: float | None = None
     stock: int | None = None
@@ -45,6 +46,8 @@ class ProductOut(BaseModel):
     sku: str
     active: bool
     updated_at: datetime
+    image_url: str = ""
+    has_image: bool = False
 
 
 class ShopOut(BaseModel):
@@ -79,6 +82,7 @@ class ImportOut(BaseModel):
 
 class AskIn(BaseModel):
     question: str
+    lang: str = "en"
 
 
 class AskOut(BaseModel):

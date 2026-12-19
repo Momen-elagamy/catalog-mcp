@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
-import { ProductThumb } from "./art";
+import { Photo, productImage } from "./art";
 import { translator, type Lang } from "./i18n";
 
 type Props = {
@@ -31,6 +31,10 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "name", dir: 1 });
   const [selected, setSelected] = useState<number[]>([]);
+  const [photoFor, setPhotoFor] = useState<Product | null>(null);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [bulkStock, setBulkStock] = useState("10");
   const [page, setPage] = useState(1);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -222,7 +226,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
     );
   }
 
-  const publishLabel = publishing ? "Publishing…" : "Publish to AI";
+  const publishLabel = publishing ? t("publishing") : t("publish");
 
   return (
     <>
@@ -272,7 +276,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search products"
+            placeholder={t("search_products")}
             aria-label="Search products"
             type="search"
           />
@@ -343,18 +347,18 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           </span>
           <span />
           <button className="th" onClick={() => toggleSort("name")} role="columnheader">
-            Product
+            {t("product")}
             {sort.key === "name" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
           </button>
           <button className="th num" onClick={() => toggleSort("price")} role="columnheader">
-            Price
+            {t("price")}
             {sort.key === "price" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
           </button>
           <button className="th num" onClick={() => toggleSort("stock")} role="columnheader">
-            Stock
+            {t("stock")}
             {sort.key === "stock" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
           </button>
-          <span className="th num">Status</span>
+          <span className="th num">{t("status")}</span>
           <span />
         </div>
 
@@ -395,9 +399,16 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                 />
               </span>
               <span className="cell-thumb">
-                <span className="thumb">
-                  <ProductThumb name={row.name} category={row.category} />
-                </span>
+                <button
+                  className="thumb-button"
+                  onClick={() => {
+                    setPhotoFor(row);
+                    setPhotoUrl(row.image_url || "");
+                  }}
+                  title={row.has_image || row.image_url ? "Change photo" : "Add a photo"}
+                >
+                  <Photo src={productImage(shop.slug, row)} className="thumb" />
+                </button>
               </span>
               <span className="cell-name" title={row.name}>
                 <span className="name-text">{row.name}</span>
@@ -466,10 +477,10 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
 
         {!loading && rows.length === 0 && (
           <div className="empty-state">
-            <p className="empty-title">Nothing in the catalogue yet</p>
-            <p className="empty-copy">Paste a list or upload a sheet, one product per line.</p>
+            <p className="empty-title">{t("nothing_yet")}</p>
+            <p className="empty-copy">{t("nothing_yet_copy")}</p>
             <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
-              <PlusIcon size={13} /> Paste a product list
+              <PlusIcon size={13} /> {t("paste_list")}
             </button>
           </div>
         )}
@@ -498,7 +509,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
             <span className="cell-name">
               <input
                 className="text-input"
-                placeholder="Add a product"
+                placeholder={t("add_product")}
                 aria-label="New product name"
                 value={newRow.name}
                 onChange={(event) => setNewRow({ ...newRow, name: event.target.value })}
@@ -574,6 +585,102 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           <span className="toast-dot" />
           {error}
         </p>
+      )}
+
+      {photoFor && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-label={t("product_photo")}>
+          <div className="dialog photo-dialog">
+            <h2>{photoFor.name}</h2>
+            <div className="photo-preview">
+              <Photo src={productImage(shop.slug, photoFor)} className="photo-large" />
+            </div>
+            <div className="dialog-actions" style={{ justifyContent: "flex-start" }}>
+              <button className="btn btn-secondary" onClick={() => photoInput.current?.click()} disabled={photoBusy}>
+                {photoFor.has_image ? t("replace_photo") : t("upload_photo")}
+              </button>
+              {(photoFor.has_image || photoFor.image_url) && (
+                <button
+                  className="btn btn-danger"
+                  disabled={photoBusy}
+                  onClick={async () => {
+                    setPhotoBusy(true);
+                    try {
+                      const updated = await api.removeProductImage(shop.slug, photoFor.id);
+                      setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+                      setPhotoFor(updated);
+                      flash(t("photo_removed"));
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not remove that photo");
+                    } finally {
+                      setPhotoBusy(false);
+                    }
+                  }}
+                >
+                  {t("remove")}
+                </button>
+              )}
+            </div>
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              hidden
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                setPhotoBusy(true);
+                try {
+                  const updated = await api.uploadProductImage(shop.slug, photoFor.id, file);
+                  setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+                  setPhotoFor(updated);
+                  flash(t("photo_saved"));
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Could not upload that photo");
+                } finally {
+                  setPhotoBusy(false);
+                }
+              }}
+            />
+            <label className="field" style={{ marginTop: 14 }}>
+              <span className="field-label">{t("photo_link")}</span>
+              <div className="photo-url-row">
+                <input
+                  className="input"
+                  value={photoUrl}
+                  placeholder="https://…"
+                  onChange={(event) => setPhotoUrl(event.target.value)}
+                />
+                <button
+                  className="btn btn-secondary"
+                  disabled={photoBusy}
+                  onClick={async () => {
+                    setPhotoBusy(true);
+                    try {
+                      const updated = await api.updateProduct(shop.slug, photoFor.id, {
+                        image_url: photoUrl.trim(),
+                      } as Partial<Product>);
+                      setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+                      setPhotoFor(updated);
+                      flash(t("photo_saved"));
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not save that link");
+                    } finally {
+                      setPhotoBusy(false);
+                    }
+                  }}
+                >
+                  {t("save_link")}
+                </button>
+              </div>
+            </label>
+            <div className="dialog-actions">
+              <button className="btn btn-quiet" onClick={() => setPhotoFor(null)}>
+                {t("close")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {pasteOpen && (

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,6 +31,20 @@ def catalog_json(slug: str, db: Session = Depends(get_db)) -> JSONResponse:
     return JSONResponse(payload, headers={"Cache-Control": "public, max-age=30"})
 
 
+@router.get("/shops/{slug}/products/{product_id}/image")
+def product_image(slug: str, product_id: int, db: Session = Depends(get_db)) -> Response:
+    """The photo itself. Public, like the page it appears on."""
+    shop = _shop_or_404(db, slug)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id or not product.image_data:
+        raise HTTPException(status_code=404, detail="No photo for that product")
+    return Response(
+        content=product.image_data,
+        media_type=product.image_type or "image/jpeg",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
 @router.post("/shops/{slug}/ask", response_model=AskOut)
 async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOut:
     """Demo chat: the same matching the MCP tools use, answered in one sentence."""
@@ -40,10 +54,10 @@ async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOu
     )
     if is_policy_question(payload.question):
         matches = []
-        text, result = policy_answer(shop), "answered"
+        text, result = policy_answer(shop, payload.lang), "answered"
     else:
         matches = search(products, payload.question, limit=3)
-        text, result = build_answer(shop, matches, payload.question)
+        text, result = build_answer(shop, matches, payload.question, payload.lang)
     question = Question(
         shop_id=shop.id,
         query=payload.question[:400],

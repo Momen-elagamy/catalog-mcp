@@ -170,3 +170,51 @@ def import_products_json(
         select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name)
     ).all()
     return ImportOut(created=created, updated=updated, products=list(products))
+
+
+MAX_IMAGE_BYTES = 3 * 1024 * 1024
+IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+@router.post("/{product_id}/image", response_model=ProductOut)
+async def upload_image(
+    slug: str,
+    product_id: int,
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Product:
+    """One photo per product, stored in the row so it survives a serverless deploy."""
+    shop = get_owned_shop(slug, db, user)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such product")
+    content = await file.read()
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="That image is larger than 3 MB")
+    content_type = (file.content_type or "").lower()
+    if content_type not in IMAGE_TYPES:
+        raise HTTPException(status_code=415, detail="Upload a JPEG, PNG, WebP or GIF image")
+    product.image_data = content
+    product.image_type = content_type
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.delete("/{product_id}/image", response_model=ProductOut)
+def delete_image(
+    slug: str,
+    product_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Product:
+    shop = get_owned_shop(slug, db, user)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such product")
+    product.image_data = None
+    product.image_type = ""
+    db.commit()
+    db.refresh(product)
+    return product
