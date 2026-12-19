@@ -5,7 +5,7 @@
 cd /workspace/catalog-mcp/backend || exit 1
 while true; do
   if ! pgrep -f 'uvicorn app.main:app' >/dev/null 2>&1; then
-    REALTIME=false INLINE_TASKS=true REDIS_URL=none DATABASE_URL=sqlite:///../catalog.db \
+    REALTIME=false INLINE_TASKS=true REDIS_URL=none DATABASE_URL=sqlite:////tmp/catalog.db \
     AUTO_SEED=true ADMIN_EMAIL=momenelagamy12@gmail.com OTP_PROVIDER=console OTP_DEBUG=true \
     setsid nohup python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 >> /tmp/uvicorn.log 2>&1 &
     sleep 6

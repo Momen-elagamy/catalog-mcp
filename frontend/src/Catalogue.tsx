@@ -406,15 +406,15 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
             />
           </span>
           <span />
-          <button className="th" onClick={() => toggleSort("name")} role="columnheader">
+          <button className={"th" + (sort.key === "name" ? " sorted" : "")} onClick={() => toggleSort("name")} role="columnheader">
             {t("product")}
             {sort.key === "name" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
           </button>
-          <button className="th num" onClick={() => toggleSort("price")} role="columnheader">
+          <button className={"th num" + (sort.key === "price" ? " sorted" : "")} onClick={() => toggleSort("price")} role="columnheader">
             {t("price")}
             {sort.key === "price" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
           </button>
-          <button className="th num" onClick={() => toggleSort("stock")} role="columnheader">
+          <button className={"th num" + (sort.key === "stock" ? " sorted" : "")} onClick={() => toggleSort("stock")} role="columnheader">
             {t("stock")}
             {sort.key === "stock" && <span className="sort-caret">{sort.dir === 1 ? "↑" : "↓"}</span>}
           </button>
