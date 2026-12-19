@@ -88,9 +88,9 @@ export default function Admin({ lang }: Props) {
               <span className="cell-cat">/{shop.slug}</span>
             </span>
             <span className="admin-owner">{shop.owner_email}</span>
-            <span className="cell-num right">{shop.products}</span>
-            <span className="cell-num right">{shop.orders}</span>
-            <span className="cell-num right">{shop.questions ?? 0}</span>
+            <span className="cell-num right" data-label={t("products")}>{shop.products}</span>
+            <span className="cell-num right" data-label={t("orders")}>{shop.orders}</span>
+            <span className="cell-num right" data-label={t("questions")}>{shop.questions ?? 0}</span>
             <span className="admin-channels">
               <span className={"chip " + (shop.whatsapp ? "chip-good" : "chip-out")}>{t("whatsapp_panel")}</span>
               <span className={"chip " + (shop.payments ? "chip-good" : "chip-out")}>{t("payment")}</span>

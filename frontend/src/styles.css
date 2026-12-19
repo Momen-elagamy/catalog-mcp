@@ -4250,3 +4250,30 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   .shop-title, .shop-meta-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .shop-head-actions { flex: 1 1 100%; justify-content: space-between; }
 }
+
+/* admin shop list on a phone: one record per card, each number named */
+@media (max-width: 900px) {
+  .admin-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 14px;
+    height: auto;
+  }
+  .admin-row .cell-name { flex: 1 1 100%; flex-direction: row; align-items: baseline; gap: 8px; }
+  .admin-row .admin-owner { flex: 1 1 100%; font-size: var(--fs-12); color: var(--text-3); }
+  .admin-row .cell-num { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 700; }
+  .admin-row .cell-num::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--text-3);
+    font-size: var(--fs-12);
+  }
+  .admin-row .admin-channels { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .admin-row .admin-status { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+}
+
+@media (max-width: 900px) {
+  .admin-row.thead { display: none; }
+}
