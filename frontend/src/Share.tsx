@@ -23,8 +23,8 @@ export default function Share({ shop, lang }: Props) {
 
   useEffect(() => {
     if (!canvas.current) return;
-    QRCode.toCanvas(canvas.current, url, { width: 208, margin: 1, color: { dark: "#1f5a45", light: "#ffffff" } }).catch(
-      () => setError("Could not draw the QR code"),
+    QRCode.toCanvas(canvas.current, url, { width: 208, margin: 1, color: { dark: "#2f6bff", light: "#ffffff" } }).catch(
+      () => setError(lang === "ar" ? "تعذّر رسم رمز QR" : "Could not draw the QR code"),
     );
   }, [url]);
 
@@ -34,7 +34,7 @@ export default function Share({ shop, lang }: Props) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Could not copy. Select the link and copy it.");
+      setError(lang === "ar" ? "تعذّر النسخ. حدّد الرابط وانسخه بنفسك." : "Could not copy. Select the link and copy it.");
     }
   }
 

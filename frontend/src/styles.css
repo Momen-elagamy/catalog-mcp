@@ -1844,7 +1844,8 @@ ol {
   }
 
   .page {
-    padding: 16px 14px 84px;
+    /* Clear the fixed tab bar so the last card is never hidden behind it. */
+    padding: 16px 14px 120px;
   }
 
   .page-head {
