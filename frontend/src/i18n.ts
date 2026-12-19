@@ -21,6 +21,8 @@ export const dict: Dict = {
   only_in_stock: { ar: "المتوفر", en: "In stock" },
   only_out: { ar: "النافد", en: "Out" },
   add: { ar: "أضف", en: "Add" },
+  shop_now: { ar: "تسوق الآن", en: "Shop now" },
+  contact_shop: { ar: "تواصل مع المتجر", en: "Contact the shop" },
   added: { ar: "في السلة", en: "In cart" },
   cart: { ar: "السلة", en: "Cart" },
   empty_cart: { ar: "سلتك فارغة", en: "Your cart is empty" },

@@ -136,6 +136,23 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
       : cart.map((line) => `${line.quantity} x ${line.name}`).join("\n")
   );
 
+  // The hero shows one real product from this shop, in stock when possible.
+  const featured =
+    shop.products.find((product) => product.image && product.stock > 0) ??
+    shop.products.find((product) => product.image) ??
+    null;
+
+  // The kinds of thing this shop actually sells, taken from its own catalogue.
+  const kinds = Array.from(
+    new Set(
+      shop.products.map((product) =>
+        categoryLabel(pick(lang, product.category_ar || product.category, product.category_en), lang)
+      )
+    )
+  )
+    .filter(Boolean)
+    .slice(0, 3);
+
   return (
     <div className="shop-page" dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="shop-head">
@@ -232,6 +249,68 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
           </section>
         ) : (
           <>
+            <section className="shop-hero">
+              <div className="shop-hero-copy">
+                <p className="shop-hero-eyebrow">
+                  {(kinds.length ? kinds : [pick(lang, shop.city_ar || shop.city, shop.city_en)])
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <h1 className="shop-hero-title">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</h1>
+                <p className="shop-hero-sub">{pick(lang, shop.policy, shop.policy_en)}</p>
+                <div className="shop-hero-actions">
+                  <a className="btn btn-primary shop-hero-cta" href="#products">
+                    {t("shop_now")}
+                  </a>
+                  {wa && (
+                    <a className="shop-hero-link" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">
+                      {t("contact_shop")}
+                    </a>
+                  )}
+                </div>
+              </div>
+              {featured && (
+                <div className="shop-hero-media">
+                  <Photo
+                    src={featured.image}
+                    className="shop-hero-photo"
+                    label={pick(lang, featured.name_ar || featured.name, featured.name_en)}
+                  />
+                  <div className="hero-card">
+                    <p className="hero-card-name">{pick(lang, featured.name_ar || featured.name, featured.name_en)}</p>
+                    <p className="hero-card-cat">
+                      {categoryLabel(
+                        pick(lang, featured.category_ar || featured.category, featured.category_en),
+                        lang
+                      )}
+                    </p>
+                    <div className="hero-card-foot">
+                      <span className="hero-card-price">
+                        <span className="cur">{currencyLabel(shop.currency, lang)}</span>
+                        <b>{featured.price}</b>
+                      </span>
+                      {featured.stock > 0 ? (
+                        <button
+                          className="btn hero-card-add"
+                          onClick={() =>
+                            add(
+                              featured.id,
+                              pick(lang, featured.name_ar || featured.name, featured.name_en),
+                              featured.price
+                            )
+                          }
+                        >
+                          {t("add")}
+                        </button>
+                      ) : (
+                        <span className="chip chip-out">{t("out")}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+
             <section className="ask-card">
               <label className="ask-label">{t("ask_shop")}</label>
               <div className="ask-row">
@@ -251,7 +330,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               {answer && <p className="ask-answer">{answer}</p>}
             </section>
 
-            <div className="shop-toolbar">
+            <div className="shop-toolbar" id="products">
               <label className="searchbox">
                 <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.7" />
