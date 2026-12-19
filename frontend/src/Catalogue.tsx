@@ -647,6 +647,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
                 }`}{" "}
             · {t("edits_save")}
           </span>
+          {visible.length > 0 && (
           <div className="pager">
             <span className="pager-info">
               {t("page_of")} {current} / {pageCount}
@@ -658,6 +659,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
               {t("next")}
             </button>
           </div>
+          )}
         </div>
       </section>
 
