@@ -24,6 +24,7 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
   const [draft, setDraft] = useState<{ id: number; quantity: number }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -169,7 +170,16 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
                 </li>
               ))}
             </ol>
-            {cancelled && <p className="order-track-cancelled">{t("cancelled")}</p>}
+            {cancelled && (
+              <div className="order-track-cancelled">
+                <p>{t("cancelled")}</p>
+                {order.cancel_reason && (
+                  <p className="cancel-reason">
+                    {t("cancel_reason_show")}: {order.cancel_reason}
+                  </p>
+                )}
+              </div>
+            )}
             <ul className="order-done-items">
               {(draft ?? order.items.map((item) => ({ id: item.product_id ?? 0, quantity: item.quantity }))).map(
                 (line, index) => {
@@ -279,29 +289,40 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
                       {t("edit_order")}
                     </button>
                     {confirming ? (
-                      <>
-                        <button
-                          className="btn btn-primary"
-                          disabled={busy}
-                          onClick={async () => {
-                            setBusy(true);
-                            try {
-                              const updated = await api.cancelOrder(slug, token);
-                              setOrder(updated);
-                            } catch (err) {
-                              setError(err instanceof Error ? err.message : t("order_not_found"));
-                            } finally {
-                              setBusy(false);
-                              setConfirming(false);
-                            }
-                          }}
-                        >
-                          {busy ? "…" : t("cancel_confirm")}
-                        </button>
-                        <button className="btn btn-quiet" onClick={() => setConfirming(false)} disabled={busy}>
-                          {t("cancel_edit")}
-                        </button>
-                      </>
+                      <div className="cancel-form">
+                        <label className="field">
+                          <span className="field-label">{t("cancel_reason_label")}</span>
+                          <input
+                            className="input"
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            placeholder={t("cancel_reason_hint")}
+                          />
+                        </label>
+                        <div className="order-actions-row">
+                          <button
+                            className="btn btn-primary"
+                            disabled={busy || reason.trim().length < 3}
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                const updated = await api.cancelOrder(slug, token, reason.trim());
+                                setOrder(updated);
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : t("order_not_found"));
+                              } finally {
+                                setBusy(false);
+                                setConfirming(false);
+                              }
+                            }}
+                          >
+                            {busy ? "…" : t("cancel_confirm")}
+                          </button>
+                          <button className="btn btn-quiet" onClick={() => setConfirming(false)} disabled={busy}>
+                            {t("cancel_edit")}
+                          </button>
+                        </div>
+                      </div>
                     ) : (
                       <button className="btn btn-quiet" onClick={() => setConfirming(true)}>
                         {t("cancel_order")}

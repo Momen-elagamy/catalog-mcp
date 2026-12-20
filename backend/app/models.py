@@ -46,6 +46,23 @@ class OtpCode(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
+class OrderEvent(Base):
+    """One thing that happened to an order, with the reason given for it.
+
+    Cancelling needs a reason from whoever does it, and the reason stays with
+    the order so both sides can see why it ended.
+    """
+
+    __tablename__ = "order_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20), default="cancelled")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    by: Mapped[str] = mapped_column(String(12), default="buyer")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Discount(Base):
     """A price window: a percentage off the whole shop between two moments.
 

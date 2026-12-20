@@ -339,8 +339,15 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   }, [shop.slug]);
 
   async function setStatus(id: number, status: string) {
+    // Cancelling says why, from the shop's side too.
+    let cancel_reason: string | undefined;
+    if (status === "cancelled") {
+      const answer = window.prompt(t("cancel_reason_ask")) ?? "";
+      if (answer.trim().length < 3) return;
+      cancel_reason = answer.trim();
+    }
     try {
-      const updated = await api.updateOrder(shop.slug, id, { status });
+      const updated = await api.updateOrder(shop.slug, id, { status, ...(cancel_reason ? { cancel_reason } : {}) });
       setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
     } catch {
       /* the next poll will correct it */

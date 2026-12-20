@@ -206,6 +206,8 @@ export type Discount = {
 export type OrderStatus = {
   id: number;
   status: string;
+  cancel_reason?: string;
+  cancelled_by?: string;
   total: number;
   currency: string;
   shop_name: string;
@@ -374,8 +376,11 @@ export const api = {
       items?: { product_id: number; quantity: number }[];
     },
   ) => request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}`, { method: "PATCH", body: JSON.stringify(payload) }),
-  cancelOrder: (slug: string, token: string) =>
-    request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}/cancel`, { method: "POST" }),
+  cancelOrder: (slug: string, token: string, reason: string) =>
+    request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
   orderStatus: (slug: string, token: string) =>
     request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}`),
   placeOrder: (

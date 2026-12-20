@@ -167,11 +167,20 @@ class OrderEditIn(BaseModel):
     items: list[OrderItemIn] | None = None
 
 
+class CancelIn(BaseModel):
+    """A cancellation has to say why."""
+
+    reason: str = Field(min_length=3, max_length=300)
+
+
 class OrderStatusOut(BaseModel):
     """What the buyer sees on their own order page: no phone, no address."""
 
     id: int
     status: str
+    # Why it was cancelled, in the words of whoever cancelled it.
+    cancel_reason: str = ""
+    cancelled_by: str = ""
     total: float
     currency: str
     shop_name: str

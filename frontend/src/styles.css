@@ -6243,14 +6243,15 @@ select,
     background-color 0.35s ease;
 }
 
+/* Opacity only: a transform on a page container makes it the containing block
+   for fixed children, which pushed the cart dialog to the middle of the
+   document instead of the middle of the screen. */
 @keyframes settle-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -6286,29 +6287,27 @@ html.lang-turn-ar .buyer-page {
   transform-origin: right center;
 }
 
+/* No opacity in the turn: a semi-transparent frame lets the page background
+   through and reads as a flash. The wipe alone carries the change. */
 @keyframes turn-to-ltr {
   from {
     clip-path: inset(0 0 0 22%);
-    transform: translateX(14px) scale(0.995);
-    opacity: 0.6;
+    transform: translateX(12px);
   }
   to {
     clip-path: inset(0 0 0 0);
     transform: none;
-    opacity: 1;
   }
 }
 
 @keyframes turn-to-rtl {
   from {
     clip-path: inset(0 22% 0 0);
-    transform: translateX(-14px) scale(0.995);
-    opacity: 0.6;
+    transform: translateX(-12px);
   }
   to {
     clip-path: inset(0 0 0 0);
     transform: none;
-    opacity: 1;
   }
 }
 
@@ -6677,4 +6676,16 @@ html.lang-turn-ar .buyer-page {
 
 .track-steps {
   padding-top: 26px;
+}
+
+.cancel-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.cancel-reason {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
 }

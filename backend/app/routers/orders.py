@@ -11,9 +11,10 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.discounts import active_discount, sale_price
 from app.deps import get_current_user, get_owned_shop
-from app.models import Order, OrderItem, Product, ShippingZone, Shop, User
+from app.models import Order, OrderEvent, OrderItem, Product, ShippingZone, Shop, User
 from app import mail, payments
 from app.schemas_accounts import (
+    CancelIn,
     OrderEditIn,
     OrderIn,
     OrderItemIn,
@@ -75,9 +76,16 @@ def public_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderS
     order = db.scalar(select(Order).where(Order.shop_id == shop.id, Order.token == token))
     if order is None:
         raise HTTPException(status_code=404, detail="No such order")
+    last = db.scalar(
+        select(OrderEvent)
+        .where(OrderEvent.order_id == order.id, OrderEvent.kind == "cancelled")
+        .order_by(OrderEvent.created_at.desc())
+    )
     return OrderStatusOut(
         id=order.id,
         status=order.status,
+        cancel_reason=last.reason if last else "",
+        cancelled_by=last.by if last else "",
         total=float(order.total),
         currency=shop.currency,
         shop_name=shop.name_ar,
@@ -203,7 +211,9 @@ def edit_order(
 
 
 @router.post("/public/shops/{slug}/orders/{token}/cancel", response_model=OrderStatusOut)
-def cancel_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderStatusOut:
+def cancel_order(
+    slug: str, token: str, payload: CancelIn, db: Session = Depends(get_db)
+) -> OrderStatusOut:
     """The buyer cancels their own order before it leaves the shop."""
     shop = _shop(db, slug)
     order = db.scalar(select(Order).where(Order.shop_id == shop.id, Order.token == token))
@@ -212,6 +222,7 @@ def cancel_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderS
     if order.status not in BUYER_CANCELLABLE:
         raise HTTPException(status_code=409, detail="order_locked")
     _cancel(db, order)
+    db.add(OrderEvent(order_id=order.id, kind="cancelled", reason=payload.reason.strip(), by="buyer"))
     db.commit()
     db.refresh(order)
     return public_order(slug, token, db)
@@ -411,7 +422,11 @@ def update_order(
     if status not in ORDER_STATUSES:
         raise HTTPException(status_code=400, detail="Unknown status")
     if status == "cancelled" and order.status != "cancelled":
+        reason = str(payload.get("cancel_reason") or "").strip()
+        if len(reason) < 3:
+            raise HTTPException(status_code=400, detail="cancel_reason_required")
         _cancel(db, order)
+        db.add(OrderEvent(order_id=order.id, kind="cancelled", reason=reason[:300], by="merchant"))
     else:
         order.status = status
     if "tracking_number" in payload:

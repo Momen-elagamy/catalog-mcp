@@ -205,6 +205,16 @@ export const dict: Dict = {
   cancelled: { ar: "ملغي", en: "Cancelled" },
   track_order: { ar: "تابع الطلب", en: "Track order" },
   order_status: { ar: "حالة الطلب", en: "Order status" },
+  cancel_reason_label: { ar: "سبب الإلغاء", en: "Reason for cancelling" },
+  cancel_reason_ask: {
+    ar: "اكتب سبب الإلغاء (مطلوب).",
+    en: "Type the reason for cancelling (required).",
+  },
+  cancel_reason_show: { ar: "سبب الإلغاء", en: "Cancelled because" },
+  cancel_reason_hint: {
+    ar: "لا يمكن الإلغاء بدون سبب. السبب يظهر للمتجر.",
+    en: "A reason is required. The shop sees it.",
+  },
   order_shipped_note: {
     ar: "تم شحن هذا الطلب، ولا يمكن تعديله أو إلغاؤه بعد الشحن.",
     en: "This order has shipped and can no longer be changed or cancelled.",

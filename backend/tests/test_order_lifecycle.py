@@ -42,7 +42,10 @@ def test_cancelling_returns_the_stock_and_keeps_the_order(client):
     order, product = _place(client, 3)
     stock_after_order = _product(client)["stock"]
 
-    cancelled = client.post(f"/api/public/shops/dokkan/orders/{order['token']}/cancel")
+    cancelled = client.post(
+        f"/api/public/shops/dokkan/orders/{order['token']}/cancel",
+        json={"reason": "غيّرت رأيي"},
+    )
     assert cancelled.status_code == 200, cancelled.text
     assert cancelled.json()["status"] == "cancelled"
     assert _product(client)["stock"] == stock_after_order + 3
@@ -65,7 +68,9 @@ def test_shipped_order_cannot_be_changed_or_cancelled(client, auth):
         json={"items": [{"product_id": product["id"], "quantity": 2}]},
     )
     assert edit.status_code == 409
-    cancel = client.post(f"/api/public/shops/dokkan/orders/{order['token']}/cancel")
+    cancel = client.post(
+        f"/api/public/shops/dokkan/orders/{order['token']}/cancel", json={"reason": "غيّرت رأيي"}
+    )
     assert cancel.status_code == 409
 
 
@@ -73,7 +78,9 @@ def test_merchant_cancel_returns_stock(client, auth):
     order, product = _place(client, 2)
     stock_after_order = _product(client)["stock"]
     cancelled = client.patch(
-        f"/api/shops/dokkan/orders/{order['id']}", headers=auth, json={"status": "cancelled"}
+        f"/api/shops/dokkan/orders/{order['id']}",
+        headers=auth,
+        json={"status": "cancelled", "cancel_reason": "نفد المنتج"},
     )
     assert cancelled.status_code == 200, cancelled.text
     assert cancelled.json()["status"] == "cancelled"
@@ -107,3 +114,15 @@ def test_edit_uses_the_running_discount(client, auth):
         assert edited.json()["total"] == round(discounted * 2, 2)
     finally:
         client.delete(f"/api/shops/dokkan/discounts/{opened.json()['id']}", headers=auth)
+
+
+def test_a_cancel_needs_a_reason_and_keeps_it(client):
+    order, _ = _place(client, 1)
+    refused = client.post(f"/api/public/shops/dokkan/orders/{order['token']}/cancel", json={"reason": ""})
+    assert refused.status_code == 422
+    cancelled = client.post(
+        f"/api/public/shops/dokkan/orders/{order['token']}/cancel", json={"reason": "الطلب متأخر"}
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["cancel_reason"] == "الطلب متأخر"
+    assert cancelled.json()["cancelled_by"] == "buyer"

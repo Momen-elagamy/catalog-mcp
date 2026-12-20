@@ -95,7 +95,12 @@ export default function BuyerHome({ account, lang, onLang, onSignOut, themeButto
                       onClick={async () => {
                         setBusyId(order.id);
                         try {
-                          await api.cancelOrder(order.shop_slug, order.token);
+                          const reason = window.prompt(t("cancel_reason_ask")) ?? "";
+                          if (reason.trim().length < 3) {
+                            setBusyId(null);
+                            return;
+                          }
+                          await api.cancelOrder(order.shop_slug, order.token, reason.trim());
                           const rows = await api.accountOrders();
                           setOrders(rows);
                         } catch {
