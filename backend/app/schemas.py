@@ -62,6 +62,17 @@ class ProductOut(BaseModel):
     updated_at: datetime
     image_url: str = ""
     has_image: bool = False
+    # How many extra photos the gallery holds. The card still uses the main one.
+    image_count: int = 0
+
+
+class ProductImageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    product_id: int
+    position: int
+    content_type: str = ""
 
 
 class ShopOut(BaseModel):

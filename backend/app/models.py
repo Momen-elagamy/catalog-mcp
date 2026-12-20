@@ -116,6 +116,10 @@ class Order(Base):
 
     shop: Mapped["Shop"] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")
+    # The code that was used on this order, if any, and what it took off.
+    coupon_row: Mapped[Optional["OrderCoupon"]] = relationship(
+        uselist=False, cascade="all, delete-orphan"
+    )
 
 
 class OrderItem(Base):
@@ -260,10 +264,17 @@ class Product(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     shop: Mapped[Shop] = relationship(back_populates="products")
+    images: Mapped[list["ProductImage"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", order_by="ProductImage.position"
+    )
 
     @property
     def has_image(self) -> bool:
         return bool(self.image_data)
+
+    @property
+    def image_count(self) -> int:
+        return len(self.images)
 
     @property
     def name(self) -> str:
@@ -374,3 +385,127 @@ class PlanRequest(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     decided_by: Mapped[str] = mapped_column(String(160), default="")
+
+
+class Coupon(Base):
+    """A code the buyer types at checkout, separate from the timed sale window.
+
+    Its own table, so a live database needs no migration: create_all adds it.
+    The server is the one that decides whether a code applies and what it takes
+    off; the buyer's screen only shows the answer.
+    """
+
+    __tablename__ = "coupons"
+    __table_args__ = (UniqueConstraint("shop_id", "code", name="uq_coupon_shop_code"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    # Always stored upper-case, so "dokkan10" and "DOKKAN10" are the same code.
+    code: Mapped[str] = mapped_column(String(24), index=True)
+    # percent | amount
+    kind: Mapped[str] = mapped_column(String(10), default="percent")
+    value: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    # 0 means no minimum.
+    min_order: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    # 0 means as many times as people use it.
+    max_uses: Mapped[int] = mapped_column(Integer, default=0)
+    uses: Mapped[int] = mapped_column(Integer, default=0)
+    # Empty means it does not expire.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class OrderCoupon(Base):
+    """What a code actually took off one order, kept with the order for the receipt."""
+
+    __tablename__ = "order_coupons"
+
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    code: Mapped[str] = mapped_column(String(24), default="")
+    kind: Mapped[str] = mapped_column(String(10), default="percent")
+    value: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    discount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Review(Base):
+    """A buyer's rating of a product they actually ordered.
+
+    One review per product per order, so a single order cannot stack ratings.
+    Nothing is seeded: an empty shop shows no reviews.
+    """
+
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("order_id", "product_id", name="uq_review_order_product"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    # The name on the order, so the shop knows it came from a real buyer.
+    buyer_name: Mapped[str] = mapped_column(String(120), default="")
+    rating: Mapped[int] = mapped_column(Integer, default=5)
+    body: Mapped[str] = mapped_column(Text, default="")
+    # The owner can hide a review from the shop page without deleting the record.
+    hidden: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ProductImage(Base):
+    """One more photo of a product. The first by position is the one on the card."""
+
+    __tablename__ = "product_images"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    product: Mapped["Product"] = relationship(back_populates="images")
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    content_type: Mapped[str] = mapped_column(String(60), default="image/jpeg")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ShopAlert(Base):
+    """How this shop wants to hear about a new order, and its low-stock line.
+
+    Its own table so the shops table needs no migration on a live database.
+    """
+
+    __tablename__ = "shop_alerts"
+
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), primary_key=True)
+    # The number that receives "an order came in" on WhatsApp. Empty means none.
+    owner_phone: Mapped[str] = mapped_column(String(40), default="")
+    # A product at or below this many units is flagged. A product can override it.
+    low_stock_threshold: Mapped[int] = mapped_column(Integer, default=3)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ProductAlert(Base):
+    """A per-product low-stock line, when the shop's own default does not fit."""
+
+    __tablename__ = "product_alerts"
+
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    threshold: Mapped[int] = mapped_column(Integer, default=3)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class OrderNotice(Base):
+    """What actually happened when the shop tried to tell the owner about an order.
+
+    Kept so the dashboard can say "sent on WhatsApp" or "nothing was sent, no
+    number and no mail" instead of implying a message left the building.
+    """
+
+    __tablename__ = "order_notices"
+
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), primary_key=True)
+    # whatsapp | email | dashboard
+    channel: Mapped[str] = mapped_column(String(16), default="dashboard")
+    sent: Mapped[bool] = mapped_column(default=False)
+    detail: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

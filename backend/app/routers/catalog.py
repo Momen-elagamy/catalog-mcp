@@ -10,7 +10,7 @@ from app.cache import read_catalog, write_catalog
 from app.db import get_db
 from app.events import hub
 from app.matching import search
-from app.models import Product, Question, Shop
+from app.models import Product, ProductImage, Question, Shop
 from app.schemas import AskIn, AskOut
 
 router = APIRouter(tags=["catalog"])
@@ -67,6 +67,25 @@ def product_image(slug: str, product_id: int, db: Session = Depends(get_db)) -> 
     return Response(
         content=product.image_data,
         media_type=product.image_type or "image/jpeg",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
+@router.get("/shops/{slug}/products/{product_id}/images/{image_id}")
+def product_gallery_image(slug: str, product_id: int, image_id: int, db: Session = Depends(get_db)) -> Response:
+    """One photo from a product's gallery. Public, like the page it sits on."""
+    shop = _shop_or_404(db, slug)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No photo for that product")
+    image = db.scalar(
+        select(ProductImage).where(ProductImage.id == image_id, ProductImage.product_id == product.id)
+    )
+    if image is None:
+        raise HTTPException(status_code=404, detail="No photo for that product")
+    return Response(
+        content=image.data,
+        media_type=image.content_type or "image/jpeg",
         headers={"Cache-Control": "public, max-age=300"},
     )
 

@@ -13,15 +13,20 @@ from app.mcp_server import mcp_server
 from app.routers import (
     account,
     admin,
+    alerts,
     auth,
     catalog,
+    coupons,
     dashboard,
     discounts,
+    export,
     live,
     orders,
     payments,
     plans,
     products,
+    reports,
+    reviews,
     shops,
     whatsapp,
 )
@@ -81,6 +86,11 @@ app.include_router(plans.router, prefix="/api")
 app.include_router(whatsapp.router)
 app.include_router(payments.router)
 app.include_router(live.router)
+app.include_router(coupons.router, prefix="/api")
+app.include_router(reviews.router, prefix="/api")
+app.include_router(reports.router, prefix="/api")
+app.include_router(alerts.router, prefix="/api")
+app.include_router(export.router, prefix="/api")
 
 @app.get("/api/health")
 def health() -> dict:

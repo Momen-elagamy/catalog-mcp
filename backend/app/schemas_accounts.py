@@ -115,6 +115,8 @@ class OrderItemIn(BaseModel):
 
 class OrderIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
+    # A coupon code typed at checkout. Empty means none.
+    coupon: str = Field(default="", max_length=24)
     payment_method: str = "cod"
     payment_reference: str = ""
     shipping_zone_id: int | None = None
@@ -153,6 +155,14 @@ class OrderOut(BaseModel):
     tracking_number: str = ""
     carrier: str = ""
     token: str = ""
+    # The code the buyer used and what it took off, so the receipt can show it.
+    coupon_code: str = ""
+    coupon_discount: float = 0
+    # What happened when the shop tried to tell the owner: whatsapp, email or
+    # dashboard, and whether a message really left.
+    notice_channel: str = ""
+    notice_sent: bool = False
+    notice_detail: str = ""
     created_at: datetime
     items: list[OrderItemOut]
 
@@ -195,6 +205,8 @@ class OrderStatusOut(BaseModel):
     shipping_days: str = ""
     tracking_number: str = ""
     carrier: str = ""
+    coupon_code: str = ""
+    coupon_discount: float = 0
     created_at: datetime
     items: list[OrderItemOut]
 
@@ -270,3 +282,96 @@ class AdminOverviewOut(BaseModel):
     users: int
     orders: int
     products: int
+
+
+class CouponIn(BaseModel):
+    """A code the merchant creates. Empty code means the server makes one."""
+
+    code: str = Field(default="", max_length=24)
+    # percent takes a share of the order; amount takes a fixed sum.
+    kind: Literal["percent", "amount"] = "percent"
+    value: float = Field(gt=0)
+    min_order: float = Field(default=0, ge=0)
+    # 0 means no limit.
+    max_uses: int = Field(default=0, ge=0, le=100000)
+    expires_at: datetime | None = None
+    active: bool = True
+
+
+class CouponPatch(BaseModel):
+    active: bool | None = None
+    value: float | None = Field(default=None, gt=0)
+    min_order: float | None = Field(default=None, ge=0)
+    max_uses: int | None = Field(default=None, ge=0, le=100000)
+    expires_at: datetime | None = None
+
+
+class CouponOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    kind: str
+    value: float
+    min_order: float
+    max_uses: int
+    uses: int
+    expires_at: datetime | None = None
+    active: bool
+    # running | ended | used_up | off
+    state: str = "running"
+    created_at: datetime
+
+
+class CouponCheckIn(BaseModel):
+    code: str = Field(min_length=1, max_length=24)
+    items: list[OrderItemIn] = Field(min_length=1)
+
+
+class CouponCheckOut(BaseModel):
+    ok: bool
+    code: str = ""
+    # The reason a code did not apply: coupon_not_found, coupon_off, coupon_ended,
+    # coupon_used_up, coupon_min_order.
+    reason: str = ""
+    subtotal: float
+    discount: float
+    min_order: float = 0
+    total: float
+
+
+class ReviewIn(BaseModel):
+    """A buyer's review, keyed by the order token they already hold."""
+
+    token: str = Field(min_length=4, max_length=64)
+    product_id: int
+    rating: int = Field(ge=1, le=5)
+    body: str = Field(default="", max_length=400)
+
+
+class ReviewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    product_id: int
+    buyer_name: str
+    rating: int
+    body: str
+    created_at: datetime
+    hidden: bool = False
+    product_name: str = ""
+
+
+class ReviewableOut(BaseModel):
+    """A line on the buyer's order they can still review, and whether they did."""
+
+    product_id: int
+    name: str
+    rating: int | None = None
+    review: str = ""
+
+
+class RatingOut(BaseModel):
+    product_id: int
+    average: float
+    count: int

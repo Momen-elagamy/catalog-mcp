@@ -8,8 +8,8 @@ from app import billing
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.ingest import parse_rows
-from app.models import Product, User
-from app.schemas import ImportIn, ImportOut, ProductIn, ProductOut, ProductPatch
+from app.models import Product, ProductImage, User
+from app.schemas import ImportIn, ImportOut, ProductImageOut, ProductIn, ProductOut, ProductPatch
 from app.tasks import schedule_rebuild
 
 router = APIRouter(prefix="/shops/{slug}/products", tags=["products"])
@@ -244,3 +244,119 @@ def delete_image(
     db.commit()
     db.refresh(product)
     return product
+
+
+MAX_GALLERY = 6
+
+
+def _gallery(product: Product) -> list[ProductImage]:
+    return sorted(product.images, key=lambda row: (row.position, row.id))
+
+
+@router.get("/{product_id}/images", response_model=list[ProductImageOut])
+def list_images(
+    slug: str,
+    product_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ProductImage]:
+    shop = get_owned_shop(slug, db, user)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such product")
+    return _gallery(product)
+
+
+@router.post("/{product_id}/images", response_model=list[ProductImageOut], status_code=201)
+async def add_images(
+    slug: str,
+    product_id: int,
+    files: list[UploadFile] = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ProductImage]:
+    """Add one or several photos at once. The first photo a product gets is its main one."""
+    shop = get_owned_shop(slug, db, user)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such product")
+    room = MAX_GALLERY - len(product.images)
+    if room <= 0:
+        raise HTTPException(status_code=409, detail="gallery_full")
+    if len(files) > room:
+        raise HTTPException(status_code=409, detail="gallery_full")
+    position = max((row.position for row in product.images), default=-1) + 1
+    for upload in files:
+        content = await upload.read()
+        if len(content) > MAX_IMAGE_BYTES:
+            raise HTTPException(status_code=413, detail="That image is larger than 3 MB")
+        content_type = (upload.content_type or "").lower()
+        if content_type not in IMAGE_TYPES:
+            raise HTTPException(status_code=415, detail="Upload a JPEG, PNG, WebP or GIF image")
+        db.add(
+            ProductImage(
+                product_id=product.id, position=position, data=content, content_type=content_type
+            )
+        )
+        position += 1
+    db.commit()
+    db.refresh(product)
+    schedule_rebuild(shop.slug)
+    return _gallery(product)
+
+
+@router.delete("/{product_id}/images/{image_id}", response_model=list[ProductImageOut])
+def delete_gallery_image(
+    slug: str,
+    product_id: int,
+    image_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ProductImage]:
+    shop = get_owned_shop(slug, db, user)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such product")
+    image = db.scalar(
+        select(ProductImage).where(ProductImage.id == image_id, ProductImage.product_id == product.id)
+    )
+    if image is None:
+        raise HTTPException(status_code=404, detail="No such photo")
+    db.delete(image)
+    db.commit()
+    db.refresh(product)
+    # Keep the order gap-free so the next photo taken becomes the main one.
+    for index, row in enumerate(_gallery(product)):
+        row.position = index
+    db.commit()
+    db.refresh(product)
+    schedule_rebuild(shop.slug)
+    return _gallery(product)
+
+
+@router.post("/{product_id}/images/{image_id}/main", response_model=list[ProductImageOut])
+def make_main_image(
+    slug: str,
+    product_id: int,
+    image_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ProductImage]:
+    """Move one photo to the front, which is the one the card and the grid use."""
+    shop = get_owned_shop(slug, db, user)
+    product = db.get(Product, product_id)
+    if product is None or product.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such product")
+    image = db.scalar(
+        select(ProductImage).where(ProductImage.id == image_id, ProductImage.product_id == product.id)
+    )
+    if image is None:
+        raise HTTPException(status_code=404, detail="No such photo")
+    others = [row for row in _gallery(product) if row.id != image.id]
+    image.position = 0
+    for index, row in enumerate(others, start=1):
+        row.position = index
+    db.commit()
+    db.refresh(product)
+    schedule_rebuild(shop.slug)
+    return _gallery(product)

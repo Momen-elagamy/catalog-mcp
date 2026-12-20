@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import mail
+from app import mail, notify, whatsapp
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.events import hub
@@ -21,6 +21,7 @@ def dashboard(
     db: Session = Depends(get_db),
 ) -> dict:
     shop = get_owned_shop(slug, db, user)
+    settings_row = notify.shop_alert(db, shop.id)
     since = datetime.now(timezone.utc) - timedelta(days=days)
 
     window = list(
@@ -106,6 +107,16 @@ def dashboard(
             for q in window[:15]
         ],
         "live_viewers": hub.count(shop.slug),
+        # What is running low, and how the owner would actually be told about an
+        # order. The interface says which of these is real, not which is meant.
+        "alerts": {
+            "low_stock": notify.low_stock(db, shop),
+            "threshold": settings_row.low_stock_threshold,
+            "owner_phone": settings_row.owner_phone,
+            "whatsapp_ready": whatsapp.configured(),
+            "email_ready": mail.status().configured,
+            "email_to": (db.get(User, shop.owner_id).email if db.get(User, shop.owner_id) else ""),
+        },
     }
 
 

@@ -8,10 +8,23 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import coupons as coupon_rules
 from app.db import get_db
 from app.discounts import active_discount, sale_price
 from app.deps import get_current_user, get_owned_shop
-from app.models import Order, OrderEvent, OrderItem, Product, ShippingZone, Shop, User
+from app.models import (
+    Order,
+    OrderCoupon,
+    OrderEvent,
+    OrderItem,
+    OrderNotice,
+    Product,
+    ShippingZone,
+    Shop,
+    User,
+)
+from app import notify
+from app.routers.reviews import ratings_for
 from app import mail, payments
 from app.schemas_accounts import (
     CancelIn,
@@ -39,7 +52,7 @@ def _shop(db: Session, slug: str) -> Shop:
     return shop
 
 
-def _out(order: Order) -> OrderOut:
+def _out(order: Order, notice: OrderNotice | None = None) -> OrderOut:
     return OrderOut(
         id=order.id,
         buyer_name=order.buyer_name,
@@ -59,6 +72,11 @@ def _out(order: Order) -> OrderOut:
         tracking_number=order.tracking_number,
         carrier=order.carrier,
         token=order.token,
+        coupon_code=order.coupon_row.code if order.coupon_row else "",
+        coupon_discount=float(order.coupon_row.discount) if order.coupon_row else 0,
+        notice_channel=(notice.channel if notice else ""),
+        notice_sent=(notice.sent if notice else False),
+        notice_detail=(notice.detail if notice else ""),
         created_at=order.created_at,
         items=[
             OrderItemOut(
@@ -100,6 +118,8 @@ def public_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderS
         shipping_days=order.shipping_days,
         tracking_number=order.tracking_number,
         carrier=order.carrier,
+        coupon_code=order.coupon_row.code if order.coupon_row else "",
+        coupon_discount=float(order.coupon_row.discount) if order.coupon_row else 0,
         created_at=order.created_at,
         items=[
             OrderItemOut(
@@ -174,7 +194,21 @@ def _reprice(db: Session, shop: Shop, order: Order, items: list[OrderItemIn]) ->
             OrderItem(product_id=product.id, name=product.name, price=unit, quantity=quantity)
         )
         total += unit * quantity
-    order.total = total + Decimal(order.shipping_fee)
+    # A code that was on the order stays on it, re-checked against the new
+    # subtotal. If it no longer qualifies it comes off, rather than applying to
+    # an order it was not meant for.
+    discount = Decimal("0")
+    row = order.coupon_row
+    if row is not None:
+        coupon, discount, reason = coupon_rules.resolve(db, shop.id, row.code, total)
+        if reason or coupon is None:
+            order.coupon_row = None
+            discount = Decimal("0")
+        else:
+            row.discount = discount
+            row.value = coupon.value
+            row.kind = coupon.kind
+    order.total = total - discount + Decimal(order.shipping_fee)
 
 
 def _cancel(db: Session, order: Order) -> None:
@@ -228,6 +262,20 @@ def cancel_order(
     return public_order(slug, token, db)
 
 
+def _photos(shop: Shop, product: Product) -> list[str]:
+    """The product's photos, main first: the gallery, then the single stored photo."""
+    rows = sorted(product.images, key=lambda row: (row.position, row.id))
+    urls = [
+        f"/shops/{shop.slug}/products/{product.id}/images/{row.id}?v={int(row.created_at.timestamp())}"
+        for row in rows
+    ]
+    if not urls and product.image_data:
+        urls = [
+            f"/shops/{shop.slug}/products/{product.id}/image?v={int(product.updated_at.timestamp())}"
+        ]
+    return urls
+
+
 @router.get("/public/shops/{slug}", response_model=PublicShopOut)
 def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
     """What a buyer's page reads. No auth, no dashboard data."""
@@ -243,6 +291,7 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
     # A window that is running right now. Its price is worked out here, from the
     # clock, so an ended window leaves no mark behind.
     window = active_discount(db, shop.id)
+    ratings = ratings_for(db, shop.id, [p.id for p in products])
     return PublicShopOut(
         slug=shop.slug,
         name=shop.name_ar,
@@ -302,11 +351,11 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
                 "description": p.description_ar,
                 "description_ar": p.description_ar,
                 "description_en": p.description_en,
-                "image": (
-                    f"/shops/{shop.slug}/products/{p.id}/image?v={int(p.updated_at.timestamp())}"
-                    if p.image_data
-                    else p.image_url
-                ),
+                "image": _photos(shop, p)[0] if _photos(shop, p) else p.image_url,
+                # Every photo, main first. The card uses the first one.
+                "images": _photos(shop, p),
+                "rating": ratings.get(p.id, (0.0, 0))[0],
+                "rating_count": ratings.get(p.id, (0.0, 0))[1],
             }
             for p in products
         ],
@@ -348,7 +397,10 @@ def place_order(
         shipping_days=f"{zone.days_min}-{zone.days_max}" if zone else "",
     )
     window = active_discount(db, shop.id)
-    total = Decimal("0")
+    # Price the cart first, then decide the coupon, then take the stock: a code
+    # that does not apply must not leave a product half-sold.
+    priced = []
+    subtotal = Decimal("0")
     for line in payload.items:
         product = products.get(line.product_id)
         if product is None:
@@ -356,21 +408,43 @@ def place_order(
         if product.stock <= 0:
             raise HTTPException(status_code=409, detail="product_out_of_stock")
         quantity = min(line.quantity, product.stock)
-        product.stock -= quantity
         unit = sale_price(product.price, window.percent) if window else Decimal(product.price)
         # The line is written in the language the buyer ordered in, so the
         # confirmation and the tracking page read in that language too.
         line_name = product.name_for("en") if payload.lang == "en" else product.name
+        priced.append((product, quantity, unit, line_name))
+        subtotal += unit * quantity
+
+    coupon, discount, reason = coupon_rules.resolve(db, shop.id, payload.coupon, subtotal)
+    if reason:
+        # The buyer sees why the code did not apply; the order is not placed.
+        raise HTTPException(status_code=400, detail=reason)
+
+    for product, quantity, unit, line_name in priced:
+        product.stock -= quantity
         order.items.append(
             OrderItem(product_id=product.id, name=line_name, price=unit, quantity=quantity)
         )
-        total += unit * quantity
-    order.total = total + Decimal(order.shipping_fee)
+    order.total = subtotal - discount + Decimal(order.shipping_fee)
     db.add(order)
+    db.flush()
+    if coupon is not None and discount > 0:
+        db.add(
+            OrderCoupon(
+                order_id=order.id,
+                shop_id=shop.id,
+                code=coupon.code,
+                kind=coupon.kind,
+                value=coupon.value,
+                discount=discount,
+            )
+        )
+        coupon.uses += 1
     db.commit()
     db.refresh(order)
     _send_order_mail(db, shop, order, payload.lang, str(request.base_url))
-    return _out(order)
+    notice = notify.notify_new_order(db, shop, order, str(request.base_url))
+    return _out(order, notice)
 
 
 def _send_order_mail(db: Session, shop: Shop, order: Order, lang: str, base_url: str) -> None:
@@ -384,11 +458,8 @@ def _send_order_mail(db: Session, shop: Shop, order: Order, lang: str, base_url:
         if order.buyer_email:
             subject, body = mail.order_customer(shop, order, reader, base_url)
             mail.send(order.buyer_email, subject, body)
-        owner = db.get(User, shop.owner_id)
-        if owner is not None and owner.email:
-            owner_lang = "en" if (shop.default_lang or "ar") == "en" else "ar"
-            subject, body = mail.order_owner(shop, order, owner_lang, base_url)
-            mail.send(owner.email, subject, body)
+        # The owner is told through notify_new_order, which picks the channel
+        # and records what actually happened. Mailing here too would say it twice.
     except Exception as exc:  # pragma: no cover - defensive
         log.warning("order mail failed for order %s: %s", order.id, exc)
 
@@ -403,7 +474,13 @@ def list_orders(
     orders = list(
         db.scalars(select(Order).where(Order.shop_id == shop.id).order_by(Order.created_at.desc())).all()
     )
-    return [_out(order) for order in orders]
+    notices = {
+        row.order_id: row
+        for row in db.scalars(
+            select(OrderNotice).where(OrderNotice.order_id.in_([o.id for o in orders]))
+        ).all()
+    }
+    return [_out(order, notices.get(order.id)) for order in orders]
 
 
 @router.patch("/shops/{slug}/orders/{order_id}", response_model=OrderOut)
