@@ -20,8 +20,8 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
   const [accountType, setAccountType] = useState<"merchant" | "buyer">("merchant");
   const [name, setName] = useState("");
   const [shopName, setShopName] = useState("");
-  const [email, setEmail] = useState("demo@catalog.dev");
-  const [password, setPassword] = useState("demo1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
