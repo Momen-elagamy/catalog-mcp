@@ -18,6 +18,9 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
   const t = translator(lang);
   const [order, setOrder] = useState<OrderData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ id: number; quantity: number }[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -41,6 +44,9 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
   }, [slug, token]);
 
   const cancelled = order?.status === "cancelled";
+  // The window is visible, not discovered by pressing a button that refuses:
+  // everything is open until the parcel ships.
+  const open = order?.status === "new" || order?.status === "preparing";
   const reached = order ? STEPS.indexOf(order.status as (typeof STEPS)[number]) : -1;
 
   return (
@@ -134,15 +140,132 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
             </ol>
             {cancelled && <p className="order-track-cancelled">{t("cancelled")}</p>}
             <ul className="order-done-items">
-              {order.items.map((item) => (
-                <li key={item.name}>
-                  <span>
-                    {item.quantity} × {item.name}
-                  </span>
-                  <span className="mono">{(item.price * item.quantity).toFixed(0)} {currencyLabel(order.currency, lang)}</span>
-                </li>
-              ))}
+              {(draft ?? order.items.map((item) => ({ id: item.product_id ?? 0, quantity: item.quantity }))).map(
+                (line, index) => {
+                  const item = order.items[index];
+                  if (!item) return null;
+                  return (
+                    <li key={item.name}>
+                      <span>
+                        {draft ? (
+                          <span className="order-qty">
+                            <button
+                              type="button"
+                              aria-label={t("remove_item")}
+                              onClick={() =>
+                                setDraft((prev) =>
+                                  (prev ?? []).map((row, i) =>
+                                    i === index ? { ...row, quantity: Math.max(1, row.quantity - 1) } : row
+                                  )
+                                )
+                              }
+                            >
+                              −
+                            </button>
+                            <b className="mono">{line.quantity}</b>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft((prev) =>
+                                  (prev ?? []).map((row, i) =>
+                                    i === index ? { ...row, quantity: row.quantity + 1 } : row
+                                  )
+                                )
+                              }
+                            >
+                              +
+                            </button>
+                          </span>
+                        ) : (
+                          `${item.quantity} ×`
+                        )}{" "}
+                        {item.name}
+                      </span>
+                      <span className="mono">
+                        {(item.price * line.quantity).toFixed(0)} {currencyLabel(order.currency, lang)}
+                      </span>
+                    </li>
+                  );
+                }
+              )}
             </ul>
+
+            {open && (
+              <div className="order-actions">
+                <p className="order-actions-note">{t("order_open_note")}</p>
+                {draft ? (
+                  <div className="order-actions-row">
+                    <button
+                      className="btn btn-primary"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          const updated = await api.editOrder(slug, token, {
+                            items: draft.filter((row) => row.id > 0),
+                          });
+                          setOrder(updated);
+                          setDraft(null);
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : t("order_not_found"));
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {busy ? "…" : t("save")}
+                    </button>
+                    <button className="btn btn-quiet" onClick={() => setDraft(null)} disabled={busy}>
+                      {t("cancel_edit")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="order-actions-row">
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() =>
+                        setDraft(
+                          order.items
+                            .filter((item) => (item.product_id ?? 0) > 0)
+                            .map((item) => ({ id: item.product_id as number, quantity: item.quantity }))
+                        )
+                      }
+                    >
+                      {t("edit_order")}
+                    </button>
+                    {confirming ? (
+                      <>
+                        <button
+                          className="btn btn-primary"
+                          disabled={busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            try {
+                              const updated = await api.cancelOrder(slug, token);
+                              setOrder(updated);
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : t("order_not_found"));
+                            } finally {
+                              setBusy(false);
+                              setConfirming(false);
+                            }
+                          }}
+                        >
+                          {busy ? "…" : t("cancel_confirm")}
+                        </button>
+                        <button className="btn btn-quiet" onClick={() => setConfirming(false)} disabled={busy}>
+                          {t("cancel_edit")}
+                        </button>
+                      </>
+                    ) : (
+                      <button className="btn btn-quiet" onClick={() => setConfirming(true)}>
+                        {t("cancel_order")}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import mail
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.events import hub
@@ -105,4 +106,20 @@ def dashboard(
             for q in window[:15]
         ],
         "live_viewers": hub.count(shop.slug),
+    }
+
+
+@router.get("/mail/status")
+def mail_status(user: User = Depends(get_current_user)) -> dict:
+    """Whether transactional mail can actually leave, and what is missing.
+
+    The dashboard shows this so a missing key is visible, never a silent drop.
+    """
+    state = mail.status()
+    return {
+        "provider": state.provider,
+        "configured": state.configured,
+        "missing": state.missing,
+        "last_error": state.last_error,
+        "recent": mail.OUTBOX[-5:],
     }

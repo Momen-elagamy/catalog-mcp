@@ -41,12 +41,37 @@ async def inbound(request: Request, db: Session = Depends(get_db)) -> dict:
 
 @router.get("/status")
 def status(db: Session = Depends(get_db)) -> dict:
-    """What the owner screen shows: is this shop wired to a number yet."""
+    """What the owner screen shows: is this shop wired to a number yet, and what is missing.
+
+    The checklist is the real path from the free test number to a live business
+    number on Meta's platform. `owner` items need his business documents or his
+    account; `config` items are set on this server and can be done for him.
+    """
+    settings = get_settings()
     shop = db.query(Shop).first()
+    shop_number_set = bool(shop and shop.whatsapp_phone_id)
+    token_set = bool(settings.whatsapp_token)
+    cloud = whatsapp.provider() == "cloud"
+
+    checklist = [
+        {"key": "business_portfolio", "done": cloud, "who": "owner"},
+        {"key": "business_verification", "done": cloud, "who": "owner"},
+        {"key": "phone_number", "done": shop_number_set, "who": "owner"},
+        {"key": "display_name", "done": shop_number_set, "who": "owner"},
+        {"key": "payment_method", "done": cloud, "who": "owner"},
+        {"key": "templates", "done": bool(settings.whatsapp_template_order), "who": "owner"},
+        {"key": "access_token", "done": token_set, "who": "config"},
+        {"key": "phone_number_id", "done": shop_number_set, "who": "config"},
+        {"key": "webhook", "done": bool(settings.whatsapp_verify_token), "who": "config"},
+    ]
     return {
         "provider": whatsapp.provider(),
         "configured": whatsapp.configured(),
         "webhook_path": "/api/whatsapp/webhook",
-        "verify_token": get_settings().whatsapp_verify_token,
-        "shop_number_set": bool(shop and shop.whatsapp_phone_id),
+        "verify_token": settings.whatsapp_verify_token,
+        "shop_number_set": shop_number_set,
+        "ready": cloud and token_set and shop_number_set,
+        "checklist": checklist,
+        "requires_owner": [item["key"] for item in checklist if item["who"] == "owner" and not item["done"]],
+        "requires_config": [item["key"] for item in checklist if item["who"] == "config" and not item["done"]],
     }

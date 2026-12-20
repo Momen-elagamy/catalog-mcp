@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
 import { counted, currencyLabel, translator, type Lang, errorText } from "./i18n";
-import { pick } from "./text";
+import { initials, pick } from "./text";
 import Share from "./Share";
 
 type Props = {
   shop: Shop;
   lang: Lang;
+  /** The saved shop, so the header and the brand mark follow an edit at once. */
+  onShopUpdated?: (shop: Shop) => void;
 };
 
 type LiveEvent = { query: string; result: string; source: string; at: string };
@@ -54,9 +56,18 @@ function timeLabel(iso: string, lang: Lang) {
   return counted(t("days_ago"), Math.round(seconds / 86400));
 }
 
-export default function Dashboard({ shop, lang }: Props) {
+export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   const t = translator(lang);
-  const [wa, setWa] = useState<{ provider: string; configured: boolean; webhook_path: string; verify_token: string } | null>(null);
+  const [wa, setWa] = useState<{
+    provider: string;
+    configured: boolean;
+    webhook_path: string;
+    verify_token: string;
+    ready?: boolean;
+    checklist?: { key: string; done: boolean; who: string }[];
+    requires_owner?: string[];
+    requires_config?: string[];
+  } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsBusy, setDetailsBusy] = useState(false);
   const [detailsNote, setDetailsNote] = useState<string | null>(null);
@@ -69,25 +80,111 @@ export default function Dashboard({ shop, lang }: Props) {
     policy_en: shop.policy_en || "",
     contact: shop.contact || "",
     contact_en: shop.contact_en || "",
+    badge: shop.badge || "",
+    hero_product_id: shop.hero_product_id ?? 0,
+    tagline: shop.tagline_ar || "",
+    tagline_en: shop.tagline_en || "",
+    new_slug: shop.slug,
   });
+  const [mailState, setMailState] = useState<{ provider: string; configured: boolean; missing: string[]; last_error: string } | null>(null);
+  const [plan, setPlan] = useState<Awaited<ReturnType<typeof api.plan>> | null>(null);
+  const [planMethod, setPlanMethod] = useState("instapay");
+  const [planReference, setPlanReference] = useState("");
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planNote, setPlanNote] = useState<string | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoNote, setLogoNote] = useState<string | null>(null);
 
   useEffect(() => {
     api
       .whatsappStatus()
       .then(setWa)
       .catch(() => setWa(null));
-  }, []);
+    api
+      .mailStatus()
+      .then(setMailState)
+      .catch(() => setMailState(null));
+    api
+      .plan(shop.slug)
+      .then((next) => {
+        setPlan(next);
+        setPlanMethod(next.instructions.instapay_handle ? "instapay" : "vodafone_cash");
+      })
+      .catch(() => setPlan(null));
+  }, [shop.slug]);
+
+  async function sendPlanRequest() {
+    setPlanBusy(true);
+    setPlanNote(null);
+    try {
+      await api.requestPlan(shop.slug, { method: planMethod, reference: planReference.trim() });
+      setPlanReference("");
+      setPlanNote(t("plan_sent"));
+      setPlan(await api.plan(shop.slug));
+    } catch (err) {
+      setPlanNote(errorText(err, lang));
+    } finally {
+      setPlanBusy(false);
+    }
+  }
 
   async function saveDetails() {
     setDetailsBusy(true);
     setDetailsNote(null);
+    const nextSlug = details.new_slug.trim().toLowerCase();
     try {
-      await api.updateShop(shop.slug, details);
-      setDetailsNote(t("shop_saved"));
+      const updated = await api.updateShop(shop.slug, {
+        name: details.name_ar,
+        name_en: details.name_en,
+        city: details.city_ar,
+        city_en: details.city_en,
+        policy: details.policy,
+        policy_en: details.policy_en,
+        contact: details.contact,
+        contact_en: details.contact_en,
+        badge: details.badge,
+        hero_product_id: details.hero_product_id || 0,
+        tagline: details.tagline,
+        tagline_en: details.tagline_en,
+        ...(nextSlug && nextSlug !== shop.slug ? { new_slug: nextSlug } : {}),
+      });
+      onShopUpdated?.(updated);
+      setDetails((current) => ({ ...current, new_slug: updated.slug }));
+      setDetailsNote(updated.slug !== shop.slug ? t("address_saved") : t("shop_saved"));
     } catch (err) {
       setDetailsNote(errorText(err, lang));
     } finally {
       setDetailsBusy(false);
+    }
+  }
+
+  async function uploadLogo(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setLogoBusy(true);
+    setLogoNote(null);
+    try {
+      const updated = await api.uploadShopLogo(shop.slug, file);
+      onShopUpdated?.(updated);
+      setLogoNote(t("logo_saved"));
+    } catch (err) {
+      setLogoNote(errorText(err, lang));
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
+  async function removeLogo() {
+    setLogoBusy(true);
+    setLogoNote(null);
+    try {
+      const updated = await api.removeShopLogo(shop.slug);
+      onShopUpdated?.(updated);
+    } catch (err) {
+      setLogoNote(errorText(err, lang));
+    } finally {
+      setLogoBusy(false);
     }
   }
 
@@ -546,8 +643,138 @@ export default function Dashboard({ shop, lang }: Props) {
           <p className="share-url mono" dir="ltr">
             {t("verify_token")}: {wa?.verify_token ?? "…"}
           </p>
+          <p className="small" style={{ margin: "10px 0 4px" }}>
+            {wa?.ready ? t("wa_ready") : t("wa_not_ready")}
+          </p>
+          {wa?.checklist && wa.checklist.length > 0 && (
+            <>
+              <p className="field-label" style={{ marginTop: 12 }}>{t("wa_checklist")}</p>
+              <ul className="wa-checklist">
+                {wa.checklist.map((item) => (
+                  <li key={item.key} className={item.done ? "done" : ""}>
+                    <span className="wa-tick">{item.done ? "✓" : "•"}</span>
+                    <span>{t(`wa_${item.key}`)}</span>
+                  </li>
+                ))}
+              </ul>
+              {(wa.requires_owner?.length ?? 0) > 0 && (
+                <p className="small" style={{ marginTop: 8 }}>{t("wa_owner_items")}</p>
+              )}
+              {(wa.requires_config?.length ?? 0) > 0 && (
+                <p className="small" style={{ marginTop: 4 }}>{t("wa_config_items")}</p>
+              )}
+            </>
+          )}
         </div>
       </section>
+
+      {plan && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <div className="panel-head">
+            <div className="panel-title">{t("plan_panel")}</div>
+            <span className="chip">{plan.plan === "pro" ? t("plan_pro") : t("plan_free")}</span>
+          </div>
+          <div style={{ padding: 14 }}>
+            <div className="plan-usage">
+              <div>
+                <span className="faint small">{t("plan_products_used")}</span>
+                <b className="mono">
+                  {plan.usage.products} {t("plan_of")} {plan.limits.products}
+                </b>
+              </div>
+              <div>
+                <span className="faint small">{t("plan_answers_used")}</span>
+                <b className="mono">
+                  {plan.usage.answers_this_month} {t("plan_of")} {plan.limits.answers_per_month}
+                </b>
+              </div>
+            </div>
+            {plan.plan === "pro" ? (
+              <p className="small" style={{ marginTop: 10 }}>
+                {t("plan_active")}
+                {plan.expires_at ? ` · ${t("plan_expires")} ${plan.expires_at.slice(0, 10)}` : ""}
+              </p>
+            ) : plan.pending_request ? (
+              <p className="small" style={{ marginTop: 10 }}>{t("plan_pending")}</p>
+            ) : (
+              <>
+                {plan.at_product_limit ? (
+                  <p className="small" style={{ marginTop: 10 }}>{t("plan_at_limit")}</p>
+                ) : plan.products_left <= 3 ? (
+                  <p className="small" style={{ marginTop: 10 }}>{t("plan_near_limit")}</p>
+                ) : null}
+                <p className="field-label" style={{ marginTop: 14 }}>{t("plan_upgrade_title")}</p>
+                <p className="small" style={{ margin: "4px 0 10px" }}>{t("plan_upgrade_body")}</p>
+                <p className="mono small" dir="ltr" style={{ margin: 0 }}>
+                  {plan.upgrade.price} {currencyLabel(plan.upgrade.currency, lang)} · {t("plan_period")}
+                </p>
+                {(plan.instructions.instapay_handle || plan.instructions.vodafone_cash) ? (
+                  <>
+                    <p className="mono small" dir="ltr" style={{ margin: "6px 0 0" }}>
+                      {plan.instructions.instapay_handle}
+                    </p>
+                    <p className="mono small" dir="ltr" style={{ margin: "2px 0 0" }}>
+                      {plan.instructions.vodafone_cash}
+                    </p>
+                    <div className="field-pair" style={{ marginTop: 10 }}>
+                      <label className="field">
+                        <span className="field-label">{t("plan_method")}</span>
+                        <select className="input" value={planMethod} onChange={(event) => setPlanMethod(event.target.value)}>
+                          <option value="instapay">{t("method_instapay")}</option>
+                          <option value="vodafone_cash">{t("method_vodafone")}</option>
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span className="field-label">{t("plan_reference")}</span>
+                        <input
+                          className="input mono"
+                          dir="ltr"
+                          value={planReference}
+                          onChange={(event) => setPlanReference(event.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <div className="dialog-actions">
+                      {planNote && <span className="faint small">{planNote}</span>}
+                      <button
+                        className="btn btn-primary"
+                        onClick={sendPlanRequest}
+                        disabled={planBusy || !planReference.trim()}
+                      >
+                        {t("plan_submit")}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="small" style={{ marginTop: 8 }}>{t("plan_no_handles")}</p>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
+      {mailState && !mailState.configured && (
+        <section className="panel mail-warning" style={{ marginTop: 16 }}>
+          <div className="panel-head">
+            <div className="panel-title">{t("mail_unconfigured_title")}</div>
+            <span className="chip chip-out">{mailState.provider}</span>
+          </div>
+          <div style={{ padding: 14 }}>
+            <p className="small" style={{ margin: 0 }}>{t("mail_unconfigured_body")}</p>
+            {mailState.missing.length > 0 && (
+              <p className="small mono" dir="ltr" style={{ margin: "8px 0 0" }}>
+                {t("mail_missing_keys")}: {mailState.missing.join(", ")}
+              </p>
+            )}
+            {mailState.last_error && (
+              <p className="small mono" dir="ltr" style={{ margin: "6px 0 0" }}>
+                {t("mail_last_error")}: {mailState.last_error}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       <Share shop={shop} lang={lang} />
 
@@ -647,6 +874,98 @@ export default function Dashboard({ shop, lang }: Props) {
                 />
               </label>
             </div>
+            <div className="field">
+              <span className="field-label">{t("logo")}</span>
+              <div className="logo-row">
+                <span className="shop-mark shop-mark-lg">
+                  {shop.has_logo ? (
+                    <img src={`/shops/${shop.slug}/logo?v=${shop.logo_version ?? 0}`} alt="" />
+                  ) : (
+                    details.badge || initials(details.name_ar)
+                  )}
+                </span>
+                <label className="btn btn-secondary logo-pick">
+                  {t("logo_upload")}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={uploadLogo}
+                    disabled={logoBusy}
+                    hidden
+                  />
+                </label>
+                {shop.has_logo && (
+                  <button className="btn btn-quiet" onClick={removeLogo} disabled={logoBusy}>
+                    {t("logo_remove")}
+                  </button>
+                )}
+              </div>
+              <p className="faint small">{t("logo_hint")}</p>
+              {logoNote && <p className="faint small">{logoNote}</p>}
+            </div>
+            <div className="field-pair">
+              <label className="field">
+                <span className="field-label">{t("badge")}</span>
+                <input
+                  className="input"
+                  maxLength={4}
+                  placeholder={initials(details.name_ar)}
+                  value={details.badge}
+                  onChange={(event) => setDetails({ ...details, badge: event.target.value })}
+                />
+                <span className="faint small">{t("badge_hint")}</span>
+              </label>
+              <label className="field">
+                <span className="field-label">{t("address")}</span>
+                <input
+                  className="input mono"
+                  dir="ltr"
+                  value={details.new_slug}
+                  onChange={(event) => setDetails({ ...details, new_slug: event.target.value })}
+                />
+                <span className="faint small">{t("address_hint")}</span>
+              </label>
+            </div>
+            <label className="field">
+              <span className="field-label">
+                {t("tagline")} · {t("field_ar")}
+              </span>
+              <input
+                className="input"
+                maxLength={200}
+                value={details.tagline}
+                onChange={(event) => setDetails({ ...details, tagline: event.target.value })}
+              />
+              <span className="faint small">{t("tagline_hint")}</span>
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t("tagline")} · {t("field_en")}
+              </span>
+              <input
+                className="input"
+                maxLength={200}
+                placeholder={t("english_fallback")}
+                value={details.tagline_en}
+                onChange={(event) => setDetails({ ...details, tagline_en: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">{t("hero_product")}</span>
+              <select
+                className="input"
+                value={details.hero_product_id}
+                onChange={(event) => setDetails({ ...details, hero_product_id: Number(event.target.value) })}
+              >
+                <option value={0}>{t("hero_product_auto")}</option>
+                {(data?.products ?? []).map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {pick(lang, product.name_ar || product.name, product.name_en)}
+                  </option>
+                ))}
+              </select>
+              <span className="faint small">{t("hero_product_hint")}</span>
+            </label>
             <div className="dialog-actions">
               {detailsNote && <span className="faint small">{detailsNote}</span>}
               <button className="btn btn-primary" onClick={saveDetails} disabled={detailsBusy || !details.name_ar.trim()}>

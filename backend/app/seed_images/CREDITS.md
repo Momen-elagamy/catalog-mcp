@@ -88,3 +88,24 @@ Rules for anything added here:
   - photographer: Cosmin Ursea (https://unsplash.com/@cosminursea)
   - licence: Unsplash License (free to use, attribution appreciated)
   - cropped to the 4:3 card ratio, resized to 800x600
+
+## Studio set (19 Dec 2026)
+Every product photograph is cut out of its original and re-composed on one seamless warm-white ground (RGB 250,247,242), same scale, same contact shadow, 1200x900. Sources below are Pexels photographs, free to use under the Pexels licence (https://www.pexels.com/license/).
+
+| file | source | licence |
+| --- | --- | --- |
+| aloe-vera-gel-150ml.jpg | https://www.pexels.com/photo/9774609/ | Pexels licence |
+| body-lotion-250ml.jpg | https://www.pexels.com/photo/8054404/ | Pexels licence |
+| clay-mask-100ml.jpg | https://www.pexels.com/photo/4735940/ | Pexels licence |
+| eye-cream-15ml.jpg | https://www.pexels.com/photo/6963147/ | Pexels licence |
+| gentle-face-wash.jpg | https://www.pexels.com/photo/8533212/ | Pexels licence |
+| hyaluronic-acid-20ml.jpg | https://www.pexels.com/photo/11137702/ | Pexels licence |
+| lip-balm.jpg | https://www.pexels.com/photo/8490303/ | Pexels licence |
+| micellar-water-200ml.jpg | https://www.pexels.com/photo/7615875/ | Pexels licence |
+| moisturising-cream-50ml.jpg | https://www.pexels.com/photo/7691160/ | Pexels licence |
+| niacinamide-serum-30ml.jpg | https://www.pexels.com/photo/8054396/ | Pexels licence |
+| rose-water-toner-200ml.jpg | https://www.pexels.com/photo/10819538/ | Pexels licence |
+| salicylic-acid-2-solution-30ml.jpg | https://www.pexels.com/photo/8054398/ | Pexels licence |
+| sunscreen-spf-30-kids.jpg | https://www.pexels.com/photo/8533219/ | Pexels licence |
+| sunscreen-spf-50.jpg | https://www.pexels.com/photo/8015836/ | Pexels licence |
+| vitamin-c-serum-30ml.jpg | https://www.pexels.com/photo/8054400/ | Pexels licence |

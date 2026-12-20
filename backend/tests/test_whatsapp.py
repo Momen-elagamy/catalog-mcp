@@ -38,15 +38,15 @@ def test_wrong_verify_token_is_refused(client):
 
 
 def test_a_question_gets_an_answer(client):
-    response = client.post("/api/whatsapp/webhook", json=_payload("demo-shop-number", "بكام تونر ماء الورد؟"))
+    response = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "بكام تونر ماء الورد؟"))
     assert response.status_code == 200
     assert response.json()["received"] == 1
 
 
 def test_an_order_lands_in_the_same_order_table(client, auth):
-    placed = client.post("/api/whatsapp/webhook", json=_payload("demo-shop-number", "اطلب 2 تونر ماء الورد"))
+    placed = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 2 تونر ماء الورد"))
     assert placed.status_code == 200
-    orders = client.get("/api/shops/demo-shop/orders", headers=auth).json()
+    orders = client.get("/api/shops/dokkan/orders", headers=auth).json()
     assert any("واتساب" in (order["note"] or "") for order in orders)
 
 

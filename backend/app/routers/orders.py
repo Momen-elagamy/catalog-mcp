@@ -2,18 +2,31 @@
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
+import logging
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.discounts import active_discount, sale_price
 from app.deps import get_current_user, get_owned_shop
 from app.models import Order, OrderItem, Product, ShippingZone, Shop, User
-from app import payments
-from app.schemas_accounts import OrderIn, OrderItemOut, OrderOut, OrderStatusOut, PublicShopOut
+from app import mail, payments
+from app.schemas_accounts import (
+    OrderEditIn,
+    OrderIn,
+    OrderItemIn,
+    OrderItemOut,
+    OrderOut,
+    OrderStatusOut,
+    PublicShopOut,
+)
 
 # The order moves through these states, in this order, and can be cancelled from any of them.
 ORDER_STATUSES = ("new", "preparing", "out_for_delivery", "delivered", "cancelled")
+
+log = logging.getLogger("catalog.orders")
 
 router = APIRouter(tags=["orders"])
 
@@ -30,6 +43,7 @@ def _out(order: Order) -> OrderOut:
         id=order.id,
         buyer_name=order.buyer_name,
         buyer_phone=order.buyer_phone,
+        buyer_email=order.buyer_email,
         note=order.note,
         total=float(order.total),
         status=order.status,
@@ -45,7 +59,12 @@ def _out(order: Order) -> OrderOut:
         carrier=order.carrier,
         token=order.token,
         created_at=order.created_at,
-        items=[OrderItemOut(name=i.name, price=float(i.price), quantity=i.quantity) for i in order.items],
+        items=[
+            OrderItemOut(
+                name=i.name, price=float(i.price), quantity=i.quantity, product_id=i.product_id
+            )
+            for i in order.items
+        ],
     )
 
 
@@ -74,8 +93,128 @@ def public_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderS
         tracking_number=order.tracking_number,
         carrier=order.carrier,
         created_at=order.created_at,
-        items=[OrderItemOut(name=i.name, price=float(i.price), quantity=i.quantity) for i in order.items],
+        items=[
+            OrderItemOut(
+                name=i.name, price=float(i.price), quantity=i.quantity, product_id=i.product_id
+            )
+            for i in order.items
+        ],
     )
+
+
+
+
+# An order is the buyer's until the shop starts working on it, and the shop's
+# until it is delivered. Both sides see the same state, and cancelling gives the
+# stock back rather than quietly keeping it.
+# Everything is open until the parcel ships. Once it is out for delivery, the
+# buyer and the shop both lose the actions rather than pressing a button that
+# refuses.
+EDITABLE = ("new", "preparing")
+BUYER_CANCELLABLE = ("new", "preparing")
+SHOP_CANCELLABLE = ("new", "preparing")
+
+
+def _restock(db: Session, order: Order) -> None:
+    for item in order.items:
+        if item.product_id is None:
+            continue
+        product = db.get(Product, item.product_id)
+        if product is not None:
+            product.stock += item.quantity
+
+
+def _reprice(db: Session, shop: Shop, order: Order, items: list[OrderItemIn]) -> None:
+    """Replace the lines and recompute from the prices the shop is asking now."""
+    window = active_discount(db, shop.id)
+    products = {
+        p.id: p
+        for p in db.scalars(select(Product).where(Product.shop_id == shop.id, Product.active.is_(True))).all()
+    }
+    wanted: dict[int, int] = {}
+    for line in items:
+        if line.product_id not in products:
+            raise HTTPException(status_code=400, detail="item_gone")
+        wanted[line.product_id] = wanted.get(line.product_id, 0) + max(1, line.quantity)
+
+    # What is already on the order can be used again; only the difference has to
+    # be in stock.
+    held: dict[int, int] = {}
+    for item in order.items:
+        if item.product_id is not None:
+            held[item.product_id] = held.get(item.product_id, 0) + item.quantity
+    for product_id, quantity in wanted.items():
+        product = products[product_id]
+        available = product.stock + held.get(product_id, 0)
+        if quantity > available:
+            raise HTTPException(status_code=409, detail="product_out_of_stock")
+
+    for item in list(order.items):
+        if item.product_id is not None:
+            product = db.get(Product, item.product_id)
+            if product is not None:
+                product.stock += item.quantity
+        db.delete(item)
+    order.items = []
+
+    total = Decimal("0")
+    for product_id, quantity in wanted.items():
+        product = products[product_id]
+        unit = sale_price(product.price, window.percent) if window else Decimal(product.price)
+        product.stock -= quantity
+        order.items.append(
+            OrderItem(product_id=product.id, name=product.name, price=unit, quantity=quantity)
+        )
+        total += unit * quantity
+    order.total = total + Decimal(order.shipping_fee)
+
+
+def _cancel(db: Session, order: Order) -> None:
+    if order.status == "cancelled":
+        return
+    _restock(db, order)
+    order.status = "cancelled"
+
+
+@router.patch("/public/shops/{slug}/orders/{token}", response_model=OrderStatusOut)
+def edit_order(
+    slug: str, token: str, payload: OrderEditIn, db: Session = Depends(get_db)
+) -> OrderStatusOut:
+    """The buyer changes their own order while the shop has not started on it."""
+    shop = _shop(db, slug)
+    order = db.scalar(select(Order).where(Order.shop_id == shop.id, Order.token == token))
+    if order is None:
+        raise HTTPException(status_code=404, detail="order_not_found")
+    if order.status not in EDITABLE:
+        raise HTTPException(status_code=409, detail="order_locked")
+    if payload.name is not None:
+        order.buyer_name = payload.name.strip() or order.buyer_name
+    if payload.phone is not None:
+        order.buyer_phone = payload.phone.strip() or order.buyer_phone
+    if payload.email is not None:
+        order.buyer_email = payload.email.strip()
+    if payload.note is not None:
+        order.note = payload.note
+    if payload.items is not None:
+        _reprice(db, shop, order, payload.items)
+    db.commit()
+    db.refresh(order)
+    return public_order(slug, token, db)
+
+
+@router.post("/public/shops/{slug}/orders/{token}/cancel", response_model=OrderStatusOut)
+def cancel_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderStatusOut:
+    """The buyer cancels their own order before it leaves the shop."""
+    shop = _shop(db, slug)
+    order = db.scalar(select(Order).where(Order.shop_id == shop.id, Order.token == token))
+    if order is None:
+        raise HTTPException(status_code=404, detail="order_not_found")
+    if order.status not in BUYER_CANCELLABLE:
+        raise HTTPException(status_code=409, detail="order_locked")
+    _cancel(db, order)
+    db.commit()
+    db.refresh(order)
+    return public_order(slug, token, db)
 
 
 @router.get("/public/shops/{slug}", response_model=PublicShopOut)
@@ -90,6 +229,9 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
             select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name_ar)
         ).all()
     )
+    # A window that is running right now. Its price is worked out here, from the
+    # clock, so an ended window leaves no mark behind.
+    window = active_discount(db, shop.id)
     return PublicShopOut(
         slug=shop.slug,
         name=shop.name_ar,
@@ -116,6 +258,23 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
         contact_en=shop.contact_en,
         policy=shop.policy,
         policy_en=shop.policy_en,
+        badge=shop.badge,
+        hero_product_id=shop.hero_product_id,
+        tagline=shop.tagline_ar,
+        tagline_ar=shop.tagline_ar,
+        tagline_en=shop.tagline_en,
+        logo=f"/shops/{shop.slug}/logo?v={shop.logo_version}" if shop.has_logo else "",
+        discount=(
+            {
+                "percent": window.percent,
+                "label_ar": window.label_ar,
+                "label_en": window.label_en,
+                "starts_at": window.starts_at.isoformat(),
+                "ends_at": window.ends_at.isoformat(),
+            }
+            if window
+            else None
+        ),
         products=[
             {
                 "id": p.id,
@@ -125,7 +284,8 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
                 "category": p.category_ar,
                 "category_ar": p.category_ar,
                 "category_en": p.category_en,
-                "price": float(p.price),
+                "price": float(sale_price(p.price, window.percent)) if window else float(p.price),
+                "price_was": float(p.price) if window else None,
                 "stock": p.stock,
                 "in_stock": p.stock > 0,
                 "description": p.description_ar,
@@ -143,7 +303,9 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
 
 
 @router.post("/public/shops/{slug}/orders", response_model=OrderOut)
-def place_order(slug: str, payload: OrderIn, db: Session = Depends(get_db)) -> OrderOut:
+def place_order(
+    slug: str, payload: OrderIn, request: Request, db: Session = Depends(get_db)
+) -> OrderOut:
     shop = _shop(db, slug)
     products = {
         p.id: p
@@ -167,29 +329,54 @@ def place_order(slug: str, payload: OrderIn, db: Session = Depends(get_db)) -> O
         payment_reference=payload.payment_reference.strip()[:80],
         buyer_name=payload.name.strip(),
         buyer_phone=payload.phone.strip(),
+        buyer_email=(payload.email or "").strip()[:255],
         note=payload.note.strip(),
         shipping_area_ar=zone.name_ar if zone else "",
         shipping_area_en=zone.name_en if zone else "",
         shipping_fee=Decimal(zone.fee) if zone else Decimal("0"),
         shipping_days=f"{zone.days_min}-{zone.days_max}" if zone else "",
     )
+    window = active_discount(db, shop.id)
     total = Decimal("0")
     for line in payload.items:
         product = products.get(line.product_id)
         if product is None:
-            raise HTTPException(status_code=400, detail="One of those items is no longer in the catalogue")
+            raise HTTPException(status_code=400, detail="item_gone")
         if product.stock <= 0:
-            raise HTTPException(status_code=409, detail=f"{product.name} is out of stock")
+            raise HTTPException(status_code=409, detail="product_out_of_stock")
         quantity = min(line.quantity, product.stock)
+        product.stock -= quantity
+        unit = sale_price(product.price, window.percent) if window else Decimal(product.price)
         order.items.append(
-            OrderItem(product_id=product.id, name=product.name, price=product.price, quantity=quantity)
+            OrderItem(product_id=product.id, name=product.name, price=unit, quantity=quantity)
         )
-        total += Decimal(product.price) * quantity
+        total += unit * quantity
     order.total = total + Decimal(order.shipping_fee)
     db.add(order)
     db.commit()
     db.refresh(order)
+    _send_order_mail(db, shop, order, payload.lang, str(request.base_url))
     return _out(order)
+
+
+def _send_order_mail(db: Session, shop: Shop, order: Order, lang: str, base_url: str) -> None:
+    """The buyer's confirmation and the owner's alert, in each reader's language.
+
+    A mail failure never fails the order: it is recorded in the mail outbox and
+    shown in the dashboard instead of being dropped silently.
+    """
+    reader = "en" if lang == "en" else "ar"
+    try:
+        if order.buyer_email:
+            subject, body = mail.order_customer(shop, order, reader, base_url)
+            mail.send(order.buyer_email, subject, body)
+        owner = db.get(User, shop.owner_id)
+        if owner is not None and owner.email:
+            owner_lang = "en" if (shop.default_lang or "ar") == "en" else "ar"
+            subject, body = mail.order_owner(shop, order, owner_lang, base_url)
+            mail.send(owner.email, subject, body)
+    except Exception as exc:  # pragma: no cover - defensive
+        log.warning("order mail failed for order %s: %s", order.id, exc)
 
 
 @router.get("/shops/{slug}/orders", response_model=list[OrderOut])
@@ -220,10 +407,17 @@ def update_order(
     status = str(payload.get("status", order.status))
     if status not in ORDER_STATUSES:
         raise HTTPException(status_code=400, detail="Unknown status")
-    order.status = status
+    if status == "cancelled" and order.status != "cancelled":
+        _cancel(db, order)
+    else:
+        order.status = status
     if "tracking_number" in payload:
         order.tracking_number = str(payload.get("tracking_number") or "")[:80]
         order.carrier = str(payload.get("carrier") or order.carrier or "manual")[:40]
+    if payload.get("items") is not None:
+        if order.status not in EDITABLE:
+            raise HTTPException(status_code=409, detail="order_locked")
+        _reprice(db, shop, order, [OrderItemIn(**line) for line in payload["items"]])
     payment_status = payload.get("payment_status")
     if payment_status in ("paid", "rejected", "awaiting_confirmation", "unpaid"):
         order.payment_status = payment_status

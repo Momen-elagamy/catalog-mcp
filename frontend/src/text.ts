@@ -15,7 +15,7 @@ export function pick(lang: Lang, ar: string | null | undefined, en?: string | nu
 /**
  * Two-letter mark for a shop or an account. Arabic names carry the definite
  * article on every word, so it is dropped to keep the meaningful letter of each
- * word (المتجر التجريبي -> مت). Latin names keep their capitals (Demo shop -> DS).
+ * word (دكان -> دك). Latin names keep their capitals (Dokkan -> D).
  */
 export function initials(name: string): string {
   const parts = (name || "").trim().split(/\s+/).filter(Boolean);

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import billing
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.ingest import parse_rows
@@ -80,6 +81,11 @@ def create_product(
     slug: str, payload: ProductIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> Product:
     shop = get_owned_shop(slug, db, user)
+    # The plan is the gate: at the limit, a new product is refused with a code
+    # the dashboard turns into the upgrade offer.
+    state = billing.summary(db, shop)
+    if state["at_product_limit"]:
+        raise HTTPException(status_code=402, detail="plan_limit_products")
     name = payload.name.strip()
     if db.scalar(select(Product).where(Product.shop_id == shop.id, Product.name_ar == name)) is not None:
         raise HTTPException(status_code=409, detail="A product with this name already exists")

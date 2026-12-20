@@ -35,6 +35,12 @@ export type Shop = {
   instapay_handle?: string;
   vodafone_cash?: string;
   default_lang?: "ar" | "en";
+  badge?: string;
+  tagline_ar?: string;
+  tagline_en?: string;
+  hero_product_id?: number | null;
+  has_logo?: boolean;
+  logo_version?: number;
   zones?: { id: number; name_ar: string; name_en: string; fee: number; days_min: number; days_max: number }[];
 };
 
@@ -122,7 +128,7 @@ export type Account = {
   id: number;
   email: string;
   name: string;
-  role: "owner" | "admin";
+  role: "owner" | "admin" | "buyer";
   is_verified: boolean;
   shop_slug: string | null;
 };
@@ -132,7 +138,19 @@ export type TokenAccount = {
   shop_slug: string;
   email: string;
   name: string;
-  role: "owner" | "admin";
+  role: "owner" | "admin" | "buyer";
+};
+
+/** One order a buyer placed with their own address. */
+export type BuyerOrder = {
+  id: number;
+  shop_slug: string;
+  shop_name: string;
+  total: number;
+  currency: string;
+  status: string;
+  created_at: string;
+  token: string;
 };
 
 export type PublicShop = {
@@ -150,17 +168,36 @@ export type PublicShop = {
   policy_en?: string;
   instapay_handle?: string;
   vodafone_cash?: string;
+  badge?: string;
+  tagline?: string;
+  tagline_ar?: string;
+  tagline_en?: string;
+  hero_product_id?: number | null;
+  logo?: string;
   zones?: Zone[];
+  /** The discount window running right now, if any. */
+  discount?: { percent: number; label_ar: string; label_en: string; starts_at: string; ends_at: string } | null;
   products: {
     id: number;
     name: string;
     category: string;
     price: number;
+    price_was?: number | null;
     stock: number;
     in_stock: boolean;
     description: string;
     image: string;
   }[];
+};
+
+export type Discount = {
+  id: number;
+  percent: number;
+  label_ar: string;
+  label_en: string;
+  starts_at: string;
+  ends_at: string;
+  state: "running" | "scheduled" | "ended";
 };
 
 export type OrderStatus = {
@@ -180,7 +217,7 @@ export type OrderStatus = {
   tracking_number: string;
   carrier: string;
   created_at: string;
-  items: { name: string; price: number; quantity: number }[];
+  items: { name: string; price: number; quantity: number; product_id?: number | null }[];
 };
 
 export type Zone = { id: number; name_ar: string; name_en: string; fee: number; days_min: number; days_max: number };
@@ -237,7 +274,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
-  signup: (payload: { name: string; email: string; password: string; shop_name: string }) =>
+  signup: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    shop_name?: string;
+    account_type?: "merchant" | "buyer";
+  }) =>
     request<SignupResult>("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
   verify: (email: string, code: string) =>
     request<TokenAccount>("/api/auth/verify", { method: "POST", body: JSON.stringify({ email, code }) }),
@@ -251,10 +294,52 @@ export const api = {
       body: JSON.stringify({ email, code, password }),
     }),
   me: () => request<Account>("/api/auth/me"),
+  accountOrders: () => request<BuyerOrder[]>("/api/account/orders"),
   googleStart: () => request<{ configured: boolean; url: string | null }>("/api/auth/google/start"),
   stats: () => request<{ shops: number; products: number; orders: number; answers: number }>(`/api/public/stats`),
   publicShop: (slug: string) => request<PublicShop>(`/api/public/shops/${slug}`),
+  plan: (slug: string) =>
+    request<{
+      plan: string;
+      name_ar: string;
+      name_en: string;
+      price: number;
+      currency: string;
+      expires_at: string;
+      limits: { products: number; answers_per_month: number };
+      usage: { products: number; answers_this_month: number };
+      products_left: number;
+      answers_left: number;
+      at_product_limit: boolean;
+      at_answer_limit: boolean;
+      upgrade: { plan: string; price: number; currency: string; methods: string[] };
+      instructions: { provider: string; instapay_handle: string; vodafone_cash: string; period_days: number };
+      pending_request: { id: number; method: string; reference: string; status: string } | null;
+    }>(`/api/shops/${slug}/plan`),
+  requestPlan: (slug: string, payload: { method: string; reference: string; note?: string }) =>
+    request<{ id: number; status: string }>(`/api/shops/${slug}/plan/requests`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  adminPlanRequests: () =>
+    request<{ id: number; shop_slug: string; shop_name: string; method: string; reference: string; amount: number; created_at: string }[]>(
+      "/api/admin/plan-requests"
+    ),
+  decidePlan: (id: number, approve: boolean) =>
+    request<{ id: number; status: string }>(`/api/admin/plan-requests/${id}/decide`, {
+      method: "POST",
+      body: JSON.stringify({ approve }),
+    }),
+  mailStatus: () =>
+    request<{ provider: string; configured: boolean; missing: string[]; last_error: string }>("/api/mail/status"),
   zones: (slug: string) => request<Zone[]>(`/api/shops/${slug}/zones`),
+  discounts: (slug: string) => request<Discount[]>(`/api/shops/${slug}/discounts`),
+  createDiscount: (
+    slug: string,
+    payload: { percent: number; starts_at: string; ends_at: string; label_ar: string; label_en: string },
+  ) => request<Discount>(`/api/shops/${slug}/discounts`, { method: "POST", body: JSON.stringify(payload) }),
+  deleteDiscount: (slug: string, id: number) =>
+    request<{ deleted: boolean }>(`/api/shops/${slug}/discounts/${id}`, { method: "DELETE" }),
   addZone: (slug: string, payload: Omit<Zone, "id">) =>
     request<Zone>(`/api/shops/${slug}/zones`, { method: "POST", body: JSON.stringify(payload) }),
   deleteZone: (slug: string, id: number) =>
@@ -270,6 +355,19 @@ export const api = {
     request<{ provider: string; configured: boolean; webhook_path: string; verify_token: string }>(
       `/api/whatsapp/status`,
     ),
+  editOrder: (
+    slug: string,
+    token: string,
+    payload: {
+      name?: string;
+      phone?: string;
+      email?: string;
+      note?: string;
+      items?: { product_id: number; quantity: number }[];
+    },
+  ) => request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  cancelOrder: (slug: string, token: string) =>
+    request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}/cancel`, { method: "POST" }),
   orderStatus: (slug: string, token: string) =>
     request<OrderStatus>(`/api/public/shops/${slug}/orders/${token}`),
   placeOrder: (
@@ -277,6 +375,8 @@ export const api = {
     payload: {
       name: string;
       phone: string;
+      email?: string;
+      lang?: "ar" | "en";
       note: string;
       payment_method?: string;
       payment_reference?: string;
@@ -298,8 +398,14 @@ export const api = {
       body: JSON.stringify({ disabled }),
     }),
   shop: (slug: string) => request<Shop>(`/api/shops/${slug}`),
-  updateShop: (slug: string, payload: Partial<Shop>) =>
+  updateShop: (slug: string, payload: Partial<Shop> & { new_slug?: string }) =>
     request<Shop>(`/api/shops/${slug}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  uploadShopLogo: (slug: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Shop>(`/api/shops/${slug}/logo`, { method: "POST", body: form });
+  },
+  removeShopLogo: (slug: string) => request<Shop>(`/api/shops/${slug}/logo`, { method: "DELETE" }),
   products: (slug: string) => request<Product[]>(`/api/shops/${slug}/products`),
   createProduct: (slug: string, payload: Partial<Product>) =>
     request<Product>(`/api/shops/${slug}/products`, { method: "POST", body: JSON.stringify(payload) }),

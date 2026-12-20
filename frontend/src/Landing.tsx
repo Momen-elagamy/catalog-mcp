@@ -28,7 +28,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
 
   useEffect(() => {
     if (!qr.current) return;
-    QRCode.toCanvas(qr.current, `${window.location.origin}/shops/demo-shop`, {
+    QRCode.toCanvas(qr.current, `${window.location.origin}/shops/dokkan`, {
       width: 132,
       margin: 0,
       color: { dark: "#1f5a45", light: "#ffffff" },
@@ -54,7 +54,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
     <div className={"landing-wrap" + (variant ? ` wrap-${variant}` : " wrap-d")}>
       <div className={"landing landing-d" + (variant ? ` landing-${variant}` : "")}>
         <header className="d-nav">
-          <div className="brand">
+          <div className="brand" aria-label={t("brand")}>
             <BrandMark size={20} />
             <span className="brand-name">{t("brand")}</span>
           </div>
@@ -87,7 +87,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
               <button className="btn btn-primary btn-lg" onClick={onStart}>
                 {t("start_free")}
               </button>
-              <a className="btn btn-secondary btn-lg" href="/shops/demo-shop">
+              <a className="btn btn-secondary btn-lg" href="/shops/dokkan">
                 {t("see_demo")}
               </a>
             </div>
@@ -159,7 +159,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
               <canvas ref={qr} aria-label={t("share_qr")} />
               <div className="d-qr-side">
                 <p className="d-qr-url mono" dir="ltr">
-                  /shops/demo-shop
+                  /shops/dokkan
                 </p>
                 <p className="d-qr-hint">{t("share_hint")}</p>
               </div>

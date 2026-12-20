@@ -71,6 +71,20 @@ def product_image(slug: str, product_id: int, db: Session = Depends(get_db)) -> 
     )
 
 
+@router.get("/shops/{slug}/logo")
+def shop_logo(slug: str, db: Session = Depends(get_db)) -> Response:
+    """The store's own logo, public like the page it sits on."""
+    shop = _shop_or_404(db, slug)
+    branding = shop.branding
+    if branding is None or not branding.logo_data:
+        raise HTTPException(status_code=404, detail="No logo for that shop")
+    return Response(
+        content=branding.logo_data,
+        media_type=branding.logo_type or "image/png",
+        headers={"Cache-Control": "public, max-age=60"},
+    )
+
+
 @router.post("/shops/{slug}/ask", response_model=AskOut)
 async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOut:
     """Demo chat: the same matching the MCP tools use, answered in one sentence."""

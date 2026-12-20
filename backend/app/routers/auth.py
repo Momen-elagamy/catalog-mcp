@@ -75,10 +75,11 @@ def _shop_for(db: Session, user: User, shop_name: str = "") -> Shop:
 
 
 def _issue(db: Session, user: User) -> TokenAccountOut:
-    shop = _shop_for(db, user)
+    # A buyer's account owns no shop, so none is made for it.
+    shop = None if user.role == "buyer" else _shop_for(db, user)
     return TokenAccountOut(
         access_token=create_access_token(user.email),
-        shop_slug=shop.slug,
+        shop_slug=shop.slug if shop else "",
         email=user.email,
         name=user.name,
         role=user.role,
@@ -137,17 +138,19 @@ def signup(payload: SignupIn, db: Session = Depends(get_db)) -> CodeSentOut:
     # it comes back, so elevation waits for verify().
     # No role is granted here: an address is a claim, and admin is set by hand
     # on the row. Nothing typed at sign-up can raise an account's privileges.
+    is_buyer = payload.account_type == "buyer"
     user = User(
         email=email,
         name=payload.name.strip(),
         password_hash=hash_password(payload.password),
         is_verified=False,
-        role="owner",
+        role="buyer" if is_buyer else "owner",
     )
     db.add(user)
     db.commit()
     db.refresh(user)
-    _shop_for(db, user, payload.shop_name)
+    if not is_buyer:
+        _shop_for(db, user, payload.shop_name)
     if not email_delivery_ready():
         # No sender on this deployment: sign them in straight away, unverified,
         # as a plain owner. Nothing more is granted, and the demo stays usable.

@@ -63,21 +63,25 @@ def answer(shop: Shop, products: list[Product], question: str, lang: str = "en")
 def _answer_ar(shop: Shop, products: list[Product], question: str) -> tuple[str, str]:
     """The same three outcomes, said the way a buyer here would hear them."""
     if not products:
-        base = f"{shop.name} مش لاقي حاجة بالاسم ده دلوقتي."
+        base = f"لا يوجد في {shop.name} منتج بهذا الاسم حاليًا."
         if shop.contact:
-            base += f" تقدر تكلمنا على {shop.contact}."
+            base += f" للتواصل: {shop.contact}."
         return base, "no_match"
 
     in_stock = [p for p in products if p.stock > 0]
     if not in_stock:
         product = products[0]
         return (
-            f"{shop.name} عندها {product.name} بـ {price_line(shop, product, 'ar')}، لكنه خلص من المخزن دلوقتي.",
+            f"يوفّر {shop.name} {product.name} بسعر {price_line(shop, product, 'ar')}، "
+            "لكنه غير متوفر في المخزون حاليًا.",
             "out_of_stock",
         )
 
     product = in_stock[0]
-    text = f"أيوه، {shop.name} عندها {product.name} بـ {price_line(shop, product, 'ar')} وهو متوفر."
+    text = (
+        f"نعم، يتوفر في {shop.name} {product.name} بسعر {price_line(shop, product, 'ar')}، "
+        "وهو متاح للطلب."
+    )
     if len(in_stock) > 1:
-        text += f" وكمان متوفر: {', '.join(p.name_ar for p in in_stock[1:3])}."
+        text += f" ويتوفر أيضًا: {', '.join(p.name_ar for p in in_stock[1:3])}."
     return text, "answered"

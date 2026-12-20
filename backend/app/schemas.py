@@ -83,6 +83,14 @@ class ShopOut(BaseModel):
     instapay_handle: str = ""
     vodafone_cash: str = ""
     default_lang: str = "ar"
+    # The store's own face: an uploaded logo, the initials badge and a short
+    # description, all owner-editable from the dashboard.
+    badge: str = ""
+    tagline_ar: str = ""
+    tagline_en: str = ""
+    hero_product_id: int | None = None
+    has_logo: bool = False
+    logo_version: int = 0
     zones: list["ZoneOut"] = []
 
 
@@ -118,6 +126,13 @@ class ShopPatch(BaseModel):
     instapay_handle: str | None = None
     vodafone_cash: str | None = None
     default_lang: str | None = None
+    # The store's own face.
+    badge: str | None = None
+    tagline: str | None = None
+    tagline_en: str | None = None
+    hero_product_id: int | None = None
+    # A new address for the shop; the old one keeps redirecting to it.
+    new_slug: str | None = None
 
 
 class ImportIn(BaseModel):

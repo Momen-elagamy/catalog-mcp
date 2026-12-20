@@ -4,6 +4,7 @@ import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
 import { categoryLabel, currencyLabel, selectionLabel, translator, type Lang, errorText } from "./i18n";
 import { pick } from "./text";
+import Discounts from "./Discounts";
 
 type Props = {
   shop: Shop;
@@ -321,6 +322,8 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           </button>
         </div>
       </div>
+
+      <Discounts shop={shop} lang={lang} />
 
       <div className="toolbar">
         <label className="searchbox">

@@ -50,12 +50,23 @@ def _record(db: Session, shop: Shop, query: str, result: str, product_id: int | 
     return question
 
 
-def _product_dict(shop: Shop, product: Product) -> dict:
+def _window_percent(db: Session, shop: Shop) -> int:
+    """The discount running right now, so a quoted price is the one being asked."""
+    from app.discounts import active_discount
+
+    row = active_discount(db, shop.id)
+    return row.percent if row else 0
+
+
+def _product_dict(shop: Shop, product: Product, percent: int = 0) -> dict:
+    from app.discounts import sale_price
+
     return {
         "name": product.name_ar,
         "name_ar": product.name_ar,
         "name_en": product.name_en,
-        "price": float(product.price),
+        "price": float(sale_price(product.price, percent)) if percent else float(product.price),
+        "price_was": float(product.price) if percent else None,
         "currency": shop.currency,
         "in_stock": product.stock > 0,
         "stock": product.stock,
@@ -108,7 +119,7 @@ async def search_products(shop_slug: str, query: str, limit: int = 5) -> dict:
             "shop": shop.name,
             "query": query,
             "count": len(matches),
-            "products": [_product_dict(shop, p) for p in matches],
+            "products": [_product_dict(shop, p, _window_percent(db, shop)) for p in matches],
         }
     finally:
         db.close()
@@ -133,7 +144,11 @@ async def get_stock(shop_slug: str, product_name: str) -> dict:
         result = "out_of_stock" if product.stock <= 0 else "answered"
         question = _record(db, shop, product_name, result, product.id)
         await _announce(shop, question, product.name)
-        return {"found": True, "shop": shop.name, "product": _product_dict(shop, product)}
+        return {
+            "found": True,
+            "shop": shop.name,
+            "product": _product_dict(shop, product, _window_percent(db, shop)),
+        }
     finally:
         db.close()
 

@@ -1,6 +1,7 @@
 """Request and response shapes for accounts, orders and the admin area."""
 
 from datetime import datetime
+from typing import Literal
 
 import re
 
@@ -20,7 +21,10 @@ class SignupIn(BaseModel):
     name: str = Field(default="", max_length=120)
     email: str
     password: str = Field(min_length=8, max_length=200)
-    shop_name: str = Field(min_length=1, max_length=160)
+    shop_name: str = Field(default="", max_length=160)
+    # merchant: an account with a shop of its own. buyer: a shopper's account,
+    # which owns no shop and sees the orders placed with its address.
+    account_type: Literal["merchant", "buyer"] = "merchant"
 
     _check_email = field_validator("email")(_email)
 
@@ -93,6 +97,17 @@ class MeOut(BaseModel):
     shop_slug: str | None = None
 
 
+class BuyerOrderOut(BaseModel):
+    id: int
+    shop_slug: str
+    shop_name: str
+    total: float
+    currency: str
+    status: str
+    created_at: datetime
+    token: str
+
+
 class OrderItemIn(BaseModel):
     product_id: int
     quantity: int = Field(ge=1, le=99)
@@ -104,6 +119,9 @@ class OrderIn(BaseModel):
     payment_reference: str = ""
     shipping_zone_id: int | None = None
     phone: str = Field(min_length=4, max_length=40)
+    email: str = Field(default="", max_length=255)
+    # The language the buyer is reading in, so the confirmation is in it.
+    lang: str = "ar"
     note: str = Field(default="", max_length=500)
     items: list[OrderItemIn] = Field(min_length=1)
 
@@ -112,12 +130,15 @@ class OrderItemOut(BaseModel):
     name: str
     price: float
     quantity: int
+    # Enough to let the buyer change the quantity of a line they own.
+    product_id: int | None = None
 
 
 class OrderOut(BaseModel):
     id: int
     buyer_name: str
     buyer_phone: str
+    buyer_email: str = ""
     note: str
     total: float
     status: str
@@ -134,6 +155,16 @@ class OrderOut(BaseModel):
     token: str = ""
     created_at: datetime
     items: list[OrderItemOut]
+
+
+class OrderEditIn(BaseModel):
+    """What a buyer or the merchant may change on an order before it is fulfilled."""
+
+    name: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, max_length=40)
+    email: str | None = Field(default=None, max_length=255)
+    note: str | None = Field(default=None, max_length=500)
+    items: list[OrderItemIn] | None = None
 
 
 class OrderStatusOut(BaseModel):
@@ -159,6 +190,24 @@ class OrderStatusOut(BaseModel):
     items: list[OrderItemOut]
 
 
+class DiscountIn(BaseModel):
+    percent: int = Field(ge=1, le=90)
+    starts_at: datetime
+    ends_at: datetime
+    label_ar: str = Field(default="", max_length=120)
+    label_en: str = Field(default="", max_length=120)
+
+
+class DiscountOut(BaseModel):
+    id: int
+    percent: int
+    label_ar: str = ""
+    label_en: str = ""
+    starts_at: datetime
+    ends_at: datetime
+    state: str
+
+
 class PublicShopOut(BaseModel):
     slug: str
     name: str
@@ -174,7 +223,17 @@ class PublicShopOut(BaseModel):
     policy_en: str = ""
     instapay_handle: str = ""
     vodafone_cash: str = ""
+    # The store's own face, shown in the header, the hero and the page metadata.
+    badge: str = ""
+    hero_product_id: int | None = None
+    tagline: str = ""
+    tagline_ar: str = ""
+    tagline_en: str = ""
+    logo: str = ""
     zones: list[dict] = []
+    # The window running right now, if any: the page shows the old price beside
+    # the new one while it lasts.
+    discount: dict | None = None
     products: list[dict]
 
 

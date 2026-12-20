@@ -1,5 +1,6 @@
 import secrets
 from datetime import datetime, timezone
+from typing import Optional
 from decimal import Decimal
 
 from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint
@@ -45,6 +46,25 @@ class OtpCode(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
+class Discount(Base):
+    """A price window: a percentage off the whole shop between two moments.
+
+    Nothing flips a flag when the window closes. The price is worked out from
+    the clock on every read, so an ended window stops applying by itself.
+    """
+
+    __tablename__ = "discounts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    percent: Mapped[int] = mapped_column(Integer, default=10)
+    label_ar: Mapped[str] = mapped_column(String(120), default="")
+    label_en: Mapped[str] = mapped_column(String(120), default="")
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Order(Base):
     __tablename__ = "orders"
 
@@ -52,6 +72,8 @@ class Order(Base):
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
     buyer_name: Mapped[str] = mapped_column(String(120))
     buyer_phone: Mapped[str] = mapped_column(String(40))
+    # Where the order confirmation goes. Empty when the buyer did not leave one.
+    buyer_email: Mapped[str] = mapped_column(String(255), default="")
     note: Mapped[str] = mapped_column(Text, default="")
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     # new | preparing | out_for_delivery | delivered | cancelled
@@ -121,6 +143,12 @@ class Shop(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     owner: Mapped[User] = relationship(back_populates="shops")
+    plan_row: Mapped[Optional["ShopPlan"]] = relationship(
+        back_populates="shop", uselist=False, cascade="all, delete-orphan"
+    )
+    branding: Mapped[Optional["ShopBranding"]] = relationship(
+        back_populates="shop", uselist=False, cascade="all, delete-orphan"
+    )
     products: Mapped[list["Product"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
     orders: Mapped[list["Order"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
     zones: Mapped[list["ShippingZone"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
@@ -145,6 +173,35 @@ class Shop(Base):
 
     def contact_for(self, lang: str) -> str:
         return (self.contact_en or self.contact) if lang == "en" else self.contact
+
+    # The store's own face lives in shop_branding, so these read through it and
+    # every response model can carry the fields without a join in the caller.
+    @property
+    def badge(self) -> str:
+        return self.branding.badge if self.branding else ""
+
+    @property
+    def tagline_ar(self) -> str:
+        return self.branding.tagline_ar if self.branding else ""
+
+    @property
+    def tagline_en(self) -> str:
+        return self.branding.tagline_en if self.branding else ""
+
+    @property
+    def has_logo(self) -> bool:
+        return bool(self.branding and self.branding.logo_data)
+
+    @property
+    def hero_product_id(self) -> int | None:
+        return self.branding.hero_product_id if self.branding else None
+
+    @property
+    def logo_version(self) -> int:
+        branding = self.branding
+        if branding is None or branding.updated_at is None:
+            return 0
+        return int(branding.updated_at.timestamp())
 
 
 class ShippingZone(Base):
@@ -227,3 +284,76 @@ class Question(Base):
     source: Mapped[str] = mapped_column(String(24), default="mcp")
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ShopBranding(Base):
+    """The store's own face: a logo image, the initials badge, a short description.
+
+    Kept in its own table so the shops table needs no migration on a live
+    database: create_all adds this table wherever the app runs.
+    """
+
+    __tablename__ = "shop_branding"
+
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), primary_key=True)
+    badge: Mapped[str] = mapped_column(String(8), default="")
+    tagline_ar: Mapped[str] = mapped_column(String(200), default="")
+    tagline_en: Mapped[str] = mapped_column(String(200), default="")
+    logo_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    logo_type: Mapped[str] = mapped_column(String(60), default="")
+    # The product the merchant wants on the shop's hero, or empty for the first
+    # in-stock one.
+    hero_product_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    shop: Mapped["Shop"] = relationship(back_populates="branding")
+
+    def tagline_for(self, lang: str) -> str:
+        return (self.tagline_en or self.tagline_ar) if lang == "en" else self.tagline_ar
+
+
+class ShopSlug(Base):
+    """A slug the shop used to answer on, so an old link still lands on it."""
+
+    __tablename__ = "shop_slugs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ShopPlan(Base):
+    """Which tier a shop is on. Its own table, so the shops table needs no migration."""
+
+    __tablename__ = "shop_plans"
+
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), primary_key=True)
+    # free | pro
+    plan: Mapped[str] = mapped_column(String(16), default="free")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Empty means the plan does not expire.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    shop: Mapped["Shop"] = relationship(back_populates="plan_row")
+
+
+class PlanRequest(Base):
+    """A merchant's claim that they paid by transfer, waiting for an admin to approve it."""
+
+    __tablename__ = "plan_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    plan: Mapped[str] = mapped_column(String(16), default="pro")
+    # instapay | vodafone_cash
+    method: Mapped[str] = mapped_column(String(20), default="instapay")
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    reference: Mapped[str] = mapped_column(String(120), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    # pending | approved | rejected
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by: Mapped[str] = mapped_column(String(160), default="")

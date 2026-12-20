@@ -16,7 +16,7 @@ def call(tool: str, arguments: dict) -> dict:
 
 
 def test_search_products_finds_a_real_product():
-    payload = call("search_products", {"shop_slug": "demo-shop", "query": "فيتامين سي"})
+    payload = call("search_products", {"shop_slug": "dokkan", "query": "فيتامين سي"})
     assert payload["count"] >= 1
     first = payload["products"][0]
     assert "فيتامين" in first["name"]
@@ -25,28 +25,28 @@ def test_search_products_finds_a_real_product():
 
 
 def test_search_products_returns_empty_for_unknown_item():
-    payload = call("search_products", {"shop_slug": "demo-shop", "query": "retinol night cream"})
+    payload = call("search_products", {"shop_slug": "dokkan", "query": "retinol night cream"})
     assert payload["count"] == 0
     assert payload["products"] == []
 
 
 def test_get_stock_reports_live_stock_and_out_of_stock():
-    payload = call("get_stock", {"shop_slug": "demo-shop", "product_name": "Lip balm"})
+    payload = call("get_stock", {"shop_slug": "dokkan", "product_name": "Lip balm"})
     assert payload["found"] is True
     assert payload["product"]["in_stock"] is False
     assert payload["product"]["stock"] == 0
 
-    payload = call("get_stock", {"shop_slug": "demo-shop", "product_name": "غسول وجه لطيف"})
+    payload = call("get_stock", {"shop_slug": "dokkan", "product_name": "غسول وجه لطيف"})
     assert payload["product"]["in_stock"] is True
 
 
 def test_get_stock_on_unknown_product():
-    payload = call("get_stock", {"shop_slug": "demo-shop", "product_name": "hair dye blue"})
+    payload = call("get_stock", {"shop_slug": "dokkan", "product_name": "hair dye blue"})
     assert payload["found"] is False
 
 
 def test_get_policy_returns_delivery_rules():
-    payload = call("get_policy", {"shop_slug": "demo-shop"})
+    payload = call("get_policy", {"shop_slug": "dokkan"})
     assert payload["city"] == "المنصورة"
     assert "طلخا" in payload["policy"]
     assert payload["product_count"] >= 15

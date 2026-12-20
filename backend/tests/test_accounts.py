@@ -81,11 +81,11 @@ def test_password_reset_by_code(client, email_delivery):
 
 
 def test_a_buyer_order_lands_on_the_owner_dashboard(client, auth):
-    products = client.get("/api/shops/demo-shop/products", headers=auth).json()
+    products = client.get("/api/shops/dokkan/products", headers=auth).json()
     in_stock = next(p for p in products if p["stock"] > 0)
 
     placed = client.post(
-        "/api/public/shops/demo-shop/orders",
+        "/api/public/shops/dokkan/orders",
         json={
             "name": "Sara",
             "phone": "01000000000",
@@ -98,19 +98,19 @@ def test_a_buyer_order_lands_on_the_owner_dashboard(client, auth):
     assert order["total"] == in_stock["price"] * 2
     assert order["status"] == "new"
 
-    listed = client.get("/api/shops/demo-shop/orders", headers=auth).json()
+    listed = client.get("/api/shops/dokkan/orders", headers=auth).json()
     assert any(row["id"] == order["id"] for row in listed)
 
-    confirmed = client.patch(f"/api/shops/demo-shop/orders/{order['id']}", json={"status": "preparing"}, headers=auth)
+    confirmed = client.patch(f"/api/shops/dokkan/orders/{order['id']}", json={"status": "preparing"}, headers=auth)
     assert confirmed.status_code == 200
     assert confirmed.json()["status"] == "preparing"
 
 
 def test_an_out_of_stock_item_cannot_be_ordered(client, auth):
-    products = client.get("/api/shops/demo-shop/products", headers=auth).json()
+    products = client.get("/api/shops/dokkan/products", headers=auth).json()
     empty = next(p for p in products if p["stock"] == 0)
     response = client.post(
-        "/api/public/shops/demo-shop/orders",
+        "/api/public/shops/dokkan/orders",
         json={"name": "Sara", "phone": "0100", "note": "", "items": [{"product_id": empty["id"], "quantity": 1}]},
     )
     assert response.status_code == 409
@@ -126,42 +126,42 @@ def test_admin_area_is_for_admins_only(client, auth, email_delivery):
 
 
 def test_product_photo_round_trip(client, auth):
-    products = client.get("/api/shops/demo-shop/products", headers=auth).json()
+    products = client.get("/api/shops/dokkan/products", headers=auth).json()
     target = products[0]
 
     uploaded = client.post(
-        f"/api/shops/demo-shop/products/{target['id']}/image",
+        f"/api/shops/dokkan/products/{target['id']}/image",
         files={"file": ("photo.png", PNG, "image/png")},
         headers=auth,
     )
     assert uploaded.status_code == 200, uploaded.text
     assert uploaded.json()["has_image"] is True
 
-    image = client.get(f"/shops/demo-shop/products/{target['id']}/image")
+    image = client.get(f"/shops/dokkan/products/{target['id']}/image")
     assert image.status_code == 200
     assert image.headers["content-type"].startswith("image/")
 
-    public = client.get("/api/public/shops/demo-shop").json()
+    public = client.get("/api/public/shops/dokkan").json()
     row = next(p for p in public["products"] if p["id"] == target["id"])
-    assert row["image"].startswith(f"/shops/demo-shop/products/{target['id']}/image")
+    assert row["image"].startswith(f"/shops/dokkan/products/{target['id']}/image")
 
-    removed = client.delete(f"/api/shops/demo-shop/products/{target['id']}/image", headers=auth)
+    removed = client.delete(f"/api/shops/dokkan/products/{target['id']}/image", headers=auth)
     assert removed.status_code == 200
-    assert client.get(f"/shops/demo-shop/products/{target['id']}/image").status_code == 404
+    assert client.get(f"/shops/dokkan/products/{target['id']}/image").status_code == 404
 
 
 def test_a_hosted_photo_url_is_used_when_there_is_no_upload(client, auth):
-    products = client.get("/api/shops/demo-shop/products", headers=auth).json()
+    products = client.get("/api/shops/dokkan/products", headers=auth).json()
     target = products[1]
     # The demo seed may ship a photograph for this product; the case under test
     # is a product with no stored image at all.
-    client.delete(f"/api/shops/demo-shop/products/{target['id']}/image", headers=auth)
+    client.delete(f"/api/shops/dokkan/products/{target['id']}/image", headers=auth)
     patched = client.patch(
-        f"/api/shops/demo-shop/products/{target['id']}",
+        f"/api/shops/dokkan/products/{target['id']}",
         json={"image_url": "https://cdn.example.com/photo.jpg"},
         headers=auth,
     )
     assert patched.status_code == 200
-    public = client.get("/api/public/shops/demo-shop").json()
+    public = client.get("/api/public/shops/dokkan").json()
     row = next(p for p in public["products"] if p["id"] == target["id"])
     assert row["image"] == "https://cdn.example.com/photo.jpg"

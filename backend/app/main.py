@@ -10,7 +10,21 @@ from app.db import Base, engine
 from mcp.server.transport_security import TransportSecuritySettings
 
 from app.mcp_server import mcp_server
-from app.routers import admin, payments, whatsapp, auth, catalog, dashboard, live, orders, products, shops
+from app.routers import (
+    account,
+    admin,
+    auth,
+    catalog,
+    dashboard,
+    discounts,
+    live,
+    orders,
+    payments,
+    plans,
+    products,
+    shops,
+    whatsapp,
+)
 
 settings = get_settings()
 
@@ -55,12 +69,15 @@ app.add_middleware(
 )
 
 app.include_router(auth.router, prefix="/api")
+app.include_router(account.router, prefix="/api")
+app.include_router(discounts.router, prefix="/api")
 app.include_router(shops.router, prefix="/api")
 app.include_router(products.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(catalog.router)
 app.include_router(orders.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
+app.include_router(plans.router, prefix="/api")
 app.include_router(whatsapp.router)
 app.include_router(payments.router)
 app.include_router(live.router)
@@ -100,9 +117,31 @@ if STATIC_DIR.is_dir():
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> FileResponse:
-        """Everything that is not the API is the app: deep links like /shops/demo-shop work."""
+        """Everything that is not the API is the app: deep links like /shops/nadara work."""
         if path.startswith(("api/", "mcp")):
             raise HTTPException(status_code=404, detail="Not found")
+        # A shop that changed its address keeps answering on the old one.
+        if path == "shops" or path.startswith("shops/"):
+            from sqlalchemy import select as _select
+
+            from app.db import SessionLocal as _SessionLocal
+            from app.models import Shop as _Shop, ShopSlug as _ShopSlug
+
+            head, _, rest = path[len("shops/") :].partition("/") if path.startswith("shops/") else ("", "", "")
+            if head:
+                try:
+                    with _SessionLocal() as db:
+                        old = db.scalar(_select(_ShopSlug).where(_ShopSlug.slug == head))
+                        current = db.get(_Shop, old.shop_id) if old is not None else None
+                        target = current.slug if current is not None else None
+                except Exception:  # a redirect must never break the page
+                    target = None
+                if target:
+                    from fastapi.responses import RedirectResponse
+
+                    return RedirectResponse(
+                        f"/shops/{target}" + (f"/{rest}" if rest else ""), status_code=307
+                    )
         candidate = STATIC_DIR / path
         if path and candidate.is_file():
             return FileResponse(candidate)

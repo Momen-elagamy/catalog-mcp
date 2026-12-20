@@ -16,6 +16,8 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
   const [lang, setLang] = useState<Lang>(storedLang() ?? "ar");
   const t = translator(lang);
   const [mode, setMode] = useState<Mode>("signin");
+  // Two kinds of account: one that opens a shop, one that only shops.
+  const [accountType, setAccountType] = useState<"merchant" | "buyer">("merchant");
   const [name, setName] = useState("");
   const [shopName, setShopName] = useState("");
   const [email, setEmail] = useState("demo@catalog.dev");
@@ -85,7 +87,8 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
         name: name.trim(),
         email: email.trim(),
         password,
-        shop_name: shopName.trim() || name.trim() || "My shop",
+        shop_name: accountType === "merchant" ? shopName.trim() || name.trim() || "متجري" : "",
+        account_type: accountType,
       });
       if (sent.access_token) {
         // No email sender on this deployment: the account is already theirs.
@@ -139,6 +142,35 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
           </span>
         </div>
 
+        {(mode === "signin" || mode === "signup") && (
+          <div className="auth-tabs" role="group" aria-label={t("sign_in")}>
+            <button
+              type="button"
+              className={`auth-tab${mode === "signin" ? " is-on" : ""}`}
+              aria-pressed={mode === "signin"}
+              onClick={() => { setMode("signin"); setError(null); setNotice(null); }}
+            >
+              {t("sign_in")}
+            </button>
+            <button
+              type="button"
+              className={`auth-tab${mode === "signup" ? " is-on" : ""}`}
+              aria-pressed={mode === "signup"}
+              onClick={() => {
+                setMode("signup");
+                setError(null);
+                setNotice(null);
+                setName("");
+                setShopName("");
+                setEmail("");
+                setPassword("");
+              }}
+            >
+              {t("sign_up")}
+            </button>
+          </div>
+        )}
+
         {mode === "signin" && (
           <>
             <h1 className="auth-title">
@@ -171,9 +203,6 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
             {!googleReady && <p className="auth-hint">{t("google_off")}</p>}
 
             <div className="auth-links">
-              <button className="link-button" onClick={() => { setMode("signup"); setError(null); }}>
-                {t("sign_up")}
-              </button>
               <button className="link-button" onClick={() => { setMode("forgot"); setError(null); }}>
                 {t("forgot")}
               </button>
@@ -183,19 +212,37 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
 
         {mode === "signup" && (
           <>
-            <h1 className="auth-title">{t("sign_up")}</h1>
-            <p className="auth-sub">
-              {lang === "ar" ? "يبدأ حسابك بكتالوج خاص به من اللحظة الأولى." : "Your account starts with its own empty catalogue."}
-            </p>
+            <div className="auth-types" role="group" aria-label={t("account_type_label")}>
+              <button
+                type="button"
+                className={`auth-type-card${accountType === "merchant" ? " is-on" : ""}`}
+                aria-pressed={accountType === "merchant"}
+                onClick={() => setAccountType("merchant")}
+              >
+                <span className="auth-type-name">{t("signup_merchant")}</span>
+                <span className="auth-type-hint">{t("signup_merchant_hint")}</span>
+              </button>
+              <button
+                type="button"
+                className={`auth-type-card${accountType === "buyer" ? " is-on" : ""}`}
+                aria-pressed={accountType === "buyer"}
+                onClick={() => setAccountType("buyer")}
+              >
+                <span className="auth-type-name">{t("signup_buyer")}</span>
+                <span className="auth-type-hint">{t("signup_buyer_hint")}</span>
+              </button>
+            </div>
             <form className="form" onSubmit={submitSignUp}>
               <label className="field">
                 <span className="field-label">{t("your_name_label")}</span>
                 <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
               </label>
-              <label className="field">
-                <span className="field-label">{t("shop_name")}</span>
-                <input className="input" value={shopName} onChange={(event) => setShopName(event.target.value)} />
-              </label>
+              {accountType === "merchant" && (
+                <label className="field">
+                  <span className="field-label">{t("shop_name")}</span>
+                  <input className="input" value={shopName} onChange={(event) => setShopName(event.target.value)} />
+                </label>
+              )}
               <label className="field">
                 <span className="field-label">{t("email")}</span>
                 <input className="input" value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
@@ -209,11 +256,6 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 {busy ? "…" : t("sign_up")}
               </button>
             </form>
-            <div className="auth-links">
-              <button className="link-button" onClick={() => setMode("signin")}>
-                {t("back_to_sign_in")}
-              </button>
-            </div>
           </>
         )}
 

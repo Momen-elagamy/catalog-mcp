@@ -14,12 +14,16 @@ const base = (size: number) => ({
 });
 
 export function BrandMark({ size = 22 }: IconProps) {
+  // The Dokkan lockup from the brand kit: mark and wordmark in one outline.
+  // Both scripts are rendered and CSS shows the one that matches the page.
+  const height = Math.round(size * 1.3);
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <rect x="1" y="1" width="22" height="22" rx="6" fill="var(--mark-bg)" />
-      <path d="M7 8.5h7.5M7 12h10M7 15.5h5" stroke="var(--mark-ink)" strokeWidth="1.7" strokeLinecap="round" />
-      <circle cx="17.5" cy="15.5" r="1.9" fill="var(--mark-dot)" />
-    </svg>
+    <span className="brand-lockup-wrap" aria-hidden="true">
+      <img className="brand-lockup brand-lockup-ar lockup-ink" src="/brand/dokkan-lockup-ar-ink.svg" height={height} alt="" />
+      <img className="brand-lockup brand-lockup-en lockup-ink" src="/brand/dokkan-lockup-en-ink.svg" height={height} alt="" />
+      <img className="brand-lockup brand-lockup-ar lockup-reverse" src="/brand/dokkan-lockup-ar-reverse.svg" height={height} alt="" />
+      <img className="brand-lockup brand-lockup-en lockup-reverse" src="/brand/dokkan-lockup-en-reverse.svg" height={height} alt="" />
+    </span>
   );
 }
 
@@ -111,6 +115,15 @@ export function LogOutIcon({ size = 17 }: IconProps) {
     <svg {...base(size)}>
       <path d="M15 4.5h2.5A2.5 2.5 0 0120 7v10a2.5 2.5 0 01-2.5 2.5H15" />
       <path d="M10 8l-4 4 4 4M6 12h9" />
+    </svg>
+  );
+}
+
+export function UserIcon({ size = 16 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5" />
     </svg>
   );
 }

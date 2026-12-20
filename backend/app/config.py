@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     # or reset a password for an address they do not own.
     otp_debug: bool = False
     resend_api_key: str = ""
+    # Transactional mail: the same provider list as the codes, plus Brevo.
+    # Empty means "whatever OTP_PROVIDER says".
+    mail_provider: str = ""  # console | resend | smtp | brevo
+    mail_from_email: str = ""
+    mail_from_name: str = ""
+    brevo_api_key: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
@@ -52,6 +58,8 @@ class Settings(BaseSettings):
     whatsapp_token: str = ""
     whatsapp_phone_id: str = ""
     whatsapp_verify_token: str = "catalog-mcp-verify"
+    # The approved template used for business-initiated messages (order updates).
+    whatsapp_template_order: str = ""
 
     # Delivery. manual means the shop types its own tracking number.
     shipping_provider: str = "manual"  # manual | bosta

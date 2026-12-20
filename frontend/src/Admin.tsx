@@ -22,6 +22,8 @@ export default function Admin({ lang }: Props) {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [plans, setPlans] = useState<Awaited<ReturnType<typeof api.adminPlanRequests>>>([]);
+  const [planBusy, setPlanBusy] = useState<number | null>(null);
 
   async function load() {
     try {
@@ -34,7 +36,23 @@ export default function Admin({ lang }: Props) {
 
   useEffect(() => {
     load();
+    api
+      .adminPlanRequests()
+      .then(setPlans)
+      .catch(() => setPlans([]));
   }, []);
+
+  async function decidePlan(id: number, approve: boolean) {
+    setPlanBusy(id);
+    try {
+      await api.decidePlan(id, approve);
+      setPlans(await api.adminPlanRequests());
+    } catch (err) {
+      setError(errorText(err, lang));
+    } finally {
+      setPlanBusy(null);
+    }
+  }
 
   async function toggle(ownerId: number, disabled: boolean) {
     setBusy(ownerId);
@@ -82,6 +100,50 @@ export default function Admin({ lang }: Props) {
           <div className="kpi-label">{t("orders")}</div>
           <div className="kpi-value">{data?.orders ?? 0}</div>
         </div>
+      </section>
+
+      <section className="panel" style={{ marginBottom: 16 }}>
+        <div className="panel-head">
+          <div className="panel-title">{t("admin_plans")}</div>
+          <span className="chip">{plans.length}</span>
+        </div>
+        {plans.length === 0 ? (
+          <p className="small" style={{ padding: 14 }}>{t("admin_plans_empty")}</p>
+        ) : (
+          <div className="table">
+            {(plans).map((request) => (
+              <div className="tr row admin-row" key={request.id}>
+                <span className="cell-name">
+                  <span className="name-text">{request.shop_name || request.shop_slug}</span>
+                  <span className="cell-cat">/{request.shop_slug}</span>
+                </span>
+                <span className="admin-owner mono" dir="ltr">{request.reference}</span>
+                <span className="cell-num right" data-label={t("plan_method")}>
+                  {methodLabel(request.method, t)}
+                </span>
+                <span className="cell-num right" data-label={t("total")}>
+                  {request.amount}
+                </span>
+                <span className="admin-status">
+                  <button
+                    className="btn btn-primary admin-toggle"
+                    onClick={() => decidePlan(request.id, true)}
+                    disabled={planBusy === request.id}
+                  >
+                    {t("admin_approve")}
+                  </button>
+                  <button
+                    className="btn btn-quiet admin-toggle"
+                    onClick={() => decidePlan(request.id, false)}
+                    disabled={planBusy === request.id}
+                  >
+                    {t("admin_reject")}
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="table">

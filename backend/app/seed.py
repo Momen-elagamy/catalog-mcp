@@ -35,17 +35,17 @@ def _seed_image(name: str) -> tuple[bytes, str] | None:
     return None
 
 SHOP = {
-    "slug": "demo-shop",
-    "name_ar": "المتجر التجريبي",
-    "name_en": "Demo shop",
+    "slug": "dokkan",
+    "name_ar": "دكان",
+    "name_en": "Dokkan",
     "city_ar": "المنصورة",
     "city_en": "Mansoura",
     "currency": "EGP",
     "contact": "واتساب ‎+20 100 000 0000",
     "contact_en": "WhatsApp ‎+20 100 000 0000",
     # Placeholder Meta business number id; the demo webhook maps to this shop.
-    "whatsapp_phone_id": "demo-shop-number",
-    "instapay_handle": "demo-shop@instapay",
+    "whatsapp_phone_id": "dokkan-number",
+    "instapay_handle": "dokkan@instapay",
     "vodafone_cash": "0100 000 0000",
     "policy": (
         "التوصيل داخل المنصورة وطلخا خلال 1-2 يوم، 25 ج.م. الدفع عند الاستلام. "

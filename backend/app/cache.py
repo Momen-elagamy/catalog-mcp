@@ -47,6 +47,9 @@ def build_catalog(db: Session, shop: Shop) -> dict:
     products = db.scalars(
         select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name_ar)
     ).all()
+    from app.discounts import active_discount, sale_price
+
+    window = active_discount(db, shop.id)
     items = [
         {
             "id": p.id,
@@ -59,7 +62,8 @@ def build_catalog(db: Session, shop: Shop) -> dict:
             "category": p.category_ar,
             "category_ar": p.category_ar,
             "category_en": p.category_en,
-            "price": float(p.price),
+            "price": float(sale_price(p.price, window.percent)) if window else float(p.price),
+            "price_was": float(p.price) if window else None,
             "currency": shop.currency,
             "in_stock": p.stock > 0,
             "stock": p.stock,
@@ -82,6 +86,16 @@ def build_catalog(db: Session, shop: Shop) -> dict:
             "policy": shop.policy,
             "policy_en": shop.policy_en,
         },
+        "discount": (
+            {
+                "percent": window.percent,
+                "label_ar": window.label_ar,
+                "label_en": window.label_en,
+                "ends_at": window.ends_at.isoformat(),
+            }
+            if window
+            else None
+        ),
         "product_count": len(items),
         "in_stock_count": sum(1 for i in items if i["in_stock"]),
         "products": items,

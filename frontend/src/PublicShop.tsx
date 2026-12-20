@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { api, type Order, type PublicShop as ShopData } from "./api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, getToken, type Order, type PublicShop as ShopData } from "./api";
 import { Photo } from "./art";
 import { applyLang, categoryLabel, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import LangSwitch from "./LangSwitch";
-import { MoonIcon, PlusIcon, SunIcon, XIcon } from "./icons";
+import { BrandMark, CheckIcon, MoonIcon, PlusIcon, SunIcon, UserIcon, XIcon } from "./icons";
+import { useReveal } from "./reveal";
 import { initials, pick } from "./text";
 
 type Props = {
@@ -15,6 +16,47 @@ type Props = {
 };
 
 type Line = { id: number; name: string; price: number; quantity: number };
+/** One step down on a cart line: at one unit the line leaves the cart. */
+function item_quantity_step(lines: Line[], id: number): Line[] {
+  return lines
+    .map((line) => (line.id === id ? { ...line, quantity: line.quantity - 1 } : line))
+    .filter((line) => line.quantity > 0);
+}
+
+
+
+/** The tab title, the description a link preview shows, and the favicon. */
+function applyShopMeta(name: string, description: string, logo: string) {
+  document.title = description ? `${name} · ${description}` : name;
+  const head = document.head;
+  const setMeta = (attr: "name" | "property", key: string, content: string) => {
+    let tag = head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+    if (!tag) {
+      tag = document.createElement("meta");
+      tag.setAttribute(attr, key);
+      head.appendChild(tag);
+    }
+    tag.setAttribute("content", content);
+  };
+  setMeta("name", "description", description || name);
+  setMeta("property", "og:title", name);
+  setMeta("property", "og:description", description || name);
+  if (logo) setMeta("property", "og:image", new URL(logo, window.location.origin).toString());
+
+  let icon = head.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!icon) {
+    icon = document.createElement("link");
+    icon.rel = "icon";
+    head.appendChild(icon);
+  }
+  if (logo) {
+    icon.type = "image/png";
+    icon.href = logo;
+  } else {
+    icon.removeAttribute("type");
+    icon.href = "/favicon.svg";
+  }
+}
 
 function whatsappNumber(contact: string): string {
   const digits = contact.replace(/[^\d]/g, "");
@@ -29,11 +71,27 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
   const [cart, setCart] = useState<Line[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  // A shop owner may open their own shop page: then the header offers the way
+  // back into the dashboard instead of a sign-in they already have.
+  const [signedIn] = useState(() => Boolean(getToken()));
+  const [justAdded, setJustAdded] = useState<number | null>(null);
+  useReveal([shop?.slug, query, filter, lang]);
+  const [pulse, setPulse] = useState(false);
+  const addTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (addTimer.current) window.clearTimeout(addTimer.current); }, []);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [checkout, setCheckout] = useState(false);
-  const [buyer, setBuyer] = useState({ name: "", phone: "", note: "" });
+  const [buyer, setBuyer] = useState({ name: "", phone: "", email: "", note: "" });
+  // What this shop can actually be paid with: cash on delivery always, a wallet
+  // only when the shop has published a handle for it. Card is not live, so it is
+  // never offered.
+  const payOptions = [
+    { value: "cod", label: t("pay_cod") },
+    ...(shop?.instapay_handle ? [{ value: "instapay", label: t("pay_instapay") }] : []),
+    ...(shop?.vodafone_cash ? [{ value: "vodafone_cash", label: t("pay_vodafone") }] : []),
+  ];
   const [placed, setPlaced] = useState<Order | null>(null);
   const [methods, setMethods] = useState<string[]>(["cod"]);
   const [payMethod, setPayMethod] = useState("cod");
@@ -46,6 +104,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   useEffect(() => {
     applyLang(lang);
   }, [lang]);
+
+  // The store's own name and description drive the tab title and link preview.
+  useEffect(() => {
+    if (!shop) return;
+    const name = pick(lang, shop.name_ar || shop.name, shop.name_en);
+    const short = pick(lang, shop.tagline_ar || shop.tagline || "", shop.tagline_en || "");
+    applyShopMeta(name, short || pick(lang, shop.policy, shop.policy_en), shop.logo || "");
+  }, [shop, lang]);
 
   useEffect(() => {
     api
@@ -72,6 +138,15 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
   function add(productId: number, name: string, price: number) {
+    // Adding is a moment, not a silent state change: the button answers, and
+    // the cart gives one short pulse so the eye can follow the product there.
+    setJustAdded(productId);
+    setPulse(true);
+    if (addTimer.current) window.clearTimeout(addTimer.current);
+    addTimer.current = window.setTimeout(() => {
+      setJustAdded(null);
+      setPulse(false);
+    }, 1300);
     setCart((prev) => {
       const existing = prev.find((line) => line.id === productId);
       if (existing) {
@@ -102,6 +177,8 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
       const order = await api.placeOrder(slug, {
         name: buyer.name.trim(),
         phone: buyer.phone.trim(),
+        email: buyer.email.trim(),
+        lang,
         note: buyer.note.trim(),
         payment_method: payMethod,
         payment_reference: paymentRef.trim(),
@@ -129,6 +206,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
     );
   }
 
+  const tagline = shop ? pick(lang, shop.tagline_ar || shop.tagline || "", shop.tagline_en || "") : "";
   const wa = whatsappNumber(pick(lang, shop.contact, shop.contact_en));
   const waText = encodeURIComponent(
     placed
@@ -136,42 +214,70 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
       : cart.map((line) => `${line.quantity} x ${line.name}`).join("\n")
   );
 
-  // The hero shows one real product from this shop, in stock when possible.
+  // The hero shows the product the merchant picked, else the first real one in
+  // stock: never a placeholder.
+  const chosen = shop.products.find((product) => product.id === shop.hero_product_id && product.image);
   const featured =
+    chosen ??
     shop.products.find((product) => product.image && product.stock > 0) ??
     shop.products.find((product) => product.image) ??
     null;
+  const heroPicks = featured
+    ? [
+        featured,
+        ...shop.products
+          .filter((product) => product.id !== featured.id && product.image && product.stock > 0)
+          .slice(0, 1),
+      ]
+    : [];
 
-  // The kinds of thing this shop actually sells, taken from its own catalogue.
-  const kinds = Array.from(
-    new Set(
-      shop.products.map((product) =>
-        categoryLabel(pick(lang, product.category_ar || product.category, product.category_en), lang)
-      )
-    )
-  )
-    .filter(Boolean)
-    .slice(0, 3);
 
   return (
     <div className="shop-page" dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="shop-head">
         <div className="shop-head-inner">
           <div className="shop-brand">
-            <span className="shop-mark">{initials(pick(lang, shop.name_ar || shop.name, shop.name_en))}</span>
-            <div>
-              <div className="shop-title">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</div>
-              <div className="shop-meta-line">
-                {[pick(lang, shop.city_ar || shop.city, shop.city_en), `${shop.products.length} ${t("products")}`]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </div>
-            </div>
+            {shop.logo ? (
+              <span className="shop-mark">
+                <img src={shop.logo} alt="" />
+              </span>
+            ) : (
+              // The kit's mark and the shop's own word, set as one unit the way
+              // the kit sets its lockup: mark first, word beside it, one gap.
+              <span className="shop-lockup">
+                <img className="shop-lockup-mark lockup-ink" src="/brand/dokkan-mark-ink.svg" alt="" />
+                <img className="shop-lockup-mark lockup-reverse" src="/brand/dokkan-mark-reverse.svg" alt="" />
+                <span className="shop-lockup-name">
+                  {pick(lang, shop.name_ar || shop.name, shop.name_en)}
+                </span>
+              </span>
+            )}
+            <span className="shop-meta-line">
+              {[pick(lang, shop.city_ar || shop.city, shop.city_en), `${shop.products.length} ${t("products")}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
           </div>
           <div className="shop-head-actions">
-            <button className="btn btn-primary cart-button" onClick={() => setCartOpen(true)}>
+            <a className="head-auth" href={signedIn ? "/" : "/?signin=1"}>
+              <UserIcon size={15} />
+              <span className="head-auth-long">
+                {signedIn ? t("head_account") : t("head_sign_in")}
+              </span>
+              <span className="head-auth-short">
+                {signedIn ? t("head_account_short") : t("head_sign_in_short")}
+              </span>
+            </a>
+            <button
+              className={`btn btn-primary cart-button${pulse ? " is-bumped" : ""}`}
+              onClick={() => setCartOpen(true)}
+            >
               {t("cart")}
-              {count > 0 && <span className="cart-count">{count}</span>}
+              {count > 0 && (
+                <span className="cart-count" key={count}>
+                  {count}
+                </span>
+              )}
             </button>
             <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
               {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
@@ -183,22 +289,43 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
 
       <div className="shop-shell">
         {placed ? (
-          <section className="order-done">
-            <p className="order-done-title">{t("order_sent")}</p>
-            <p className="muted">{t("order_sent_copy")}</p>
-            <p className="order-done-number">
-              #{placed.id} · {placed.total} {currencyLabel(shop.currency, lang)}
-            </p>
-            <ul className="order-done-items">
+          <section className="receipt">
+            <div className="receipt-head">
+              <span className="receipt-check" aria-hidden="true">
+                <svg className="tick" width="26" height="26" viewBox="0 0 24 24" fill="none">
+                  <path
+                    className="tick-path"
+                    d="M5.5 12.6l4.1 4.1L18.8 7.4"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <p className="receipt-kicker">{t("order_sent")}</p>
+              <p className="receipt-number">#{placed.id}</p>
+              <p className="receipt-copy">{t("order_sent_copy")}</p>
+            </div>
+
+            <ul className="receipt-items">
               {placed.items.map((item) => (
                 <li key={item.name}>
-                  <span>
-                    {item.quantity} × {item.name}
+                  <span className="receipt-item-name">
+                    <b className="mono">{item.quantity}×</b> {item.name}
                   </span>
                   <span className="mono">{item.price * item.quantity}</span>
                 </li>
               ))}
             </ul>
+
+            <div className="receipt-total">
+              <span>{t("total")}</span>
+              <b className="mono">
+                {placed.total} {currencyLabel(shop.currency, lang)}
+              </b>
+            </div>
+
             {(placed.payment_method === "instapay" || placed.payment_method === "vodafone_cash") && (
               <div className="proof-box">
                 {placed.has_proof ? (
@@ -231,33 +358,40 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 {proofNote && <p className="faint small">{proofNote}</p>}
               </div>
             )}
-            <div className="order-done-actions">
-              {wa && (
-                <a className="btn btn-primary" href={`https://wa.me/${wa}?text=${waText}`} target="_blank" rel="noreferrer">
-                  {t("whatsapp")}
-                </a>
-              )}
+
+            <div className="receipt-actions">
               {placed.token && (
-                <a className="btn btn-secondary" href={`/shops/${shop.slug}/order/${placed.token}`}>
+                <a className="btn btn-primary receipt-track" href={`/shops/${shop.slug}/order/${placed.token}`}>
                   {t("track_order")}
                 </a>
               )}
-              <button className="btn btn-secondary" onClick={() => setPlaced(null)}>
+              {wa && (
+                <a className="btn btn-secondary" href={`https://wa.me/${wa}?text=${waText}`} target="_blank" rel="noreferrer">
+                  {t("whatsapp")}
+                </a>
+              )}
+              <button className="btn btn-quiet" onClick={() => setPlaced(null)}>
                 {t("order_again")}
               </button>
             </div>
+
+            <p className="receipt-note">{t("receipt_keep")}</p>
           </section>
         ) : (
           <>
-            <section className="shop-hero">
-              <div className="shop-hero-copy">
-                <p className="shop-hero-eyebrow">
-                  {(kinds.length ? kinds : [pick(lang, shop.city_ar || shop.city, shop.city_en)])
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
+            <section className="shop-hero" data-reveal>
+              <div className="shop-hero-copy" data-reveal>
+                <p className="shop-hero-eyebrow">{t("shop_eyebrow")}</p>
+                {shop.discount && (
+                  <p className="shop-hero-sale">
+                    {pick(lang, shop.discount.label_ar, shop.discount.label_en) || t("sale")} ·{" "}
+                    {lang === "ar" ? `خصم ${shop.discount.percent}%` : `${shop.discount.percent}% off`}
+                  </p>
+                )}
                 <h1 className="shop-hero-title">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</h1>
-                <p className="shop-hero-sub">{pick(lang, shop.policy, shop.policy_en)}</p>
+                <p className="shop-hero-sub">
+                  {tagline || pick(lang, shop.policy, shop.policy_en)}
+                </p>
                 <div className="shop-hero-actions">
                   <a className="btn btn-primary shop-hero-cta" href="#products">
                     {t("shop_now")}
@@ -269,49 +403,55 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   )}
                 </div>
               </div>
+              <div className="shop-hero-art" aria-hidden="true">
+                <span className="hero-dots" />
+                <span className="hero-cross hero-cross-a" />
+                <span className="hero-cross hero-cross-b" />
+                <img className="hero-watermark" src="/brand/dokkan-mark-reverse.svg" alt="" />
+              </div>
               {featured && (
-                <div className="shop-hero-media">
-                  <Photo
-                    src={featured.image}
-                    className="shop-hero-photo"
-                    label={pick(lang, featured.name_ar || featured.name, featured.name_en)}
-                  />
-                  <div className="hero-card">
-                    <p className="hero-card-name">{pick(lang, featured.name_ar || featured.name, featured.name_en)}</p>
-                    <p className="hero-card-cat">
-                      {categoryLabel(
-                        pick(lang, featured.category_ar || featured.category, featured.category_en),
-                        lang
-                      )}
-                    </p>
-                    <div className="hero-card-foot">
-                      <span className="hero-card-price">
-                        <span className="cur">{currencyLabel(shop.currency, lang)}</span>
-                        <b>{featured.price}</b>
-                      </span>
-                      {featured.stock > 0 ? (
-                        <button
-                          className="btn hero-card-add"
-                          onClick={() =>
-                            add(
-                              featured.id,
-                              pick(lang, featured.name_ar || featured.name, featured.name_en),
-                              featured.price
-                            )
-                          }
-                        >
-                          {t("add")}
-                        </button>
-                      ) : (
-                        <span className="chip chip-out">{t("out")}</span>
-                      )}
-                    </div>
-                  </div>
+                <div className="hero-cards" data-reveal style={{ ["--i" as string]: 1 }}>
+                  {heroPicks.map((item) => (
+                    <article className="hero-card" key={item.id}>
+                      {item.image && <img className="hero-card-thumb" src={item.image} alt="" loading="lazy" />}
+                      <div className="hero-card-body">
+                        <p className="hero-card-name">{pick(lang, item.name_ar || item.name, item.name_en)}</p>
+                        <p className="hero-card-cat">
+                          {categoryLabel(pick(lang, item.category_ar || item.category, item.category_en), lang)}
+                        </p>
+                        <div className="hero-card-foot">
+                          <span className="hero-card-price">
+                            <span className="cur">{currencyLabel(shop.currency, lang)}</span>
+                            <b>{item.price}</b>
+                            {item.price_was != null && <s className="price-was">{item.price_was}</s>}
+                          </span>
+                          {item.stock > 0 ? (
+                            <button
+                              className={`btn hero-card-add${justAdded === item.id ? " is-added" : ""}`}
+                              onClick={() =>
+                                add(item.id, pick(lang, item.name_ar || item.name, item.name_en), item.price)
+                              }
+                            >
+                              {justAdded === item.id ? (
+                                <>
+                                  <CheckIcon size={13} /> {t("added_check")}
+                                </>
+                              ) : (
+                                t("add")
+                              )}
+                            </button>
+                          ) : (
+                            <span className="chip chip-out">{t("out")}</span>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
               )}
             </section>
 
-            <section className="ask-card">
+            <section className="ask-card" data-reveal>
               <label className="ask-label">{t("ask_shop")}</label>
               <div className="ask-row">
                 <input
@@ -343,7 +483,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   type="search"
                 />
               </label>
-              <div className="filters" role="group">
+              <div className="filters" role="group" data-reveal>
                 <button className={filter === "all" ? "filter on" : "filter"} onClick={() => setFilter("all")}>
                   {t("all")}
                 </button>
@@ -362,10 +502,15 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               </p>
             ) : (
               <div className="product-grid">
-                {visible.map((product) => {
+                {visible.map((product, index) => {
                   const line = cart.find((item) => item.id === product.id);
                   return (
-                    <article className="product-card" key={product.id}>
+                    <article
+                      className="product-card"
+                      key={product.id}
+                      data-reveal
+                      style={{ ["--i" as string]: index % 8 }}
+                    >
                       <Photo src={product.image} className="product-photo" label={pick(lang, product.name_ar || product.name, product.name_en)} />
                       <div className="product-body">
                         <h3 className="product-name">
@@ -382,10 +527,11 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                         <span className="product-price">
                           <span className="cur">{currencyLabel(shop.currency, lang)}</span>
                           <b>{product.price}</b>
+                          {product.price_was != null && <s className="price-was">{product.price_was}</s>}
                         </span>
                         {product.stock > 0 ? (
                           <button
-                            className="btn btn-secondary product-add"
+                            className={`btn btn-secondary product-add${justAdded === product.id ? " is-added" : ""}`}
                             onClick={() =>
                               add(
                                 product.id,
@@ -394,8 +540,12 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                               )
                             }
                           >
-                            <PlusIcon size={13} />
-                            {line ? `${t("added")} ${line.quantity}` : t("add")}
+                            {justAdded === product.id ? <CheckIcon size={13} /> : <PlusIcon size={13} />}
+                            {justAdded === product.id
+                              ? t("added_check")
+                              : line
+                                ? `${t("added")} ${line.quantity}`
+                                : t("add")}
                           </button>
                         ) : (
                           <span className="chip chip-out">{t("out")}</span>
@@ -442,11 +592,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                         <span className="cart-name">{line.name}</span>
                         <span className="cart-qty">
                           <button
+                            aria-label={t("remove_item")}
                             onClick={() =>
                               setCart((prev) =>
-                                prev.map((item) =>
-                                  item.id === line.id ? { ...item, quantity: Math.max(1, item.quantity - 1) } : item
-                                )
+                                item_quantity_step(prev, line.id)
                               )
                             }
                           >
@@ -495,6 +644,17 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                     value={buyer.phone}
                     onChange={(event) => setBuyer({ ...buyer, phone: event.target.value })}
                   />
+                </label>
+                <label className="field">
+                  <span className="field-label">{t("your_email")}</span>
+                  <input
+                    className="input"
+                    type="email"
+                    dir="ltr"
+                    value={buyer.email}
+                    onChange={(event) => setBuyer({ ...buyer, email: event.target.value })}
+                  />
+                  <span className="faint small">{t("email_hint")}</span>
                 </label>
                 <label className="field">
                   <span className="field-label">{t("note")}</span>
@@ -565,6 +725,11 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
           </div>
         </div>
       )}
+
+      <footer className="shop-foot">
+        <span className="shop-foot-text">{t("shop_powered")}</span>
+        <BrandMark size={17} />
+      </footer>
     </div>
   );
 }

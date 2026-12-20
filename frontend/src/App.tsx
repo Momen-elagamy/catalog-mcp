@@ -10,6 +10,8 @@ import CatalogPage from "./CatalogPage";
 import Dashboard from "./Dashboard";
 import Admin from "./Admin";
 import PublicShop from "./PublicShop";
+import BuyerHome from "./BuyerHome";
+import { useReveal } from "./reveal";
 import OrderStatusPage from "./OrderStatus";
 import Landing from "./Landing";
 import LangSwitch from "./LangSwitch";
@@ -25,8 +27,25 @@ export default function App() {
   const [shop, setShop] = useState<Shop | null>(null);
   const [tab, setTab] = useState<Tab>("catalogue");
   const [error, setError] = useState<string | null>(null);
+  // One short beat when the panel changes, so a tab switch reads as a move
+  // rather than a repaint.
+  const [swap, setSwap] = useState(0);
+  const [langSwap, setLangSwap] = useState(0);
 
   const t = translator(lang);
+  useReveal([tab, token, account?.role]);
+
+  useEffect(() => {
+    if (!swap) return;
+    const timer = window.setTimeout(() => setSwap(0), 340);
+    return () => window.clearTimeout(timer);
+  }, [swap]);
+
+  useEffect(() => {
+    if (!langSwap) return;
+    const timer = window.setTimeout(() => setLangSwap(0), 300);
+    return () => window.clearTimeout(timer);
+  }, [langSwap]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -53,6 +72,15 @@ export default function App() {
     if (incoming) {
       setToken(incoming);
       setTokenState(incoming);
+      window.history.replaceState({}, "", "/");
+    }
+  }, []);
+
+  // A sign-in link from a public shop page lands here and opens the panel.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("signin") === "1") {
+      setShowAuth(true);
       window.history.replaceState({}, "", "/");
     }
   }, []);
@@ -106,6 +134,7 @@ export default function App() {
   function chooseLang(next: Lang) {
     setLang(next);
     storeLang(next);
+    setLangSwap((n) => n + 1);
     // The owner's pick is the shop's default for a first visit, so it is kept
     // on the shop record too. A visitor's own cookie still wins for them.
     if (shop && account && next !== shop.default_lang) {
@@ -187,6 +216,20 @@ export default function App() {
     return <Auth onSignedIn={handleSignedIn} initialError={error} themeButton={themeButton} />;
   }
 
+  // A shopper's account owns no shop: it gets its own page, never the
+  // merchant dashboard.
+  if (account?.role === "buyer") {
+    return (
+      <BuyerHome
+        account={account}
+        lang={lang}
+        onLang={chooseLang}
+        onSignOut={signOut}
+        themeButton={themeButton}
+      />
+    );
+  }
+
   const tabs: { key: Tab; label: string; short: string; icon: (p: { size?: number }) => JSX.Element }[] = [
     { key: "catalogue", label: t("catalogue"), short: t("catalogue"), icon: GridIcon },
     { key: "page", label: t("ai_page"), short: lang === "ar" ? "الصفحة" : "AI page", icon: CodeIcon },
@@ -198,7 +241,7 @@ export default function App() {
 
   if (!shop || !account) {
     return (
-      <div className="shell">
+      <div className={`shell${langSwap ? " lang-swap" : ""}`}>
         <div className="main">
           <div className="page">
             <p className="muted small">{error ?? "…"}</p>
@@ -213,7 +256,7 @@ export default function App() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
+        <div className="brand" aria-label={t("brand")}>
           <BrandMark size={20} />
           <span className="brand-name">
             {t("brand")}
@@ -228,7 +271,10 @@ export default function App() {
               <button
                 key={item.key}
                 className="nav-item"
-                onClick={() => setTab(item.key)}
+                onClick={() => {
+                  setTab(item.key);
+                  setSwap((n) => n + 1);
+                }}
                 aria-current={item.key === tab ? "page" : undefined}
               >
                 <span className="nav-icon">
@@ -264,6 +310,9 @@ export default function App() {
       <div className="main">
         <header className="topbar">
           <div className="crumbs">
+            <span className="topbar-lockup">
+              <BrandMark size={15} />
+            </span>
             <b>{pick(lang, shop.name_ar || shop.name, shop.name_en)}</b>
             <span className="crumb-sep">/</span>
             <span>{active.label}</span>
@@ -280,10 +329,12 @@ export default function App() {
           </div>
         </header>
 
-        <main className="page">
+        <main className={`page${swap ? " page-swap" : ""}`}>
           {tab === "catalogue" && <Catalogue shop={shop} lang={lang} onPublished={() => setTab("page")} />}
           {tab === "page" && <CatalogPage shop={shop} lang={lang} />}
-          {tab === "dashboard" && <Dashboard shop={shop} lang={lang} />}
+          {tab === "dashboard" && (
+            <Dashboard shop={shop} lang={lang} onShopUpdated={(next) => setShop(next)} />
+          )}
           {tab === "admin" && <Admin lang={lang} />}
         </main>
       </div>

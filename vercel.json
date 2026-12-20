@@ -1,15 +1,47 @@
 {
   "services": {
-    "web": { "root": "frontend", "framework": "vite", "outputDirectory": "dist" },
-    "api": { "root": "backend", "framework": "fastapi", "entrypoint": "app.main:app" }
+    "web": {
+      "root": "frontend",
+      "framework": "vite",
+      "outputDirectory": "dist"
+    },
+    "api": {
+      "root": "backend",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app"
+    }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
-    { "source": "/shops/(.*)", "destination": { "service": "api" } },
-    { "source": "/mcp(/.*)?", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/shops/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/mcp(/.*)?",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ],
   "redirects": [
-    { "source": "/mcp", "destination": "/mcp/", "permanent": false }
+    {
+      "source": "/mcp",
+      "destination": "/mcp/",
+      "permanent": false
+    }
   ]
 }
