@@ -20,18 +20,28 @@ const RESULT_LABEL: Record<string, string> = {
   out_of_stock: "ran_out",
 };
 
+/** A number counts in from zero when it lands, and moves from where it was
+ *  when it changes. Motion off means the number is simply there. */
 function useCountUp(value: number) {
-  const [display, setDisplay] = useState(value);
-  const previous = useRef(value);
+  const [display, setDisplay] = useState(0);
+  const previous = useRef(0);
 
   useEffect(() => {
     const from = previous.current;
     if (from === value) return;
     previous.current = value;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setDisplay(value);
+      return;
+    }
     const start = performance.now();
+    const span = from === 0 ? 780 : 520;
     let frame = 0;
     const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / 520);
+      const progress = Math.min(1, (now - start) / span);
       const eased = 1 - Math.pow(1 - progress, 3);
       setDisplay(Math.round(from + (value - from) * eased));
       if (progress < 1) frame = requestAnimationFrame(step);
@@ -319,7 +329,33 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   const outShare = questions > 0 ? ((totals?.out_of_stock ?? 0) / questions) * 100 : 0;
   const topMax = data?.top_questions.reduce((max, item) => Math.max(max, item.count), 0) ?? 0;
   const shown = useCountUp(answered);
+  const shownQuestions = useCountUp(questions);
+  const shownRate = useCountUp(Math.round(answeredShare));
+  const shownNoMatch = useCountUp(totals?.no_match ?? 0);
+  const shownOut = useCountUp(totals?.out_of_stock ?? 0);
+  // The bars fill from nothing once the numbers are on screen.
+  const [barsIn, setBarsIn] = useState(false);
   const [orders, setOrders] = useState<Order[] | null>(null);
+  // An order that arrives is not a row that appears: it lands, and it is marked
+  // for a moment so the shop owner sees what came in while they were working.
+  const [freshOrders, setFreshOrders] = useState<Set<number>>(new Set());
+  const seenOrders = useRef<Set<number> | null>(null);
+  const freshTimer = useRef<number | undefined>(undefined);
+  // A status that was just moved keeps a ring for a moment.
+  const [moved, setMoved] = useState<number | null>(null);
+  const movedTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!data) return;
+    const timer = window.setTimeout(() => setBarsIn(true), 90);
+    return () => window.clearTimeout(timer);
+  }, [data]);
+
+  function markMoved(id: number) {
+    setMoved(id);
+    window.clearTimeout(movedTimer.current);
+    movedTimer.current = window.setTimeout(() => setMoved(null), 1600);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -327,7 +363,21 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
       api
         .orders(shop.slug)
         .then((rows) => {
-          if (alive) setOrders(rows);
+          if (!alive) return;
+          const known = seenOrders.current;
+          if (known === null) {
+            // The first read is the standing state, not news.
+            seenOrders.current = new Set(rows.map((row) => row.id));
+          } else {
+            const added = rows.filter((row) => !known.has(row.id)).map((row) => row.id);
+            rows.forEach((row) => known.add(row.id));
+            if (added.length > 0) {
+              setFreshOrders(new Set(added));
+              window.clearTimeout(freshTimer.current);
+              freshTimer.current = window.setTimeout(() => setFreshOrders(new Set()), 2800);
+            }
+          }
+          setOrders(rows);
         })
         .catch(() => undefined);
     pull();
@@ -335,6 +385,8 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
     return () => {
       alive = false;
       window.clearInterval(timer);
+      window.clearTimeout(freshTimer.current);
+      window.clearTimeout(movedTimer.current);
     };
   }, [shop.slug]);
 
@@ -349,6 +401,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
     try {
       const updated = await api.updateOrder(shop.slug, id, { status, ...(cancel_reason ? { cancel_reason } : {}) });
       setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
+      markMoved(updated.id);
     } catch {
       /* the next poll will correct it */
     }
@@ -358,6 +411,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
     try {
       const updated = await api.updateOrder(shop.slug, id, { payment_status });
       setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
+      markMoved(updated.id);
     } catch {
       /* the next poll will correct it */
     }
@@ -367,6 +421,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
     try {
       const updated = await api.updateOrder(shop.slug, id, { tracking_number });
       setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
+      markMoved(updated.id);
     } catch {
       /* the next poll will correct it */
     }
@@ -400,30 +455,30 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
         </p>
       )}
 
-      <section className="kpis">
-        <div className="kpi">
+      <section className="kpis" data-reveal>
+        <div className="kpi" style={{ "--i": 0 } as React.CSSProperties}>
           <div className="kpi-label">{t("questions_answered")}</div>
           <div className="kpi-value">{shown.toLocaleString()}</div>
-          <div className="kpi-sub">{t("of_asked")} {questions.toLocaleString()} {t("asked")}</div>
+          <div className="kpi-sub">{t("of_asked")} {shownQuestions.toLocaleString()} {t("asked")}</div>
         </div>
-        <div className="kpi">
+        <div className="kpi" style={{ "--i": 1 } as React.CSSProperties}>
           <div className="kpi-label">{t("answer_rate")}</div>
-          <div className="kpi-value">{Math.round(answeredShare)}%</div>
+          <div className="kpi-value">{shownRate}%</div>
           <div className="kpi-sub">{t("answered_short")}</div>
         </div>
-        <div className="kpi">
+        <div className="kpi" style={{ "--i": 2 } as React.CSSProperties}>
           <div className="kpi-label">{t("not_stocked")}</div>
-          <div className="kpi-value">{(totals?.no_match ?? 0).toLocaleString()}</div>
+          <div className="kpi-value">{shownNoMatch.toLocaleString()}</div>
           <div className="kpi-sub">{t("demand_add")}</div>
         </div>
-        <div className="kpi">
+        <div className="kpi" style={{ "--i": 3 } as React.CSSProperties}>
           <div className="kpi-label">{t("ran_out")}</div>
-          <div className="kpi-value">{(totals?.out_of_stock ?? 0).toLocaleString()}</div>
+          <div className="kpi-value">{shownOut.toLocaleString()}</div>
           <div className="kpi-sub">{t("asked_at_zero")}</div>
         </div>
       </section>
 
-      <section className="panel" style={{ marginBottom: 16 }} aria-label={t("where_landed")}>
+      <section className="panel" style={{ marginBottom: 16 }} aria-label={t("where_landed")} data-reveal>
         <div className="panel-head">
           <div className="panel-title">{t("where_landed")}</div>
           <span className="panel-label">
@@ -434,21 +489,21 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
           <div className="score-row is-lead">
             <span className="score-label">{t("answered")}</span>
             <span className="score-bar">
-              <i style={{ width: `${answeredShare}%` }} />
+              <i style={{ width: barsIn ? `${answeredShare}%` : "0%" }} />
             </span>
             <span className="score-n">{answered.toLocaleString()}</span>
           </div>
           <div className="score-row">
             <span className="score-label">{t("not_stocked")}</span>
             <span className="score-bar">
-              <i style={{ width: `${Math.max(1, noMatchShare)}%` }} />
+              <i style={{ width: barsIn ? `${Math.max(1, noMatchShare)}%` : "0%" }} />
             </span>
             <span className="score-n">{totals?.no_match ?? 0}</span>
           </div>
           <div className="score-row">
             <span className="score-label">{t("ran_out")}</span>
             <span className="score-bar">
-              <i style={{ width: `${Math.max(1, outShare)}%` }} />
+              <i style={{ width: barsIn ? `${Math.max(1, outShare)}%` : "0%" }} />
             </span>
             <span className="score-n">{totals?.out_of_stock ?? 0}</span>
           </div>
@@ -456,7 +511,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
       </section>
 
       <div className="dash-grid">
-        <section className="panel">
+        <section className="panel" data-reveal>
           <div className="panel-head">
             <div className="panel-title">{t("top_questions")}</div>
             <span className="panel-label">{t("this_week")}</span>
@@ -480,7 +535,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
           </ul>
         </section>
 
-        <section className="panel">
+        <section className="panel" data-reveal>
           <div className="panel-head">
             <div className="panel-title">{t("latest_questions")}</div>
             <span className="panel-label">
@@ -506,7 +561,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
           </ul>
         </section>
 
-        <section className="panel">
+        <section className="panel" data-reveal>
           <div className="panel-head">
             <div className="panel-title">{t("not_in_catalogue")}</div>
             <span className="panel-label">{t("demand_to_add")}</span>
@@ -527,7 +582,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
           </ul>
         </section>
 
-        <section className="panel">
+        <section className="panel" data-reveal>
           <div className="panel-head">
             <div className="panel-title">{t("ran_out_panel")}</div>
             <span className="panel-label">{t("at_zero")}</span>
@@ -550,10 +605,12 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
         </section>
       </div>
 
-      <section className="panel" style={{ marginTop: 16 }}>
+      <section className="panel" style={{ marginTop: 16 }} data-reveal>
         <div className="panel-head">
           <div className="panel-title">{t("orders")}</div>
-          <span className="panel-label">{orders === null ? "…" : orders.length}</span>
+          <span className={freshOrders.size > 0 ? "panel-label is-new-count" : "panel-label"}>
+            {orders === null ? "…" : orders.length}
+          </span>
         </div>
         <div className="list">
           {orders === null ? (
@@ -564,7 +621,14 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
             </div>
           ) : (
             orders.map((order) => (
-              <div className="order-row" key={order.id}>
+              <div
+                className={
+                  "order-row" +
+                  (freshOrders.has(order.id) ? " is-fresh" : "") +
+                  (moved === order.id ? " is-moved" : "")
+                }
+                key={order.id}
+              >
                 <div className="order-main">
                   <span className="order-id mono">#{order.id}</span>
                   <span className="order-buyer">

@@ -386,7 +386,10 @@ export default function App() {
             <button
               key={item.key}
               className="tabbar-item"
-              onClick={() => setTab(item.key)}
+              onClick={() => {
+                setTab(item.key);
+                setSwap((n) => n + 1);
+              }}
               aria-current={item.key === tab ? "page" : undefined}
             >
               <span className="nav-icon">

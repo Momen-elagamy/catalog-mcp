@@ -6689,3 +6689,223 @@ html.lang-turn-ar .buyer-page {
   font-size: 13px;
   color: var(--text-2);
 }
+
+/* ------------------------------------------------------------
+   The merchant side moves in the same register as the shop:
+   numbers count in, rows settle, arrivals land, controls answer.
+   ------------------------------------------------------------ */
+
+/* The share bars fill from nothing once the numbers are up. */
+.score-bar i {
+  transition: width 0.72s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* An order that comes in while the owner is working lands, and keeps a mark
+   for a moment so it is clear what is new. */
+.order-row {
+  position: relative;
+}
+
+.order-row.is-fresh {
+  animation: order-arrive 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.order-row.is-fresh::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: order-mark 2.6s ease both;
+}
+
+@keyframes order-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes order-mark {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A status that was just moved answers back, on the row and on the control. */
+.order-row.is-moved {
+  animation: order-moved 1.5s ease both;
+}
+
+.order-row.is-moved .order-status {
+  animation: control-moved 1.5s ease both;
+}
+
+@keyframes order-moved {
+  0% {
+    background: var(--accent-soft);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@keyframes control-moved {
+  0% {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  55% {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* The count in the orders header ticks when something arrived. */
+.panel-label.is-new-count {
+  color: var(--accent);
+  animation: count-pop 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes count-pop {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.35;
+  }
+  60% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Catalogue rows settle in order rather than all at once. */
+.table .tr.row {
+  animation: row-settle 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 32ms);
+}
+
+/* A product that was just added is the row that lands hardest. */
+.table .tr.row.is-fresh {
+  animation: row-fresh 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes row-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes row-fresh {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    background: var(--accent-soft);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+    background: var(--accent-soft);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* A price window opens the same way a row does. */
+.discount-row {
+  animation: row-settle 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Panels on the overview arrive in sequence. */
+.dash-grid > .panel:nth-child(2) {
+  --i: 1;
+}
+
+.dash-grid > .panel:nth-child(3) {
+  --i: 2;
+}
+
+.dash-grid > .panel:nth-child(4) {
+  --i: 3;
+}
+
+/* Every control on this side answers when pressed. */
+.tabbar-item,
+.filter,
+.order-status,
+.row-delete,
+.thumb-button,
+.account,
+.name-text,
+.tracking-input,
+.searchbox input {
+  transition:
+    transform 0.14s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.tabbar-item:active,
+.filter:active,
+.row-delete:active,
+.thumb-button:active,
+.account:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-bar i {
+    transition: none;
+  }
+
+  .order-row.is-fresh,
+  .order-row.is-moved,
+  .order-row.is-moved .order-status,
+  .panel-label.is-new-count,
+  .table .tr.row,
+  .table .tr.row.is-fresh,
+  .discount-row {
+    animation: none !important;
+  }
+
+  .order-row.is-fresh::before {
+    display: none;
+  }
+
+  .tabbar-item:active,
+  .filter:active,
+  .row-delete:active,
+  .thumb-button:active,
+  .account:active {
+    transform: none;
+  }
+}

@@ -53,6 +53,9 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
   const photoInput = useRef<HTMLInputElement>(null);
   const [bulkStock, setBulkStock] = useState("10");
   const [page, setPage] = useState(1);
+  // A product that was just added lands rather than appearing.
+  const [freshId, setFreshId] = useState<number | null>(null);
+  const freshTimer = useRef<number | undefined>(undefined);
   const fileInput = useRef<HTMLInputElement>(null);
   const savedTimer = useRef<number | undefined>(undefined);
   const noticeTimer = useRef<number | undefined>(undefined);
@@ -136,7 +139,7 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
     if (!newRow.name.trim()) return;
     setError(null);
     try {
-      await api.createProduct(shop.slug, {
+      const created = await api.createProduct(shop.slug, {
         name: newRow.name.trim(),
         name_en: newRow.name_en.trim(),
         price: Number(newRow.price || 0),
@@ -144,6 +147,9 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
       });
       setNewRow({ name: "", name_en: "", price: "", stock: "" });
       flash("Product added.");
+      setFreshId(created.id);
+      window.clearTimeout(freshTimer.current);
+      freshTimer.current = window.setTimeout(() => setFreshId(null), 2600);
       await refresh();
       onChanged?.();
     } catch (err) {
@@ -453,13 +459,15 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
           ))}
 
         {!loading &&
-          slice.map((row) => (
+          slice.map((row, index) => (
             <div
               key={row.id}
+              style={{ "--i": Math.min(index, 9) } as React.CSSProperties}
               className={
                 "tr row" +
                 (selected.includes(row.id) ? " is-selected" : "") +
-                (savingId === row.id ? " is-saving" : "")
+                (savingId === row.id ? " is-saving" : "") +
+                (freshId === row.id ? " is-fresh" : "")
               }
             >
               <span className="cell-check">
