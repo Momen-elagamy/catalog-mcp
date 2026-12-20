@@ -344,7 +344,16 @@ export default function App() {
         </header>
 
         <main className={`page${swap ? " page-swap" : ""}`}>
-          {tab === "catalogue" && <Catalogue shop={shop} lang={lang} onPublished={() => setTab("page")} />}
+          {tab === "catalogue" && (
+            <Catalogue
+              shop={shop}
+              lang={lang}
+              onPublished={() => setTab("page")}
+              onChanged={() => {
+                api.shop(shop.slug).then(setShop, () => undefined);
+              }}
+            />
+          )}
           {tab === "page" && <CatalogPage shop={shop} lang={lang} />}
           {tab === "dashboard" && (
             <Dashboard shop={shop} lang={lang} onShopUpdated={(next) => setShop(next)} />

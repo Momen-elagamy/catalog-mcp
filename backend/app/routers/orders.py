@@ -347,8 +347,11 @@ def place_order(
         quantity = min(line.quantity, product.stock)
         product.stock -= quantity
         unit = sale_price(product.price, window.percent) if window else Decimal(product.price)
+        # The line is written in the language the buyer ordered in, so the
+        # confirmation and the tracking page read in that language too.
+        line_name = product.name_for("en") if payload.lang == "en" else product.name
         order.items.append(
-            OrderItem(product_id=product.id, name=product.name, price=unit, quantity=quantity)
+            OrderItem(product_id=product.id, name=line_name, price=unit, quantity=quantity)
         )
         total += unit * quantity
     order.total = total + Decimal(order.shipping_fee)

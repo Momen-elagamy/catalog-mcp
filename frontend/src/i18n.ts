@@ -161,6 +161,7 @@ export const dict: Dict = {
   no_match: { ar: "لا يوجد منتج بهذا الاسم", en: "Nothing matches that" },
   answer: { ar: "الرد", en: "Answer" },
   catalogue: { ar: "الكتالوج", en: "Catalogue" },
+  ai_reads: { ar: "اللي بيقراه ChatGPT", en: "what ChatGPT reads" },
   ai_page: { ar: "صفحة الذكاء الاصطناعي", en: "AI page" },
   owner: { ar: "المالك", en: "Owner" },
   dashboard: { ar: "نظرة عامة", en: "Overview" },

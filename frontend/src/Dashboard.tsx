@@ -319,7 +319,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   const outShare = questions > 0 ? ((totals?.out_of_stock ?? 0) / questions) * 100 : 0;
   const topMax = data?.top_questions.reduce((max, item) => Math.max(max, item.count), 0) ?? 0;
   const shown = useCountUp(answered);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<Order[] | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -341,7 +341,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   async function setStatus(id: number, status: string) {
     try {
       const updated = await api.updateOrder(shop.slug, id, { status });
-      setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
+      setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
     } catch {
       /* the next poll will correct it */
     }
@@ -350,7 +350,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   async function setPayment(id: number, payment_status: string) {
     try {
       const updated = await api.updateOrder(shop.slug, id, { payment_status });
-      setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
+      setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
     } catch {
       /* the next poll will correct it */
     }
@@ -359,7 +359,7 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   async function setTracking(id: number, tracking_number: string) {
     try {
       const updated = await api.updateOrder(shop.slug, id, { tracking_number });
-      setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
+      setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
     } catch {
       /* the next poll will correct it */
     }
@@ -546,10 +546,12 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="panel-head">
           <div className="panel-title">{t("orders")}</div>
-          <span className="panel-label">{orders.length}</span>
+          <span className="panel-label">{orders === null ? "…" : orders.length}</span>
         </div>
         <div className="list">
-          {orders.length === 0 ? (
+          {orders === null ? (
+            <p className="muted small">{t("loading")}</p>
+          ) : orders.length === 0 ? (
             <div className="empty" style={{ padding: 14 }}>
               {t("no_orders")}
             </div>

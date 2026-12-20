@@ -138,6 +138,8 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
   function add(productId: number, name: string, price: number) {
+    const stock = shop?.products.find((p) => p.id === productId)?.stock ?? 0;
+    if (stock <= 0) return;
     // Adding is a moment, not a silent state change: the button answers, and
     // the cart gives one short pulse so the eye can follow the product there.
     setJustAdded(productId);
@@ -150,7 +152,11 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
     setCart((prev) => {
       const existing = prev.find((line) => line.id === productId);
       if (existing) {
-        return prev.map((line) => (line.id === productId ? { ...line, quantity: line.quantity + 1 } : line));
+        return prev.map((line) =>
+          line.id === productId
+            ? { ...line, quantity: Math.min(line.quantity + 1, Math.max(stock, line.quantity)) }
+            : line
+        );
       }
       return [...prev, { id: productId, name, price, quantity: 1 }];
     });
@@ -441,9 +447,9 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                               }
                             >
                               {justAdded === item.id ? (
-                                <>
-                                  <CheckIcon size={13} /> {t("added_check")}
-                                </>
+                                // The hero card is narrow: the tick alone says it
+                                // added, without pushing the price out of the card.
+                                <CheckIcon size={14} />
                               ) : (
                                 t("add")
                               )}
@@ -566,9 +572,11 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
             )}
 
             <section className="shop-policy">
-              <p>
-                <b>{t("delivery")}</b> · {pick(lang, shop.policy, shop.policy_en)}
-              </p>
+              {pick(lang, shop.policy, shop.policy_en) && (
+                <p>
+                  <b>{t("delivery")}</b> · {pick(lang, shop.policy, shop.policy_en)}
+                </p>
+              )}
               {(shop.contact || shop.contact_en) && (
                 <p className="muted small">{pick(lang, shop.contact, shop.contact_en)}</p>
               )}
@@ -611,10 +619,19 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                           </button>
                           <span className="mono">{line.quantity}</span>
                           <button
+                            disabled={line.quantity >= (shop.products.find((p) => p.id === line.id)?.stock ?? line.quantity)}
                             onClick={() =>
                               setCart((prev) =>
                                 prev.map((item) =>
-                                  item.id === line.id ? { ...item, quantity: item.quantity + 1 } : item
+                                  item.id === line.id
+                                    ? {
+                                        ...item,
+                                        quantity: Math.min(
+                                          item.quantity + 1,
+                                          shop.products.find((p) => p.id === item.id)?.stock ?? item.quantity + 1
+                                        ),
+                                      }
+                                    : item
                                 )
                               )
                             }

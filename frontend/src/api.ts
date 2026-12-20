@@ -173,6 +173,9 @@ export type PublicShop = {
   tagline_ar?: string;
   tagline_en?: string;
   hero_product_id?: number | null;
+  tagline?: string;
+  tagline_ar?: string;
+  tagline_en?: string;
   logo?: string;
   zones?: Zone[];
   /** The discount window running right now, if any. */
@@ -226,11 +229,16 @@ export type Order = {
   id: number;
   buyer_name: string;
   buyer_phone: string;
+  buyer_email?: string;
   note: string;
   total: number;
   status: string;
   created_at: string;
-  items: { name: string; price: number; quantity: number }[];
+  payment_method?: string;
+  payment_status?: string;
+  has_proof?: boolean;
+  token?: string;
+  items: { name: string; price: number; quantity: number; product_id?: number | null }[];
 };
 
 export type AdminOverview = {

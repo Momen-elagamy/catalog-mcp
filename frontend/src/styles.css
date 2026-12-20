@@ -1856,6 +1856,29 @@ ol {
   .topbar {
     height: 52px;
     padding: 0 14px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .topbar .crumbs {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .topbar .crumbs b,
+  .topbar .crumbs span {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-right {
+    flex: none;
+  }
+
+  .account-name {
+    display: none;
   }
 
   .account-name {
@@ -1994,7 +2017,7 @@ ol {
   }
 
   .cell-del {
-    display: none;
+    display: flex;
   }
 
   .add-row {
@@ -6260,4 +6283,21 @@ select,
   .head-auth:active {
     transform: none !important;
   }
+}
+
+/* A button label may never push out of its card. */
+.hero-card-add,
+.product-add {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.hero-card-foot {
+  min-width: 0;
+}
+
+.hero-card-price {
+  min-width: 0;
 }

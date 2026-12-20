@@ -168,7 +168,12 @@ async def import_products(
     products = db.scalars(
         select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name_ar)
     ).all()
-    return ImportOut(created=created, updated=updated, products=list(products))
+    return ImportOut(
+        created=created,
+        updated=updated,
+        products=list(products),
+        no_price=[p.name_ar for p in products if float(p.price) <= 0],
+    )
 
 
 @router.post("/import-text", response_model=ImportOut)
@@ -185,7 +190,12 @@ def import_products_json(
     products = db.scalars(
         select(Product).where(Product.shop_id == shop.id, Product.active.is_(True)).order_by(Product.name_ar)
     ).all()
-    return ImportOut(created=created, updated=updated, products=list(products))
+    return ImportOut(
+        created=created,
+        updated=updated,
+        products=list(products),
+        no_price=[p.name_ar for p in products if float(p.price) <= 0],
+    )
 
 
 MAX_IMAGE_BYTES = 3 * 1024 * 1024

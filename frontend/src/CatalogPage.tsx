@@ -122,9 +122,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                 : "…"}
             </span>
             <span className="dot">·</span>
-            <span className="ar small faint" lang="ar" dir="rtl">
-              اللي بيقراه ChatGPT
-            </span>
+            <span className="small faint">{t("ai_reads")}</span>
           </p>
         </div>
         <div className="page-actions">

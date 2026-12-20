@@ -143,6 +143,9 @@ class ImportOut(BaseModel):
     created: int
     updated: int
     products: list[ProductOut]
+    # Rows that came in without a usable price: imported, but the merchant has
+    # to look at them rather than being told the import was clean.
+    no_price: list[str] = []
 
 
 class AskIn(BaseModel):

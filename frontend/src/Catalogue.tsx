@@ -10,13 +10,15 @@ type Props = {
   shop: Shop;
   lang: Lang;
   onPublished: () => void;
+  /** Tell the app the shop's numbers moved, so its header stops showing old ones. */
+  onChanged?: () => void;
 };
 
 type SortKey = "name" | "price" | "stock";
 
 const PAGE_SIZE = 12;
 
-export default function Catalogue({ shop, lang, onPublished }: Props) {
+export default function Catalogue({ shop, lang, onPublished, onChanged }: Props) {
   const t = translator(lang);
   const [rows, setRows] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,6 +104,13 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       const result = await api.importFile(shop.slug, file);
       flash(`Added ${result.created} products, updated ${result.updated}.`);
       setRows(result.products);
+      if (result.no_price && result.no_price.length) {
+        flash(
+          lang === "ar"
+            ? `أُضيف ${result.no_price.length} منتجًا بدون سعر — راجع السعر قبل النشر.`
+            : `${result.no_price.length} products came in without a price — set it before you publish.`
+        );
+      }
       setPage(1);
     } catch (err) {
       setError(errorText(err, lang));
@@ -135,7 +144,8 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
       });
       setNewRow({ name: "", name_en: "", price: "", stock: "" });
       flash("Product added.");
-      refresh();
+      await refresh();
+      onChanged?.();
     } catch (err) {
       setError(errorText(err, lang));
     }
@@ -293,7 +303,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           <h1 className="page-title">{t("catalogue")}</h1>
           <p className="page-sub">
             <span>
-              {rows.length} {t("products")} · {inStock} {t("in_stock")} · {outOfStock} {t("out")}
+              {loading ? "…" : `${rows.length} ${t("products")} · ${inStock} ${t("in_stock")} · ${outOfStock} ${t("out")}`}
             </span>
             <span className="dot">·</span>
             <span className="small faint">{t("catalogue_sub")}</span>
@@ -577,7 +587,7 @@ export default function Catalogue({ shop, lang, onPublished }: Props) {
           </div>
         )}
 
-        {!loading && rows.length > 0 && (
+        {!loading && (
           <div className="add-row">
             <span className="cell-check">＋</span>
             <span className="cell-thumb" />
