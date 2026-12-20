@@ -98,7 +98,12 @@ async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOu
         text, result = policy_answer(shop, lang), "answered"
     else:
         matches = search(products, payload.question, limit=3)
-        text, result = build_answer(shop, matches, payload.question, lang)
+        from app.discounts import active_discount
+
+        window = active_discount(db, shop.id)
+        text, result = build_answer(
+            shop, matches, payload.question, lang, window.percent if window else 0
+        )
     question = Question(
         shop_id=shop.id,
         query=payload.question[:400],

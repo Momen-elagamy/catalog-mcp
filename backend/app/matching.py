@@ -101,7 +101,16 @@ def name_hits(product: Product, query_tokens: set[str]) -> int:
 
 
 def required_matches(query_tokens: set[str]) -> int:
-    return max(1, math.ceil(len(query_tokens) / 2))
+    """How much of the question a product has to answer to count as a match.
+
+    A one- or two-word question has to be answered in full: "shampoo for kids"
+    must not come back with the kids sunscreen just because it matched "kids".
+    A longer question may leave one word over.
+    """
+    count = len(query_tokens)
+    if count <= 2:
+        return count
+    return count - 1
 
 
 def search(products: list[Product], query: str, limit: int = 5) -> list[Product]:

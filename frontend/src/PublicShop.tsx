@@ -384,8 +384,16 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 <p className="shop-hero-eyebrow">{t("shop_eyebrow")}</p>
                 {shop.discount && (
                   <p className="shop-hero-sale">
-                    {pick(lang, shop.discount.label_ar, shop.discount.label_en) || t("sale")} ·{" "}
-                    {lang === "ar" ? `خصم ${shop.discount.percent}%` : `${shop.discount.percent}% off`}
+                    {(() => {
+                      // One language per chip: an Arabic label never sits inside
+                      // an English sentence, where it scrambles the line.
+                      const label =
+                        lang === "ar"
+                          ? shop.discount.label_ar || shop.discount.label_en
+                          : shop.discount.label_en || "";
+                      const amount = lang === "ar" ? `خصم ${shop.discount.percent}%` : `${shop.discount.percent}% off`;
+                      return label ? `${label} · ${amount}` : amount;
+                    })()}
                   </p>
                 )}
                 <h1 className="shop-hero-title">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</h1>

@@ -322,14 +322,6 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
           </>
         )}
 
-        {mode === "signin" && (
-          <p className="demo-note">
-            <span className="faint">{t("demo_badge")}</span>
-            <span>
-              <b>demo@catalog.dev</b> / <b>demo1234</b>
-            </span>
-          </p>
-        )}
       </div>
     </div>
   );

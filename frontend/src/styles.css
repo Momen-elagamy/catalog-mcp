@@ -4332,7 +4332,9 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   .d-nav { gap: 8px; flex-wrap: nowrap; }
   .d-nav-links { display: none; }
   .d-nav-actions { gap: 6px; margin-inline-start: auto; }
-  .d-nav-actions .btn-quiet { display: none; }
+  /* Sign in stays reachable on a phone; the section links are what folds away. */
+  .d-nav-links { display: none; }
+  .d-nav-actions .btn-quiet { display: inline-flex; padding: 7px 10px; font-size: var(--fs-13); }
   .d-nav-actions .btn-primary { padding: 7px 12px; font-size: var(--fs-13); }
 }
 

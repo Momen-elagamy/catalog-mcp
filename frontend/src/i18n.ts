@@ -46,6 +46,11 @@ export const dict: Dict = {
   discount_label_hint: { ar: "مثال: عرض نهاية الأسبوع", en: "e.g. Weekend sale" },
   discount_add: { ar: "أضف العرض", en: "Open the window" },
   discount_remove: { ar: "إلغاء", en: "Remove" },
+  discount_remove_confirm: {
+    ar: "إلغاء هذا العرض؟ يرجع السعر الأصلي فورًا.",
+    en: "Remove this sale? The original price comes back straight away.",
+  },
+  sign_out_confirm: { ar: "تسجيل الخروج من هذا الحساب؟", en: "Sign out of this account?" },
   discount_running: { ar: "يعمل الآن", en: "Running" },
   discount_scheduled: { ar: "لم يبدأ", en: "Scheduled" },
   discount_ended: { ar: "انتهى", en: "Ended" },
@@ -81,7 +86,10 @@ export const dict: Dict = {
   your_name: { ar: "اسمك", en: "Your name" },
   your_phone: { ar: "رقم الهاتف", en: "Phone number" },
   your_email: { ar: "بريدك الإلكتروني (اختياري)", en: "Your email (optional)" },
-  email_hint: { ar: "نرسل عليه تأكيد الطلب.", en: "We send the order confirmation there." },
+  email_hint: {
+    ar: "لا نرسل بريدًا الآن. تأكيد الطلب ورابط متابعته يظهران في صفحة الطلب بعد الإرسال.",
+    en: "No email is sent yet. Your confirmation and tracking link appear on the order page after you send it.",
+  },
   mail_unconfigured_title: { ar: "البريد الإلكتروني غير مُهيّأ", en: "Email is not configured" },
   mail_unconfigured_body: {
     ar: "لن يصل تأكيد الطلب إلى العميل ولا تنبيه الطلب الجديد إليك حتى تُضاف مفاتيح مزوّد البريد.",
@@ -142,7 +150,10 @@ export const dict: Dict = {
   admin_reference: { ar: "رقم العملية", en: "Reference" },
   note: { ar: "ملاحظة (اختياري)", en: "Note (optional)" },
   order_sent: { ar: "وصلنا طلبك", en: "Order received" },
-  order_sent_copy: { ar: "سنتواصل معك لتأكيد الطلب.", en: "We will call you to confirm." },
+  order_sent_copy: {
+    ar: "سيتواصل معك المتجر على رقمك لتأكيد التسليم. لا يُرسل بريد الآن، وتفاصيل الطلب في صفحة المتابعة.",
+    en: "The shop will call you to confirm delivery. No email is sent yet; the details live on the tracking page.",
+  },
   whatsapp: { ar: "تابع على واتساب", en: "Continue on WhatsApp" },
   order_again: { ar: "اطلب شيئًا آخر", en: "Order something else" },
   delivery: { ar: "التوصيل", en: "Delivery" },

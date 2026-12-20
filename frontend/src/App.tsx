@@ -76,6 +76,14 @@ export default function App() {
     }
   }, []);
 
+  // The admin console has its own address, so a reload and a direct link both
+  // land on it.
+  useEffect(() => {
+    if (/^\/admin(\/.*)?\/?$/.test(window.location.pathname)) {
+      setTab("admin");
+    }
+  }, []);
+
   // A sign-in link from a public shop page lands here and opens the panel.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -318,7 +326,13 @@ export default function App() {
             <span>{active.label}</span>
           </div>
           <div className="topbar-right">
-            <button className="account" onClick={signOut} title={t("sign_out")}>
+            <button
+              className="account"
+              onClick={() => {
+                if (window.confirm(t("sign_out_confirm"))) signOut();
+              }}
+              title={t("sign_out")}
+            >
               <span className="avatar">
                 {initials(account.name || pick(lang, shop.name_ar || shop.name, shop.name_en))}
               </span>

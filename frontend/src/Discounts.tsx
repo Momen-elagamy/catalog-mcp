@@ -40,8 +40,10 @@ export default function Discounts({ shop, lang }: Props) {
     try {
       const created = await api.createDiscount(shop.slug, {
         percent: value,
-        starts_at: new Date(`${from}T00:00:00`).toISOString(),
-        ends_at: new Date(`${to}T23:59:59`).toISOString(),
+        // Noon, so the day the merchant picked is the day everyone sees, in any
+        // timezone the shop is read from.
+        starts_at: new Date(`${from}T12:00:00`).toISOString(),
+        ends_at: new Date(`${to}T12:00:00`).toISOString(),
         label_ar: label,
         label_en: label,
       });
@@ -71,6 +73,13 @@ export default function Discounts({ shop, lang }: Props) {
       setBusy(false);
     }
   }
+
+  const dayLabel = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
 
   const stateLabel = (state: Discount["state"]) =>
     state === "running" ? t("discount_running") : state === "scheduled" ? t("discount_scheduled") : t("discount_ended");
@@ -112,10 +121,16 @@ export default function Discounts({ shop, lang }: Props) {
             <li className="discount-row" key={row.id}>
               <span className="discount-percent">{row.percent}%</span>
               <span className="discount-when">
-                {row.starts_at.slice(0, 10)} → {row.ends_at.slice(0, 10)}
+                {dayLabel(row.starts_at)} → {dayLabel(row.ends_at)}
               </span>
               <span className={`chip discount-state is-${row.state}`}>{stateLabel(row.state)}</span>
-              <button className="btn btn-quiet" onClick={() => remove(row.id)} disabled={busy}>
+              <button
+                className="btn btn-quiet"
+                onClick={() => {
+                  if (window.confirm(t("discount_remove_confirm"))) remove(row.id);
+                }}
+                disabled={busy}
+              >
                 {t("discount_remove")}
               </button>
             </li>

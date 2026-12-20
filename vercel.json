@@ -31,6 +31,12 @@
       }
     },
     {
+      "source": "/admin(/.*)?",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "web"

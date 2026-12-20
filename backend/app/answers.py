@@ -27,14 +27,20 @@ def policy_answer(shop: Shop, lang: str = "en") -> str:
     return f"{shop.name_for('en')}: {shop.policy_en or shop.policy}{contact}"
 
 
-def price_line(shop: Shop, product: Product, lang: str = "en") -> str:
-    return f"{float(product.price):g} {money_label(shop.currency, lang)}"
+def price_line(shop: Shop, product: Product, lang: str = "en", percent: int = 0) -> str:
+    """The price the shop is asking right now, discount window included."""
+    from app.discounts import sale_price
+
+    price = sale_price(product.price, percent) if percent else product.price
+    return f"{float(price):g} {money_label(shop.currency, lang)}"
 
 
-def answer(shop: Shop, products: list[Product], question: str, lang: str = "en") -> tuple[str, str]:
+def answer(
+    shop: Shop, products: list[Product], question: str, lang: str = "en", percent: int = 0
+) -> tuple[str, str]:
     """Return (answer, result) where result is answered | out_of_stock | no_match."""
     if lang == "ar":
-        return _answer_ar(shop, products, question)
+        return _answer_ar(shop, products, question, percent)
 
     # Content is bilingual, so an English question is answered with the English side of it.
     sname = shop.name_for("en")
@@ -48,19 +54,22 @@ def answer(shop: Shop, products: list[Product], question: str, lang: str = "en")
     if not in_stock:
         product = products[0]
         return (
-            f"{sname} has {product.name_for('en')} for {price_line(shop, product, 'en')}, "
+            f"{sname} has {product.name_for('en')} for {price_line(shop, product, 'en', percent)}, "
             f"but it is out of stock right now.",
             "out_of_stock",
         )
 
     product = in_stock[0]
-    text = f"Yes, {sname} has {product.name_for('en')} for {price_line(shop, product, 'en')} and it's in stock."
+    text = (
+        f"Yes, {sname} has {product.name_for('en')} for {price_line(shop, product, 'en', percent)} "
+        "and it's in stock."
+    )
     if len(in_stock) > 1:
         text += f" Also available: {', '.join(p.name_for('en') for p in in_stock[1:3])}."
     return text, "answered"
 
 
-def _answer_ar(shop: Shop, products: list[Product], question: str) -> tuple[str, str]:
+def _answer_ar(shop: Shop, products: list[Product], question: str, percent: int = 0) -> tuple[str, str]:
     """The same three outcomes, said the way a buyer here would hear them."""
     if not products:
         base = f"لا يوجد في {shop.name} منتج بهذا الاسم حاليًا."
@@ -72,14 +81,14 @@ def _answer_ar(shop: Shop, products: list[Product], question: str) -> tuple[str,
     if not in_stock:
         product = products[0]
         return (
-            f"يوفّر {shop.name} {product.name} بسعر {price_line(shop, product, 'ar')}، "
+            f"يوفّر {shop.name} {product.name} بسعر {price_line(shop, product, 'ar', percent)}، "
             "لكنه غير متوفر في المخزون حاليًا.",
             "out_of_stock",
         )
 
     product = in_stock[0]
     text = (
-        f"نعم، يتوفر في {shop.name} {product.name} بسعر {price_line(shop, product, 'ar')}، "
+        f"نعم، يتوفر في {shop.name} {product.name} بسعر {price_line(shop, product, 'ar', percent)}، "
         "وهو متاح للطلب."
     )
     if len(in_stock) > 1:

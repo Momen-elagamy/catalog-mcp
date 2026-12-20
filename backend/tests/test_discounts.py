@@ -105,3 +105,36 @@ def test_deleting_a_window_restores_the_price(client, auth):
     removed = client.delete(f"/api/shops/dokkan/discounts/{opened['id']}", headers=auth)
     assert removed.status_code == 200
     assert _entry(client)[0]["price"] == base
+
+
+def test_answers_quote_the_window_price(client, auth):
+    """A buyer asking in the shop's own chat is quoted what the cart charges."""
+    _clear(client, auth)
+    now = datetime.now(timezone.utc)
+    opened = client.post(
+        "/api/shops/dokkan/discounts",
+        headers=auth,
+        json=_window(20, now - timedelta(hours=1), now + timedelta(days=1)),
+    )
+    assert opened.status_code == 201, opened.text
+    entry, _ = _entry(client)
+    asked = client.post(
+        "/shops/dokkan/ask",
+        json={"question": NAME, "lang": "en"},
+    )
+    assert asked.status_code == 200, asked.text
+    answer = asked.json()["answer"]
+    assert str(int(entry["price"])) in answer
+    assert str(int(entry["price_was"])) not in answer
+
+
+def test_a_product_the_shop_does_not_sell_is_not_affirmed(client):
+    """'shampoo for kids' must not come back with the kids sunscreen."""
+    asked = client.post(
+        "/shops/dokkan/ask",
+        json={"question": "do you have shampoo for kids?", "lang": "en"},
+    )
+    assert asked.status_code == 200, asked.text
+    body = asked.json()
+    assert body["result"] == "no_match", body
+    assert "yes" not in body["answer"].lower()

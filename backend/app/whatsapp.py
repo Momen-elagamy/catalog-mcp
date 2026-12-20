@@ -152,5 +152,8 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
         return policy_answer(shop, lang), "policy"
 
     matches = search(products, text, limit=3)
-    reply, _result = answer(shop, matches, text, lang)
+    from app.discounts import active_discount
+
+    window = active_discount(db, shop.id)
+    reply, _result = answer(shop, matches, text, lang, window.percent if window else 0)
     return reply, "answer"
