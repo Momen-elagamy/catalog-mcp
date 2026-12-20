@@ -6909,3 +6909,680 @@ html.lang-turn-ar .buyer-page {
     transform: none;
   }
 }
+
+/* ------------------------------------------------------------
+   The merchant side is a workspace, not a column: a stat strip,
+   shortcuts, one activity list that switches, and rows that open
+   under themselves instead of stacking whole cards.
+   ------------------------------------------------------------ */
+
+.statstrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+  padding: 9px 10px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 10.5px;
+  color: var(--text-3);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-value {
+  font-size: 21px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.distbar {
+  display: flex;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-3);
+  margin-bottom: 6px;
+}
+
+.dist-seg {
+  display: block;
+  height: 100%;
+  transition: width 0.72s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.dist-seg.is-a {
+  background: var(--accent);
+}
+
+.dist-seg.is-b {
+  background: var(--greige-deep);
+}
+
+.dist-seg.is-c {
+  background: var(--line-strong);
+}
+
+.dist-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--text-3);
+  margin: 0 0 16px;
+}
+
+.dist-legend i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  margin-inline-end: 4px;
+  vertical-align: 1px;
+}
+
+.dist-legend .dot-a {
+  background: var(--accent);
+}
+
+.dist-legend .dot-b {
+  background: var(--greige-deep);
+}
+
+.dist-legend .dot-c {
+  background: var(--line-strong);
+}
+
+/* Shortcuts: the four things the owner does most, one tap away. */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.shortcut {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 11px 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.14s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.shortcut:hover {
+  border-color: var(--line-strong);
+}
+
+.shortcut:active {
+  transform: scale(0.97);
+}
+
+.shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.shortcut-label {
+  line-height: 1.2;
+}
+
+.shortcut-badge {
+  position: absolute;
+  top: 7px;
+  inset-inline-end: 8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 10px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One activity list, four views. */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.seg {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.14s ease;
+}
+
+.seg.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.seg:active {
+  transform: scale(0.96);
+}
+
+/* Shop settings fold away, so the overview stays a screen, not a scroll. */
+.settings-group {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.settings-head:active {
+  background: var(--surface-2);
+}
+
+.settings-title {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.settings-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.settings-caret {
+  color: var(--text-3);
+  transition: transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.settings-group.is-open .settings-caret {
+  transform: rotate(180deg);
+}
+
+.settings-body {
+  display: none;
+  padding: 0 12px 12px;
+}
+
+.settings-group.is-open .settings-body {
+  display: block;
+  animation: row-settle 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.settings-body > .panel,
+.settings-body > section {
+  margin-top: 10px !important;
+  border-radius: 12px;
+}
+
+/* ---- The order book ---- */
+
+.ob-filters {
+  display: flex;
+  gap: 6px;
+  padding: 0 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ob-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.ob-filter {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.14s ease;
+}
+
+.ob-filter b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.ob-filter.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.ob-filter.on b {
+  color: var(--surface);
+  opacity: 0.7;
+}
+
+.ob-filter:active {
+  transform: scale(0.96);
+}
+
+.ob-list {
+  display: grid;
+  gap: 6px;
+}
+
+.ob-row {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ob-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ob-line:active {
+  background: var(--surface-2);
+}
+
+.ob-line-static {
+  cursor: pointer;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.ob-id {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.ob-buyer {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-total {
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.ob-caret {
+  color: var(--text-3);
+  font-size: 13px;
+  transition: transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.ob-row.is-open .ob-caret {
+  transform: rotate(180deg);
+}
+
+.ob-panel {
+  padding: 0 12px 12px;
+  display: grid;
+  gap: 10px;
+  animation: row-settle 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.ob-what {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.ob-phone {
+  margin: -6px 0 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.ob-controls {
+  display: grid;
+  gap: 8px;
+}
+
+.ob-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ob-next {
+  margin-top: 2px;
+}
+
+.ob-pay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ob-empty {
+  padding: 18px 14px;
+  text-align: center;
+}
+
+.chip-new {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* A state is a row of buttons, not a field. */
+.status-seg,
+.state-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.status-seg button,
+.state-seg button {
+  height: 27px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.12s ease;
+}
+
+.status-seg button:active,
+.state-seg button:active {
+  transform: scale(0.95);
+}
+
+.status-seg button.on,
+.state-seg button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.state-seg button.on:first-child {
+  background: var(--good);
+  border-color: var(--good);
+}
+
+@media (max-width: 520px) {
+  .statstrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+
+  .ob-line {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .ob-line .ob-caret {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dist-seg,
+  .settings-caret,
+  .ob-caret,
+  .shortcut,
+  .seg,
+  .ob-filter,
+  .status-seg button,
+  .state-seg button {
+    transition: none;
+  }
+
+  .settings-group.is-open .settings-body,
+  .ob-panel {
+    animation: none;
+  }
+
+  .shortcut:active,
+  .seg:active,
+  .ob-filter:active,
+  .status-seg button:active,
+  .state-seg button:active {
+    transform: none;
+  }
+}
+
+/* On a phone the product line is three short lines, and the state buttons
+   get a line of their own so each one is a comfortable target. */
+@media (max-width: 900px) {
+  .table .tr.row,
+  .table .add-row {
+    grid-template-columns: 20px 46px minmax(0, 1fr);
+    grid-template-areas:
+      "check thumb name"
+      "nums nums nums"
+      "status status status";
+    row-gap: 8px;
+  }
+
+  .table .tr.row .cell-nums,
+  .table .add-row .cell-nums {
+    grid-area: nums;
+  }
+
+  .table .tr.row .cell-status,
+  .table .add-row .cell-status {
+    grid-area: status;
+    justify-self: stretch;
+    align-self: center;
+    margin-top: 2px;
+  }
+
+  .table .tr.row .state-seg {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .table .tr.row .state-seg button {
+    flex: 1 1 0;
+    height: 30px;
+    padding: 0 6px;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* The sale panel folds to one line: the catalogue opens on the products. */
+.discounts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.discounts-head-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.discounts-summary {
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.discounts-body {
+  display: none;
+  padding: 0 14px 14px;
+}
+
+.discounts.is-open .discounts-body {
+  display: block;
+  animation: row-settle 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.discounts.is-open .settings-caret {
+  transform: rotate(180deg);
+}
+
+/* State chips size to their words, so none of them is cut. */
+.state-seg {
+  flex-wrap: nowrap;
+}
+
+.state-seg button {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The order status is one line that scrolls rather than a block that wraps. */
+.status-seg {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.status-seg::-webkit-scrollbar {
+  display: none;
+}
+
+.status-seg button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+  .table .tr.row .state-seg button {
+    flex: 0 1 auto;
+  }
+
+  .table .tr.row .cell-field {
+    padding: 5px 9px 6px;
+  }
+
+  .table .tr.row .num-input {
+    height: 22px;
+  }
+}
+
+/* Folded, the sale panel is only its header. */
+.discounts {
+  padding: 0;
+  overflow: hidden;
+}
+
+.discounts .discounts-head {
+  padding: 13px 14px;
+}
+
+.discounts.is-open .discounts-head {
+  padding-bottom: 6px;
+}

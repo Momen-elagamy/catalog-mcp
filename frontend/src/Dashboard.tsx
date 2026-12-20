@@ -2,11 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
 import { counted, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import { initials, pick } from "./text";
+import { ListIcon, PlusIcon, ShopIcon, TagIcon } from "./icons";
+import { useReveal } from "./reveal";
 import Share from "./Share";
 
 type Props = {
   shop: Shop;
   lang: Lang;
+  /** Jump to another section of the shop, from a shortcut. */
+  onOpenTab?: (tab: "orders" | "catalogue" | "page") => void;
   /** The saved shop, so the header and the brand mark follow an edit at once. */
   onShopUpdated?: (shop: Shop) => void;
 };
@@ -66,7 +70,7 @@ function timeLabel(iso: string, lang: Lang) {
   return counted(t("days_ago"), Math.round(seconds / 86400));
 }
 
-export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
+export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Props) {
   const t = translator(lang);
   const [wa, setWa] = useState<{
     provider: string;
@@ -335,27 +339,8 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
   const shownOut = useCountUp(totals?.out_of_stock ?? 0);
   // The bars fill from nothing once the numbers are on screen.
   const [barsIn, setBarsIn] = useState(false);
+  // The overview previews the order book; the work itself has its own tab.
   const [orders, setOrders] = useState<Order[] | null>(null);
-  // An order that arrives is not a row that appears: it lands, and it is marked
-  // for a moment so the shop owner sees what came in while they were working.
-  const [freshOrders, setFreshOrders] = useState<Set<number>>(new Set());
-  const seenOrders = useRef<Set<number> | null>(null);
-  const freshTimer = useRef<number | undefined>(undefined);
-  // A status that was just moved keeps a ring for a moment.
-  const [moved, setMoved] = useState<number | null>(null);
-  const movedTimer = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    if (!data) return;
-    const timer = window.setTimeout(() => setBarsIn(true), 90);
-    return () => window.clearTimeout(timer);
-  }, [data]);
-
-  function markMoved(id: number) {
-    setMoved(id);
-    window.clearTimeout(movedTimer.current);
-    movedTimer.current = window.setTimeout(() => setMoved(null), 1600);
-  }
 
   useEffect(() => {
     let alive = true;
@@ -363,69 +348,24 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
       api
         .orders(shop.slug)
         .then((rows) => {
-          if (!alive) return;
-          const known = seenOrders.current;
-          if (known === null) {
-            // The first read is the standing state, not news.
-            seenOrders.current = new Set(rows.map((row) => row.id));
-          } else {
-            const added = rows.filter((row) => !known.has(row.id)).map((row) => row.id);
-            rows.forEach((row) => known.add(row.id));
-            if (added.length > 0) {
-              setFreshOrders(new Set(added));
-              window.clearTimeout(freshTimer.current);
-              freshTimer.current = window.setTimeout(() => setFreshOrders(new Set()), 2800);
-            }
-          }
-          setOrders(rows);
+          if (alive) setOrders(rows);
         })
         .catch(() => undefined);
     pull();
-    const timer = window.setInterval(pull, 5000);
+    const timer = window.setInterval(pull, 10000);
     return () => {
       alive = false;
       window.clearInterval(timer);
-      window.clearTimeout(freshTimer.current);
-      window.clearTimeout(movedTimer.current);
     };
   }, [shop.slug]);
 
-  async function setStatus(id: number, status: string) {
-    // Cancelling says why, from the shop's side too.
-    let cancel_reason: string | undefined;
-    if (status === "cancelled") {
-      const answer = window.prompt(t("cancel_reason_ask")) ?? "";
-      if (answer.trim().length < 3) return;
-      cancel_reason = answer.trim();
-    }
-    try {
-      const updated = await api.updateOrder(shop.slug, id, { status, ...(cancel_reason ? { cancel_reason } : {}) });
-      setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
-      markMoved(updated.id);
-    } catch {
-      /* the next poll will correct it */
-    }
-  }
-
-  async function setPayment(id: number, payment_status: string) {
-    try {
-      const updated = await api.updateOrder(shop.slug, id, { payment_status });
-      setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
-      markMoved(updated.id);
-    } catch {
-      /* the next poll will correct it */
-    }
-  }
-
-  async function setTracking(id: number, tracking_number: string) {
-    try {
-      const updated = await api.updateOrder(shop.slug, id, { tracking_number });
-      setOrders((prev) => (prev ?? []).map((order) => (order.id === updated.id ? updated : order)));
-      markMoved(updated.id);
-    } catch {
-      /* the next poll will correct it */
-    }
-  }
+  const openOrders = (orders ?? []).filter(
+    (order) => order.status === "new" || order.status === "preparing"
+  ).length;
+  const [seg, setSeg] = useState<"latest" | "top" | "missing" | "out">("latest");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // This panel can mount after the shell has already revealed its own sections.
+  useReveal([data, seg, settingsOpen]);
 
   return (
     <>
@@ -455,95 +395,80 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
         </p>
       )}
 
-      <section className="kpis" data-reveal>
-        <div className="kpi" style={{ "--i": 0 } as React.CSSProperties}>
-          <div className="kpi-label">{t("questions_answered")}</div>
-          <div className="kpi-value">{shown.toLocaleString()}</div>
-          <div className="kpi-sub">{t("of_asked")} {shownQuestions.toLocaleString()} {t("asked")}</div>
+      <section className="statstrip" data-reveal>
+        <div className="stat">
+          <span className="stat-label">{t("questions_answered")}</span>
+          <span className="stat-value">{shown.toLocaleString()}</span>
         </div>
-        <div className="kpi" style={{ "--i": 1 } as React.CSSProperties}>
-          <div className="kpi-label">{t("answer_rate")}</div>
-          <div className="kpi-value">{shownRate}%</div>
-          <div className="kpi-sub">{t("answered_short")}</div>
+        <div className="stat">
+          <span className="stat-label">{t("answer_rate")}</span>
+          <span className="stat-value">{shownRate}%</span>
         </div>
-        <div className="kpi" style={{ "--i": 2 } as React.CSSProperties}>
-          <div className="kpi-label">{t("not_stocked")}</div>
-          <div className="kpi-value">{shownNoMatch.toLocaleString()}</div>
-          <div className="kpi-sub">{t("demand_add")}</div>
+        <div className="stat">
+          <span className="stat-label">{t("not_stocked")}</span>
+          <span className="stat-value">{shownNoMatch.toLocaleString()}</span>
         </div>
-        <div className="kpi" style={{ "--i": 3 } as React.CSSProperties}>
-          <div className="kpi-label">{t("ran_out")}</div>
-          <div className="kpi-value">{shownOut.toLocaleString()}</div>
-          <div className="kpi-sub">{t("asked_at_zero")}</div>
+        <div className="stat">
+          <span className="stat-label">{t("ran_out")}</span>
+          <span className="stat-value">{shownOut.toLocaleString()}</span>
         </div>
       </section>
 
-      <section className="panel" style={{ marginBottom: 16 }} aria-label={t("where_landed")} data-reveal>
+      <div className="distbar" role="img" aria-label={t("distribution")}>
+        <span className="dist-seg is-a" style={{ width: barsIn ? `${answeredShare}%` : "0%" }} />
+        <span className="dist-seg is-b" style={{ width: barsIn ? `${noMatchShare}%` : "0%" }} />
+        <span className="dist-seg is-c" style={{ width: barsIn ? `${outShare}%` : "0%" }} />
+      </div>
+      <p className="dist-legend">
+        <span><i className="dot-a" /> {t("answered")} {answered.toLocaleString()}</span>
+        <span><i className="dot-b" /> {t("not_stocked")} {(totals?.no_match ?? 0).toLocaleString()}</span>
+        <span><i className="dot-c" /> {t("ran_out")} {(totals?.out_of_stock ?? 0).toLocaleString()}</span>
+      </p>
+
+      <div className="shortcuts" aria-label={t("shortcuts")}>
+        <button className="shortcut" onClick={() => onOpenTab?.("orders")}>
+          <span className="shortcut-icon"><ListIcon size={17} /></span>
+          <span className="shortcut-label">{t("shortcut_orders")}</span>
+          {openOrders > 0 && <span className="shortcut-badge">{openOrders}</span>}
+        </button>
+        <button className="shortcut" onClick={() => onOpenTab?.("catalogue")}>
+          <span className="shortcut-icon"><PlusIcon size={17} /></span>
+          <span className="shortcut-label">{t("shortcut_add")}</span>
+        </button>
+        <button className="shortcut" onClick={() => onOpenTab?.("catalogue")}>
+          <span className="shortcut-icon"><TagIcon size={17} /></span>
+          <span className="shortcut-label">{t("shortcut_sale")}</span>
+        </button>
+        <a className="shortcut" href={`/shops/${shop.slug}`} target="_blank" rel="noreferrer">
+          <span className="shortcut-icon"><ShopIcon size={17} /></span>
+          <span className="shortcut-label">{t("shortcut_shop")}</span>
+        </a>
+      </div>
+
+      <section className="panel activity" data-reveal>
         <div className="panel-head">
-          <div className="panel-title">{t("where_landed")}</div>
+          <div className="panel-title">{t("activity")}</div>
           <span className="panel-label">
             {questions.toLocaleString()} {t("asked")} · {data?.window_days ?? 7} {t("days")}
           </span>
         </div>
-        <div className="panel-body">
-          <div className="score-row is-lead">
-            <span className="score-label">{t("answered")}</span>
-            <span className="score-bar">
-              <i style={{ width: barsIn ? `${answeredShare}%` : "0%" }} />
-            </span>
-            <span className="score-n">{answered.toLocaleString()}</span>
-          </div>
-          <div className="score-row">
-            <span className="score-label">{t("not_stocked")}</span>
-            <span className="score-bar">
-              <i style={{ width: barsIn ? `${Math.max(1, noMatchShare)}%` : "0%" }} />
-            </span>
-            <span className="score-n">{totals?.no_match ?? 0}</span>
-          </div>
-          <div className="score-row">
-            <span className="score-label">{t("ran_out")}</span>
-            <span className="score-bar">
-              <i style={{ width: barsIn ? `${Math.max(1, outShare)}%` : "0%" }} />
-            </span>
-            <span className="score-n">{totals?.out_of_stock ?? 0}</span>
-          </div>
+        <div className="segmented" role="group" aria-label={t("activity")}>
+          <button className={seg === "latest" ? "seg on" : "seg"} onClick={() => setSeg("latest")}>
+            {t("seg_latest")}
+          </button>
+          <button className={seg === "top" ? "seg on" : "seg"} onClick={() => setSeg("top")}>
+            {t("seg_top")}
+          </button>
+          <button className={seg === "missing" ? "seg on" : "seg"} onClick={() => setSeg("missing")}>
+            {t("seg_missing")}
+          </button>
+          <button className={seg === "out" ? "seg on" : "seg"} onClick={() => setSeg("out")}>
+            {t("seg_out")}
+          </button>
         </div>
-      </section>
-
-      <div className="dash-grid">
-        <section className="panel" data-reveal>
-          <div className="panel-head">
-            <div className="panel-title">{t("top_questions")}</div>
-            <span className="panel-label">{t("this_week")}</span>
-          </div>
-          <ul className="list">
-            {data?.top_questions.length ? (
-              data.top_questions.map((item) => (
-                <li key={item.query} className="with-bar">
-                  <span className="list-text" title={item.query} dir="auto">
-                    {item.query}
-                  </span>
-                  <span className="row-bar" aria-hidden="true">
-                    <span style={{ width: `${topMax > 0 ? Math.max(8, (item.count / topMax) * 100) : 0}%` }} />
-                  </span>
-                  <span className="count-badge">{item.count}</span>
-                </li>
-              ))
-            ) : (
-              <li className="empty">{t("no_questions_yet")}</li>
-            )}
-          </ul>
-        </section>
-
-        <section className="panel" data-reveal>
-          <div className="panel-head">
-            <div className="panel-title">{t("latest_questions")}</div>
-            <span className="panel-label">
-              {live ? (realtime === false ? t("refreshing") : t("streaming_note")) : "—"}
-            </span>
-          </div>
-          <ul className="list">
-            {items.length > 0 ? (
+        <ul className="list">
+          {seg === "latest" &&
+            (items.length > 0 ? (
               items.map((item) => (
                 <li key={item.key} className={fresh.has(item.key) ? "feed-item is-new" : "feed-item"}>
                   <span className="list-text" title={item.query} dir="auto">
@@ -557,17 +482,25 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
               ))
             ) : (
               <li className="empty">{t("no_feed_yet")}</li>
-            )}
-          </ul>
-        </section>
-
-        <section className="panel" data-reveal>
-          <div className="panel-head">
-            <div className="panel-title">{t("not_in_catalogue")}</div>
-            <span className="panel-label">{t("demand_to_add")}</span>
-          </div>
-          <ul className="list">
-            {data?.not_in_catalog.length ? (
+            ))}
+          {seg === "top" &&
+            (data?.top_questions.length ? (
+              data.top_questions.map((item) => (
+                <li key={item.query} className="with-bar">
+                  <span className="list-text" title={item.query} dir="auto">
+                    {item.query}
+                  </span>
+                  <span className="row-bar" aria-hidden="true">
+                    <span style={{ width: `${topMax > 0 ? Math.max(8, (item.count / topMax) * 100) : 0}%` }} />
+                  </span>
+                  <span className="count-badge">{item.count}</span>
+                </li>
+              ))
+            ) : (
+              <li className="empty">{t("no_questions_yet")}</li>
+            ))}
+          {seg === "missing" &&
+            (data?.not_in_catalog.length ? (
               data.not_in_catalog.map((item) => (
                 <li key={item.query}>
                   <span className="list-text" title={item.query} dir="auto">
@@ -578,128 +511,61 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
               ))
             ) : (
               <li className="empty">{t("nothing_missing")}</li>
-            )}
-          </ul>
-        </section>
-
-        <section className="panel" data-reveal>
-          <div className="panel-head">
-            <div className="panel-title">{t("ran_out_panel")}</div>
-            <span className="panel-label">{t("at_zero")}</span>
-          </div>
-          <ul className="list">
-            {data?.ran_out.length ? (
+            ))}
+          {seg === "out" &&
+            (data?.ran_out.length ? (
               data.ran_out.map((item) => (
                 <li key={item.id}>
                   <span className="list-text latin">
                     {pick(lang, item.name_ar || item.name, item.name_en)}
-                    {item.asked && <span className="faint small">{t("asked_for")}</span>}
                   </span>
                   <span className="chip chip-out">{t("none_left")}</span>
                 </li>
               ))
             ) : (
               <li className="empty">{t("all_in_stock")}</li>
-            )}
-          </ul>
-        </section>
-      </div>
-
-      <section className="panel" style={{ marginTop: 16 }} data-reveal>
-        <div className="panel-head">
-          <div className="panel-title">{t("orders")}</div>
-          <span className={freshOrders.size > 0 ? "panel-label is-new-count" : "panel-label"}>
-            {orders === null ? "…" : orders.length}
-          </span>
-        </div>
-        <div className="list">
-          {orders === null ? (
-            <p className="muted small">{t("loading")}</p>
-          ) : orders.length === 0 ? (
-            <div className="empty" style={{ padding: 14 }}>
-              {t("no_orders")}
-            </div>
-          ) : (
-            orders.map((order) => (
-              <div
-                className={
-                  "order-row" +
-                  (freshOrders.has(order.id) ? " is-fresh" : "") +
-                  (moved === order.id ? " is-moved" : "")
-                }
-                key={order.id}
-              >
-                <div className="order-main">
-                  <span className="order-id mono">#{order.id}</span>
-                  <span className="order-buyer">
-                    {order.buyer_name} · <span className="mono">{order.buyer_phone}</span>
-                  </span>
-                  <span className="order-items">
-                    {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}
-                  </span>
-                </div>
-                <span className="order-total mono">
-                  {order.total} {currencyLabel(shop.currency, lang)}
-                </span>
-                {order.payment_method !== "cod" && (
-                  <span className="order-pay">
-                    <span className="chip chip-out">
-                      {order.payment_status === "paid"
-                        ? t("paid")
-                        : order.payment_status === "rejected"
-                          ? t("rejected")
-                          : t("awaiting_confirmation")}
-                    </span>
-                    {order.has_proof && (
-                      <a
-                        className="faint small"
-                        href={`/api/shops/${shop.slug}/orders/${order.id}/proof`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {t("view_proof")}
-                      </a>
-                    )}
-                    {order.payment_status === "awaiting_confirmation" && (
-                      <>
-                        <button className="btn btn-quiet" onClick={() => setPayment(order.id, "paid")}>
-                          {t("confirm_payment")}
-                        </button>
-                        <button className="btn btn-quiet" onClick={() => setPayment(order.id, "rejected")}>
-                          {t("reject_payment")}
-                        </button>
-                      </>
-                    )}
-                  </span>
-                )}
-                <input
-                  className="tracking-input"
-                  placeholder={t("tracking_number")}
-                  defaultValue={order.tracking_number}
-                  aria-label={`${t("tracking_number")} #${order.id}`}
-                  onBlur={(event) => {
-                    const value = event.target.value.trim();
-                    if (value !== order.tracking_number) setTracking(order.id, value);
-                  }}
-                />
-                <select
-                  className="order-status"
-                  value={order.status}
-                  onChange={(event) => setStatus(order.id, event.target.value)}
-                  aria-label={`Status for order ${order.id}`}
-                >
-                  <option value="new">{t("new")}</option>
-                  <option value="preparing">{t("preparing")}</option>
-                  <option value="out_for_delivery">{t("out_for_delivery")}</option>
-                  <option value="delivered">{t("delivered")}</option>
-                  <option value="cancelled">{t("cancelled")}</option>
-                </select>
-              </div>
-            ))
-          )}
-        </div>
+            ))}
+        </ul>
       </section>
 
+      <section className="panel" data-reveal>
+        <div className="panel-head">
+          <div className="panel-title">{t("latest_orders")}</div>
+          <button className="btn btn-quiet" onClick={() => onOpenTab?.("orders")}>
+            {t("view_all")}
+          </button>
+        </div>
+        {orders === null ? (
+          <p className="muted small" style={{ padding: "10px 14px" }}>{t("loading")}</p>
+        ) : orders.length === 0 ? (
+          <p className="empty" style={{ padding: "12px 14px" }}>{t("no_orders")}</p>
+        ) : (
+          <div className="ob-list">
+            {orders.slice(0, 3).map((order) => (
+              <button key={order.id} className="ob-line ob-line-static" onClick={() => onOpenTab?.("orders")}>
+                <span className="ob-id mono">#{order.id}</span>
+                <span className="ob-buyer">{order.buyer_name}</span>
+                <span className="ob-total mono">
+                  {order.total} {currencyLabel(shop.currency, lang)}
+                </span>
+                <span className={order.status === "new" ? "chip chip-new" : "chip chip-accent"}>
+                  {t(order.status)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className={settingsOpen ? "settings-group is-open" : "settings-group"} data-reveal>
+        <button className="settings-head" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen}>
+          <span>
+            <span className="settings-title">{t("settings_group")}</span>
+            <span className="settings-hint">{t("settings_group_hint")}</span>
+          </span>
+          <span className="settings-caret" aria-hidden="true">⌄</span>
+        </button>
+        <div className="settings-body">
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="panel-head">
           <div className="panel-title">{t("whatsapp_panel")}</div>
@@ -790,13 +656,25 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
                       {plan.instructions.vodafone_cash}
                     </p>
                     <div className="field-pair" style={{ marginTop: 10 }}>
-                      <label className="field">
+                      <div className="field">
                         <span className="field-label">{t("plan_method")}</span>
-                        <select className="input" value={planMethod} onChange={(event) => setPlanMethod(event.target.value)}>
-                          <option value="instapay">{t("method_instapay")}</option>
-                          <option value="vodafone_cash">{t("method_vodafone")}</option>
-                        </select>
-                      </label>
+                        <div className="status-seg" role="group" aria-label={t("plan_method")}>
+                          <button
+                            className={planMethod === "instapay" ? "on" : ""}
+                            onClick={() => setPlanMethod("instapay")}
+                            aria-pressed={planMethod === "instapay"}
+                          >
+                            {t("method_instapay")}
+                          </button>
+                          <button
+                            className={planMethod === "vodafone_cash" ? "on" : ""}
+                            onClick={() => setPlanMethod("vodafone_cash")}
+                            aria-pressed={planMethod === "vodafone_cash"}
+                          >
+                            {t("method_vodafone")}
+                          </button>
+                        </div>
+                      </div>
                       <label className="field">
                         <span className="field-label">{t("plan_reference")}</span>
                         <input
@@ -1047,6 +925,8 @@ export default function Dashboard({ shop, lang, onShopUpdated }: Props) {
             </div>
           </div>
         )}
+      </section>
+        </div>
       </section>
 
       <p className="footnote">{t("restock_note")}</p>

@@ -14,6 +14,7 @@ export default function Discounts({ shop, lang }: Props) {
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   const load = () => {
     api
@@ -84,12 +85,23 @@ export default function Discounts({ shop, lang }: Props) {
   const stateLabel = (state: Discount["state"]) =>
     state === "running" ? t("discount_running") : state === "scheduled" ? t("discount_scheduled") : t("discount_ended");
 
+  const running = rows.find((row) => row.state === "running");
+  const summary = running
+    ? `${running.percent}% · ${dayLabel(running.starts_at)} → ${dayLabel(running.ends_at)}`
+    : t("discount_none");
+
   return (
-    <section className="discounts">
-      <div className="discounts-head">
-        <h2 className="discounts-title">{t("discounts_title")}</h2>
-        <p className="discounts-sub">{t("discounts_sub")}</p>
-      </div>
+    <section className={open ? "discounts is-open" : "discounts"}>
+      <button className="discounts-head" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+        <span className="discounts-head-text">
+          <span className="discounts-title">{t("discounts_title")}</span>
+          <span className="discounts-summary">{summary}</span>
+        </span>
+        <span className="settings-caret" aria-hidden="true">⌄</span>
+      </button>
+
+      <div className="discounts-body">
+      <p className="discounts-sub">{t("discounts_sub")}</p>
 
       <form className="discounts-form" onSubmit={submit}>
         <label className="field">
@@ -137,6 +149,7 @@ export default function Discounts({ shop, lang }: Props) {
           ))}
         </ul>
       )}
+      </div>
     </section>
   );
 }

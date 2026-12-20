@@ -157,6 +157,16 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
     }
   }
 
+  /** Three known states, one tap each: no field to type, no list to open. */
+  const stateOf = (row: Product) => (!row.active ? "off" : row.stock > 0 ? "in" : "out");
+
+  async function setProductState(row: Product, next: "in" | "out" | "off") {
+    if (stateOf(row) === next) return;
+    if (next === "in") await save(row, { active: true, stock: row.stock > 0 ? row.stock : 1 });
+    if (next === "out") await save(row, { active: true, stock: 0 });
+    if (next === "off") await save(row, { active: false });
+  }
+
   async function publish() {
     setPublishing(true);
     setError(null);
@@ -507,6 +517,7 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
                   <span className="field-box">
                     <span className="cur">{currencyLabel(shop.currency, lang)}</span>
                     <input
+                      key={`price-${row.id}-${row.price}`}
                       className="num-input"
                       type="number"
                       min="0"
@@ -525,6 +536,7 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
                   <span className="cell-label">{t("stock")}</span>
                   <span className="field-box">
                     <input
+                      key={`stock-${row.id}-${row.stock}`}
                       className="num-input"
                       type="number"
                       min="0"
@@ -545,14 +557,30 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
                   <span className="chip chip-accent">
                     <CheckIcon size={11} /> {t("saved")}
                   </span>
-                ) : row.stock > 0 ? (
-                  <span className="chip chip-good">
-                    <span className="chip-dot" /> {t("in_stock")}
-                  </span>
                 ) : (
-                  <span className="chip chip-out">
-                    <span className="chip-dot" /> {t("out")}
-                  </span>
+                  <div className="state-seg" role="group" aria-label={`${t("product_state")} ${pick(lang, row.name_ar || row.name, row.name_en)}`}>
+                    <button
+                      className={stateOf(row) === "in" ? "on" : ""}
+                      onClick={() => setProductState(row, "in")}
+                      aria-pressed={stateOf(row) === "in"}
+                    >
+                      {t("state_in")}
+                    </button>
+                    <button
+                      className={stateOf(row) === "out" ? "on" : ""}
+                      onClick={() => setProductState(row, "out")}
+                      aria-pressed={stateOf(row) === "out"}
+                    >
+                      {t("state_out")}
+                    </button>
+                    <button
+                      className={stateOf(row) === "off" ? "on" : ""}
+                      onClick={() => setProductState(row, "off")}
+                      aria-pressed={stateOf(row) === "off"}
+                    >
+                      {t("state_off")}
+                    </button>
+                  </div>
                 )}
               </div>
               <div className="cell-del">

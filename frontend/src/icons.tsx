@@ -44,6 +44,32 @@ export function CodeIcon({ size = 18 }: IconProps) {
   );
 }
 
+export function ListIcon({ size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4 6.5h16M4 12h16M4 17.5h10" />
+    </svg>
+  );
+}
+
+export function TagIcon({ size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M11.5 3.5H20v8.5l-8.5 8.5L3 12z" />
+      <circle cx="16" cy="8" r="1.4" />
+    </svg>
+  );
+}
+
+export function ShopIcon({ size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4 9.5V20h16V9.5" />
+      <path d="M3 9.5 5.2 4h13.6L21 9.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" />
+    </svg>
+  );
+}
+
 export function PulseIcon({ size = 18 }: IconProps) {
   return (
     <svg {...base(size)}>
