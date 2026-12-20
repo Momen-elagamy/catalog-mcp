@@ -205,6 +205,10 @@ export const dict: Dict = {
   cancelled: { ar: "ملغي", en: "Cancelled" },
   track_order: { ar: "تابع الطلب", en: "Track order" },
   order_status: { ar: "حالة الطلب", en: "Order status" },
+  order_shipped_note: {
+    ar: "تم شحن هذا الطلب، ولا يمكن تعديله أو إلغاؤه بعد الشحن.",
+    en: "This order has shipped and can no longer be changed or cancelled.",
+  },
   order_open_note: {
     ar: "يمكنك تعديل الطلب أو إلغاؤه حتى يخرج للتوصيل. بعد الشحن لا يتغير.",
     en: "You can change or cancel this order until it ships. After that it is fixed.",

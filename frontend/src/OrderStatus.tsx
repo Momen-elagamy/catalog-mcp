@@ -3,6 +3,7 @@ import { api, type OrderStatus as OrderData } from "./api";
 import { currencyLabel, translator, type Lang } from "./i18n";
 import { pick } from "./text";
 import LangSwitch from "./LangSwitch";
+import { BrandMark, MoonIcon, SunIcon } from "./icons";
 
 const STEPS = ["new", "preparing", "out_for_delivery", "delivered"] as const;
 
@@ -11,10 +12,12 @@ type Props = {
   token: string;
   lang: Lang;
   onLang: (lang: Lang) => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
 };
 
 /** The buyer's own page: where their order is, without an account or a phone call. */
-export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
+export default function OrderStatusPage({ slug, token, lang, onLang, theme, onToggleTheme }: Props) {
   const t = translator(lang);
   const [order, setOrder] = useState<OrderData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,21 +53,35 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
   const reached = order ? STEPS.indexOf(order.status as (typeof STEPS)[number]) : -1;
 
   return (
-    <div className="shop-shell">
-      <section className="panel">
-        <div className="panel-head panel-head-row">
-          <div className="panel-title">{t("order_status")}</div>
-          <div className="panel-head-actions">
-            {order && <span className="panel-label mono">#{order.id}</span>}
-            <LangSwitch lang={lang} onChange={onLang} />
+    <div className="track-page">
+      <header className="buyer-head">
+        <a className="buyer-brand" href="/" aria-label={t("brand")}>
+          <BrandMark size={20} />
+        </a>
+        <div className="shop-head-actions">
+          <LangSwitch lang={lang} onChange={onLang} />
+          <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
+            {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+          </button>
+        </div>
+      </header>
+
+      <div className="shop-shell">
+      <section className="panel track-panel">
+        <div className="track-head">
+          <div>
+            <p className="track-shop">{order ? pick(lang, order.shop_name, order.shop_name_en) : t("order_status")}</p>
+            <p className="track-number">{order ? `#${order.id}` : "…"}</p>
           </div>
+          {order && (
+            <span className={`track-state is-${order.status}`}>{t(order.status)}</span>
+          )}
         </div>
         {error && !order && <p className="empty">{error}</p>}
         {order && (
           <div className="order-track">
-            <p className="order-track-shop">
-              {pick(lang, order.shop_name, order.shop_name_en)} · {order.total}{" "}
-              {currencyLabel(order.currency, lang)}
+            <p className="order-track-total">
+              {order.total} {currencyLabel(order.currency, lang)}
             </p>
             <p className="faint small" style={{ marginBottom: 6 }}>
               {t("payment")}:{" "}
@@ -123,7 +140,21 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
                   )}
                 </div>
               )}
-            <ol className="track-steps">
+            <ol
+              className="track-steps"
+              style={{ ["--progress" as string]: cancelled ? 0 : Math.max(0, reached) / (STEPS.length - 1) }}
+            >
+              <span className="track-scooter" aria-hidden="true">
+                <svg width="34" height="20" viewBox="0 0 34 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="7" cy="15" r="3.2" />
+                  <circle cx="26" cy="15" r="3.2" />
+                  <path d="M10.2 15h12.6" />
+                  <path d="M11 11.8h6.2l2.6 3.2" />
+                  <path d="M11 11.8V8.4h4.6v3.4" />
+                  <path d="M19.8 15l1.8-9.6h-2.4" />
+                  <path d="M21.6 5.4h3.2" />
+                </svg>
+              </span>
               {STEPS.map((step, index) => (
                 <li
                   key={step}
@@ -189,6 +220,20 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
                 }
               )}
             </ul>
+
+            {!open && !cancelled && order.status !== "delivered" && (
+              <div className="order-actions">
+                <p className="order-actions-note">{t("order_shipped_note")}</p>
+                <div className="order-actions-row">
+                  <button className="btn btn-secondary" disabled>
+                    {t("edit_order")}
+                  </button>
+                  <button className="btn btn-quiet" disabled>
+                    {t("cancel_order")}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {open && (
               <div className="order-actions">
@@ -269,6 +314,7 @@ export default function OrderStatusPage({ slug, token, lang, onLang }: Props) {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

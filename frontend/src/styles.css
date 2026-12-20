@@ -2558,10 +2558,28 @@ ol {
   font-size: 13px;
 }
 
+/* The details step is a card of its own, not a form dropped into the drawer. */
 .checkout {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin-top: 14px;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: 0 18px 40px -34px rgba(0, 0, 0, 0.45);
+  animation: checkout-rise 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes checkout-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .order-done {
@@ -6177,9 +6195,7 @@ select,
 }
 
 /* The language switch carries across rather than swapping the letters out. */
-.lang-swap {
-  animation: lang-swap 0.28s ease both;
-}
+/* replaced by the directional turn below */
 
 /* Controls answer when pressed. */
 .btn {
@@ -6249,11 +6265,49 @@ select,
   }
 }
 
-@keyframes lang-swap {
+/* The page turns over into the other language: the incoming layout is wiped in
+   from the edge that language reads from, so the mirroring is carried, not
+   hidden. */
+html.lang-turn-en .landing,
+html.lang-turn-en .shop-page,
+html.lang-turn-en .shell,
+html.lang-turn-en .auth,
+html.lang-turn-en .buyer-page {
+  animation: turn-to-ltr 0.34s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+  transform-origin: left center;
+}
+
+html.lang-turn-ar .landing,
+html.lang-turn-ar .shop-page,
+html.lang-turn-ar .shell,
+html.lang-turn-ar .auth,
+html.lang-turn-ar .buyer-page {
+  animation: turn-to-rtl 0.34s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+  transform-origin: right center;
+}
+
+@keyframes turn-to-ltr {
   from {
-    opacity: 0.55;
+    clip-path: inset(0 0 0 22%);
+    transform: translateX(14px) scale(0.995);
+    opacity: 0.6;
   }
   to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes turn-to-rtl {
+  from {
+    clip-path: inset(0 22% 0 0);
+    transform: translateX(-14px) scale(0.995);
+    opacity: 0.6;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
     opacity: 1;
   }
 }
@@ -6271,7 +6325,12 @@ select,
   .auth,
   .buyer-page,
   .page-swap,
-  .lang-swap {
+  html.lang-turn-en .landing,
+  html.lang-turn-en .shop-page,
+  html.lang-turn-en .shell,
+  html.lang-turn-ar .landing,
+  html.lang-turn-ar .shop-page,
+  html.lang-turn-ar .shell {
     animation: none !important;
   }
 
@@ -6300,4 +6359,322 @@ select,
 
 .hero-card-price {
   min-width: 0;
+}
+
+/* The completion is one sequence: the tick draws, the card settles, the receipt
+   arrives, then its parts land in order. Not three separate pops. */
+.receipt-head > *,
+.receipt-items li,
+.receipt-total,
+.receipt-actions,
+.receipt-note {
+  animation: receipt-step 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.receipt-kicker {
+  animation-delay: 0.12s;
+}
+
+.receipt-number {
+  animation-delay: 0.18s;
+}
+
+.receipt-copy {
+  animation-delay: 0.24s;
+}
+
+.receipt-items li:nth-child(1) {
+  animation-delay: 0.3s;
+}
+
+.receipt-items li:nth-child(2) {
+  animation-delay: 0.34s;
+}
+
+.receipt-items li:nth-child(3) {
+  animation-delay: 0.38s;
+}
+
+.receipt-items li:nth-child(4) {
+  animation-delay: 0.42s;
+}
+
+.receipt-items li:nth-child(n + 5) {
+  animation-delay: 0.46s;
+}
+
+.receipt-total {
+  animation-delay: 0.5s;
+}
+
+.receipt-actions {
+  animation-delay: 0.58s;
+}
+
+.receipt-note {
+  animation-delay: 0.66s;
+}
+
+@keyframes receipt-step {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout,
+  .receipt-head > *,
+  .receipt-items li,
+  .receipt-total,
+  .receipt-actions,
+  .receipt-note {
+    animation: none !important;
+  }
+}
+
+/* The tracking page is a surface a customer can trust, not a status list. */
+.track-page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  animation: settle-in 0.38s ease both;
+}
+
+.track-panel {
+  margin-top: 18px;
+  padding: 22px 18px 20px;
+  border-radius: var(--r-hero);
+}
+
+.track-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  animation: receipt-step 0.4s 0.06s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.track-shop {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.track-number {
+  margin: 2px 0 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.track-state {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.track-state.is-cancelled {
+  border-color: #e2b3a6;
+  color: #7a2716;
+}
+
+[data-theme="dark"] .track-state.is-cancelled {
+  border-color: #6d3a2c;
+  color: #f4cabd;
+}
+
+.order-track-total {
+  margin: 14px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The timeline fills as the order moves, and the current step arrives. */
+.track-steps {
+  position: relative;
+  margin-top: 18px;
+}
+
+.track-steps::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 5px;
+  height: 2px;
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.track-steps::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 0;
+  height: 2px;
+  width: calc(var(--progress, 0) * 100%);
+  background: var(--text);
+  border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.track-step {
+  animation: receipt-step 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.track-step:nth-child(1) { animation-delay: 0.16s; }
+.track-step:nth-child(2) { animation-delay: 0.22s; }
+.track-step:nth-child(3) { animation-delay: 0.28s; }
+.track-step:nth-child(4) { animation-delay: 0.34s; }
+
+.track-step.is-now .track-dot {
+  animation: track-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes track-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(17, 17, 17, 0.18); }
+  50% { box-shadow: 0 0 0 6px rgba(17, 17, 17, 0); }
+}
+
+[data-theme="dark"] .track-step.is-now .track-dot {
+  animation-name: track-pulse-dark;
+}
+
+@keyframes track-pulse-dark {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 237, 227, 0.22); }
+  50% { box-shadow: 0 0 0 6px rgba(244, 237, 227, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-page,
+  .track-head,
+  .track-step,
+  .track-steps::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The delivery motif: a line-drawn scooter that travels the timeline as the
+   order moves. Drawn in the identity's stroke, never a stock icon. */
+.track-scooter {
+  position: absolute;
+  top: -15px;
+  inset-inline-start: calc(var(--progress, 0) * 100%);
+  transform: translateX(-50%);
+  color: var(--text);
+  transition: inset-inline-start 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
+  z-index: 1;
+}
+
+[dir="rtl"] .track-scooter {
+  transform: translateX(50%);
+}
+
+.track-scooter svg {
+  display: block;
+  filter: drop-shadow(0 1px 0 var(--surface));
+}
+
+.track-scooter::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 100%;
+  top: 9px;
+  width: 16px;
+  height: 1.5px;
+  margin-inline-end: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to left, var(--text-2), transparent);
+  opacity: 0.55;
+  animation: scooter-trail 1.4s ease-in-out infinite;
+}
+
+[dir="rtl"] .track-scooter::after {
+  inset-inline-end: auto;
+  inset-inline-start: 100%;
+  background: linear-gradient(to right, var(--text-2), transparent);
+}
+
+@keyframes scooter-trail {
+  0%, 100% { opacity: 0.18; transform: scaleX(0.7); }
+  50% { opacity: 0.6; transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-scooter {
+    transition: none !important;
+  }
+
+  .track-scooter::after {
+    animation: none !important;
+    opacity: 0.4;
+  }
+}
+
+/* The timeline is a real track: four stops across, the line filling under the
+   scooter as the order moves. */
+.track-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin: 30px 0 16px;
+  padding-top: 18px;
+}
+
+.track-step {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.track-label {
+  max-width: 88px;
+}
+
+.track-dot {
+  width: 10px;
+  height: 10px;
+  background: var(--surface);
+  position: relative;
+  z-index: 1;
+}
+
+.track-steps::before,
+.track-steps::after {
+  top: 22px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.track-steps::before {
+  background: var(--line);
+}
+
+.track-steps::after {
+  background: var(--text);
+  width: calc(var(--progress, 0) * 100%);
+  transition: width 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.track-scooter {
+  top: -18px;
+}
+
+.track-steps {
+  padding-top: 26px;
 }

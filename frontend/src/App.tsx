@@ -30,7 +30,7 @@ export default function App() {
   // One short beat when the panel changes, so a tab switch reads as a move
   // rather than a repaint.
   const [swap, setSwap] = useState(0);
-  const [langSwap, setLangSwap] = useState(0);
+  const [turn, setTurn] = useState<{ lang: Lang; n: number } | null>(null);
 
   const t = translator(lang);
   useReveal([tab, token, account?.role]);
@@ -41,11 +41,26 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [swap]);
 
+  // A language change is the page turning over into the other direction, not a
+  // dissolve: the incoming layout is wiped in from the edge the language reads
+  // from, which is the mirror of the one it came from.
   useEffect(() => {
-    if (!langSwap) return;
-    const timer = window.setTimeout(() => setLangSwap(0), 300);
+    if (!turn) return;
+    const root = document.documentElement;
+    const cls = `lang-turn-${turn.lang}`;
+    root.classList.add(cls);
+    const timer = window.setTimeout(() => root.classList.remove(cls), 360);
+    return () => {
+      window.clearTimeout(timer);
+      root.classList.remove(cls);
+    };
+  }, [turn?.n]);
+
+  useEffect(() => {
+    if (!turn) return;
+    const timer = window.setTimeout(() => setTurn(null), 400);
     return () => window.clearTimeout(timer);
-  }, [langSwap]);
+  }, [turn?.n]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -142,7 +157,7 @@ export default function App() {
   function chooseLang(next: Lang) {
     setLang(next);
     storeLang(next);
-    setLangSwap((n) => n + 1);
+    setTurn((prev) => ({ lang: next, n: (prev?.n ?? 0) + 1 }));
     // The owner's pick is the shop's default for a first visit, so it is kept
     // on the shop record too. A visitor's own cookie still wins for them.
     if (shop && account && next !== shop.default_lang) {
@@ -190,6 +205,8 @@ export default function App() {
         token={decodeURIComponent(orderMatch[2])}
         lang={lang}
         onLang={chooseLang}
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />
     );
   }
@@ -249,7 +266,7 @@ export default function App() {
 
   if (!shop || !account) {
     return (
-      <div className={`shell${langSwap ? " lang-swap" : ""}`}>
+      <div className="shell">
         <div className="main">
           <div className="page">
             <p className="muted small">{error ?? "…"}</p>
