@@ -165,6 +165,12 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   // worked out here.
   const couponOff = coupon?.ok ? coupon.discount : 0;
   const total = Math.max(0, subtotal - couponOff);
+  // The area the buyer picked carries its own fee, and the total they read
+  // before pressing the button is the total the order is written with.
+  const areas = shop?.zones ?? [];
+  const area = areas.find((item) => item.id === zoneId) ?? null;
+  const shippingFee = area ? area.fee : 0;
+  const grand = total + shippingFee;
 
   function add(productId: number, name: string, price: number) {
     const stock = shop?.products.find((p) => p.id === productId)?.stock ?? 0;
@@ -750,7 +756,9 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                       value={zoneId ?? ""}
                       onChange={(event) => setZoneId(event.target.value ? Number(event.target.value) : null)}
                     >
-                      <option value="">{t("delivery_area")}</option>
+                      <option value="" disabled>
+                        {t("choose_zone")}
+                      </option>
                       {(shop.zones ?? []).map((zone) => (
                         <option key={zone.id} value={zone.id}>
                           {pick(lang, zone.name_ar, zone.name_en)} · {zone.fee} {currencyLabel(shop.currency, lang)} ·{" "}
@@ -840,7 +848,12 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                         {t("coupon_discount_line")} −{couponOff} {currencyLabel(shop.currency, lang)}
                       </span>
                     )}
-                    {t("total")} <b className="mono">{total}</b> {currencyLabel(shop.currency, lang)}
+                    {area && (
+                      <span className="cart-cut">
+                        {t("shipping")} · {area.fee === 0 ? t("zone_free") : `${area.fee} ${currencyLabel(shop.currency, lang)}`}
+                      </span>
+                    )}
+                    {t("total")} <b className="mono">{grand}</b> {currencyLabel(shop.currency, lang)}
                   </span>
                   <button className="btn btn-quiet" onClick={() => setCheckout(false)}>
                     {t("cart")}
@@ -848,7 +861,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   <button
                     className="btn btn-primary"
                     onClick={submitOrder}
-                    disabled={placing || !buyer.name.trim() || !buyer.phone.trim()}
+                    disabled={placing || !buyer.name.trim() || !buyer.phone.trim() || (areas.length > 0 && !zoneId)}
                   >
                     {placing ? "…" : t("order")}
                   </button>

@@ -662,6 +662,7 @@ export const dict: Dict = {
   zone_need_name: { ar: "اكتب اسم المنطقة أولًا", en: "Name the area first" },
   delivery_areas: { ar: "مناطق التوصيل", en: "Delivery areas" },
   zone_free: { ar: "بلا مقابل", en: "No fee" },
+  choose_zone: { ar: "اختر منطقة التوصيل", en: "Choose a delivery area" },
   invoice_title: { ar: "فاتورة", en: "Invoice" },
   invoice_print: { ar: "اطبع الفاتورة", en: "Print invoice" },
   invoice_back: { ar: "رجوع للطلب", en: "Back to the order" },
