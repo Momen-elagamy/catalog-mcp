@@ -50,7 +50,8 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
   };
   const errorText = error && AUTH_ERROR_KEYS[error] ? t(AUTH_ERROR_KEYS[error]) : error;
   const [notice, setNotice] = useState<string | null>(null);
-  const [googleReady, setGoogleReady] = useState(false);
+  // null until the server answers: the button never flashes grey while it does.
+  const [googleReady, setGoogleReady] = useState<boolean | null>(null);
 
   useEffect(() => {
     applyLang(lang);
@@ -228,7 +229,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
               type="button"
               className="google-signin"
               onClick={google}
-              disabled={!googleReady}
+              disabled={googleReady === false}
               aria-label={t("continue_google")}
             >
               <span className="google-signin-mark">
@@ -236,7 +237,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
               </span>
               <span className="google-signin-label">{t("continue_google")}</span>
             </button>
-            {!googleReady && <p className="auth-hint">{t("google_off")}</p>}
+            {googleReady === false && <p className="auth-hint">{t("google_off")}</p>}
 
             <div className="auth-links">
               <button className="link-button" onClick={() => { setMode("forgot"); setError(null); }}>
