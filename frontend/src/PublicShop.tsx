@@ -89,6 +89,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   // never offered.
   const payOptions = [
     { value: "cod", label: t("pay_cod") },
+    { value: "card_demo", label: t("pay_card_demo") },
     ...(shop?.instapay_handle ? [{ value: "instapay", label: t("pay_instapay") }] : []),
     ...(shop?.vodafone_cash ? [{ value: "vodafone_cash", label: t("pay_vodafone") }] : []),
   ];
@@ -346,7 +347,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   />
                 </svg>
               </span>
-              <p className="receipt-kicker">{t("order_sent")}</p>
+              <p className="receipt-kicker">
+                {t("order_sent")}
+                {placed.demo && <span className="chip chip-demo">{t("demo_chip")}</span>}
+              </p>
               <p className="receipt-number">#{placed.id}</p>
               <p className="receipt-copy">{t("order_sent_copy")}</p>
             </div>
@@ -418,6 +422,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               </button>
             </div>
 
+            {placed.demo && <p className="receipt-note">{t("demo_card_note")}</p>}
             <p className="receipt-note">{t("receipt_keep")}</p>
           </section>
         ) : (
@@ -452,6 +457,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                       {t("contact_shop")}
                     </a>
                   )}
+                  <a className="shop-hero-link shop-hero-demo" href={`/shops/${slug}/whatsapp`}>
+                    {t("wa_demo_link")}
+                    <span className="chip chip-demo">{t("demo_chip")}</span>
+                  </a>
                 </div>
               </div>
               <div className="shop-hero-art" aria-hidden="true">
@@ -781,6 +790,21 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                     </label>
                   ))}
                 </div>
+                {payMethod === "card_demo" && (
+                  <div className="demo-card">
+                    <div className="demo-card-face" aria-hidden="true">
+                      <span className="demo-card-chip" />
+                      <span className="demo-card-number" dir="ltr">
+                        •••• •••• •••• 0000
+                      </span>
+                      <span className="demo-card-foot">
+                        <span>{t("demo_card_holder_value")}</span>
+                        <span dir="ltr">12 / 30</span>
+                      </span>
+                    </div>
+                    <p className="demo-card-note">{t("demo_card_note")}</p>
+                  </div>
+                )}
                 {(payMethod === "instapay" || payMethod === "vodafone_cash") && (
                   <div className="pay-transfer">
                     <p className="faint small">

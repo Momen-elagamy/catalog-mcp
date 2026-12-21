@@ -225,3 +225,79 @@ def test_an_order_with_no_areas_at_all_carries_no_fee(client, auth):
     assert len(orders) == before + 1
     assert orders[0]["shipping_fee"] == 0
     assert orders[0]["shipping_area_ar"] == ""
+
+
+def _demo_product(client, auth) -> dict:
+    products = client.get("/api/shops/dokkan/products", headers=auth).json()
+    return next(p for p in products if p["stock"] >= 3)
+
+
+def test_the_demo_page_answers_through_the_same_handler(client, auth):
+    product = _demo_product(client, auth)
+    response = client.post(
+        "/api/public/shops/dokkan/whatsapp-demo", json={"text": f"بكام {product['name_ar']}؟"}
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["intent"] in ("answer", "policy")
+    assert body["reply"].strip()
+    assert body["order"] is None
+
+
+def test_a_demo_order_lands_in_the_dashboard_flagged_as_a_demo(client, auth):
+    _clear_zones(client, auth)
+    product = _demo_product(client, auth)
+    response = client.post(
+        "/api/public/shops/dokkan/whatsapp-demo", json={"text": f"اطلب 2 {product['name_ar']}"}
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["intent"] == "order"
+    assert body["order"] is not None
+
+    orders = client.get("/api/shops/dokkan/orders", headers=auth).json()
+    landed = next(order for order in orders if order["id"] == body["order"]["id"])
+    assert landed["demo"] is True
+    assert landed["buyer_name"] == "عميل واتساب"
+    assert "عرض تجريبي" in landed["note"]
+    # The demo buyer never invents a real phone number.
+    assert landed["buyer_phone"] == "200000000000"
+    client.patch(
+        f"/api/shops/dokkan/products/{product['id']}",
+        headers=auth,
+        json={"stock": product["stock"]},
+    )
+
+
+def test_the_area_answer_completes_the_order_it_was_asked_about(client, auth):
+    """Ask, then answer with the area alone: that answer is the order."""
+    _clear_zones(client, auth)
+    client.post(
+        "/api/shops/dokkan/zones",
+        headers=auth,
+        json={"name_ar": "المنصورة", "name_en": "Mansoura", "fee": 25, "days_min": 1, "days_max": 2},
+    )
+    client.post(
+        "/api/shops/dokkan/zones",
+        headers=auth,
+        json={"name_ar": "طلخا", "name_en": "Talkha", "fee": 35, "days_min": 1, "days_max": 2},
+    )
+    product = _demo_product(client, auth)
+
+    asked = client.post(
+        "/api/public/shops/dokkan/whatsapp-demo", json={"text": f"اطلب 1 {product['name_ar']}"}
+    ).json()
+    assert asked["intent"] == "ask_area"
+    assert asked["order"] is None
+
+    finished = client.post("/api/public/shops/dokkan/whatsapp-demo", json={"text": "طلخا"}).json()
+    assert finished["intent"] == "order"
+    assert finished["order"] is not None
+
+    orders = client.get("/api/shops/dokkan/orders", headers=auth).json()
+    landed = next(order for order in orders if order["id"] == finished["order"]["id"])
+    assert landed["shipping_area_ar"] == "طلخا"
+    assert landed["shipping_fee"] == 35
+    client.patch(
+        f"/api/shops/dokkan/products/{product['id']}", headers=auth, json={"stock": product["stock"]}
+    )

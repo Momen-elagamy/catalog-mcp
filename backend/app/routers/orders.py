@@ -64,6 +64,7 @@ def _out(order: Order, notice: OrderNotice | None = None) -> OrderOut:
         payment_method=order.payment_method,
         payment_status=order.payment_status,
         payment_reference=order.payment_reference,
+        demo=bool(order.demo),
         has_proof=bool(order.payment_proof),
         shipping_area_ar=order.shipping_area_ar,
         shipping_area_en=order.shipping_area_en,
@@ -113,6 +114,7 @@ def public_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderS
         payment_method=order.payment_method,
         payment_status=order.payment_status,
         payment_reference=order.payment_reference,
+        demo=bool(order.demo),
         has_proof=bool(order.payment_proof),
         shipping_area_ar=order.shipping_area_ar,
         shipping_area_en=order.shipping_area_en,
@@ -374,6 +376,7 @@ def place_order(
         for p in db.scalars(select(Product).where(Product.shop_id == shop.id, Product.active.is_(True))).all()
     }
     method = payload.payment_method
+    demo = method == payments.DEMO_METHOD
     if method == "card" and not payments.configured():
         method = "cod"
     if method == "instapay" and not shop.instapay_handle:
@@ -388,7 +391,11 @@ def place_order(
     order = Order(
         shop_id=shop.id,
         payment_method=method,
-        payment_reference=payload.payment_reference.strip()[:80],
+        demo=demo,
+        # The demo card takes no data and moves no money; the order still ends
+        # where a paid one does, and says so on its face.
+        payment_status="paid" if demo else "unpaid",
+        payment_reference=payments.DEMO_REFERENCE if demo else payload.payment_reference.strip()[:80],
         buyer_name=payload.name.strip(),
         buyer_phone=payload.phone.strip(),
         buyer_email=(payload.email or "").strip()[:255],

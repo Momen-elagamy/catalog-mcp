@@ -120,6 +120,15 @@ export function CheckIcon({ size = 16 }: IconProps) {
   );
 }
 
+export function SendIcon({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 12 20 4l-6.5 16-2.6-6.6z" />
+      <path d="m10.9 13.4 9.1-9.4" />
+    </svg>
+  );
+}
+
 export function XIcon({ size = 16 }: IconProps) {
   return (
     <svg {...base(size)}>

@@ -166,7 +166,10 @@ export default function Orders({ shop, lang }: Props) {
                   aria-expanded={open === order.id}
                 >
                   <span className="ob-id mono">#{order.id}</span>
-                  <span className="ob-buyer">{order.buyer_name}</span>
+                  <span className="ob-buyer">
+                    {order.buyer_name}
+                    {order.demo && <span className="chip chip-demo">{t("demo_chip")}</span>}
+                  </span>
                   <span className="ob-total mono">
                     {order.total} {currency}
                   </span>

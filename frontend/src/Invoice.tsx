@@ -159,7 +159,9 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
             <b>{t("payment")}</b>
             {order.payment_method === "card"
               ? t("pay_card")
-              : order.payment_method === "instapay"
+              : order.payment_method === "card_demo"
+                ? t("pay_card_demo")
+                : order.payment_method === "instapay"
                 ? t("pay_instapay")
                 : order.payment_method === "vodafone_cash"
                   ? t("pay_vodafone")

@@ -122,6 +122,37 @@ def zone_in_text(shop: Shop, text: str):
     return best
 
 
+# A buyer who was asked which area answers with the area name alone. Keeping the
+# request for a few minutes is what turns that answer into the order. The map is
+# per process and self-expiring: losing it only means asking again, never
+# guessing a fee.
+_PENDING: dict[tuple[int, str], tuple[str, float]] = {}
+PENDING_TTL = 600
+
+
+def _remember(db: Session, shop: Shop, sender: str, text: str) -> None:
+    import time
+
+    if len(_PENDING) > 500:
+        oldest = min(_PENDING, key=lambda key: _PENDING[key][1])
+        _PENDING.pop(oldest, None)
+    _PENDING[(shop.id, sender)] = (text, time.time() + PENDING_TTL)
+
+
+def take_pending(shop: Shop, sender: str) -> str:
+    """The request this sender was asked to finish, if it is still fresh."""
+    import time
+
+    row = _PENDING.get((shop.id, sender))
+    if row is None:
+        return ""
+    text, expires = row
+    if expires < time.time():
+        _PENDING.pop((shop.id, sender), None)
+        return ""
+    return text
+
+
 def area_question(shop: Shop) -> str:
     """Ask which area, listing what the shop actually delivers to."""
     lines = []
@@ -182,6 +213,13 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
     )
     words = set(re.findall(r"[^\W\d_]+", text.lower()))
     wants_order = bool(words & ORDER_WORDS) or bool(QUANTITY.match(text.strip() or ""))
+    if not wants_order:
+        # The previous turn asked which area. An answer that names one finishes
+        # that request instead of being read as a fresh question.
+        waiting = take_pending(shop, sender)
+        if waiting and zone_in_text(shop, text) is not None:
+            text = f"{waiting} {text}"
+            wants_order = True
 
     if wants_order:
         zone = zone_in_text(shop, text)
@@ -189,7 +227,9 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
             # One area means there is nothing to ask: the shop delivers there.
             zone = shop.zones[0]
         if zone is None and len(shop.zones) > 1:
-            # Several areas and none named: ask, rather than guess a fee.
+            # Several areas and none named: ask, rather than guess a fee, and
+            # keep the request so the answer completes it.
+            _remember(db, shop, sender, text)
             return area_question(shop), "ask_area"
         order = _order_from_text(db, shop, products, text, sender, zone)
         if order is not None:
@@ -197,7 +237,7 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
             if lang == "ar":
                 reply = f"تم تسجيل طلبك رقم {order.id} بمبلغ {float(order.total):g} {money_label(shop.currency, 'ar')}."
                 if zone is not None and float(zone.fee) > 0:
-                    reply += f" منها {float(zone.fee):g} توصيل {zone.name_ar}."
+                    reply += f" منها {float(zone.fee):g} {money_label(shop.currency, 'ar')} توصيل {zone.name_ar}."
                 if link:
                     reply += f" تابع الطلب من هنا: {link}"
             else:

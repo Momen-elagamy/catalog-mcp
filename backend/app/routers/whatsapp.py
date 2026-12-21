@@ -4,14 +4,20 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import whatsapp
 from app.config import get_settings
 from app.db import get_db
-from app.models import Shop
+from app.models import Order, Shop
 
 router = APIRouter(prefix="/api/whatsapp", tags=["whatsapp"])
+
+# The demo page lives on the shop, not under the webhook's prefix: it is the
+# buyer-facing simulation of the channel, not a second webhook.
+demo_router = APIRouter(tags=["whatsapp"])
 
 
 @router.get("/webhook", response_class=PlainTextResponse)
@@ -86,4 +92,53 @@ def status(db: Session = Depends(get_db)) -> dict:
         "checklist": checklist,
         "requires_owner": [item["key"] for item in checklist if item["who"] == "owner" and not item["done"]],
         "requires_config": [item["key"] for item in checklist if item["who"] == "config" and not item["done"]],
+    }
+
+
+# The demo buyer. A placeholder number, not a person: the demo page drives the
+# same handle_message the real webhook drives, so what a reviewer clicks through
+# is the code that will answer a real message, not a mock of it.
+DEMO_SENDER = "200000000000"
+
+
+class DemoMessageIn(BaseModel):
+    text: str = Field(min_length=1, max_length=400)
+
+
+@demo_router.post("/api/public/shops/{slug}/whatsapp-demo")
+def demo_message(
+    slug: str, payload: DemoMessageIn, request: Request, db: Session = Depends(get_db)
+) -> dict:
+    """One turn of the simulated WhatsApp conversation, for the demo page.
+
+    Nothing is sent anywhere: the reply comes back to the page instead of going
+    out through the Cloud API. Any order it creates is a real row in the shop's
+    order list, flagged as a demo so neither side mistakes it for a sale.
+    """
+    shop = db.scalar(select(Shop).where(Shop.slug == slug))
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    text = payload.text.strip()
+    before = db.scalar(select(func.max(Order.id)).where(Order.shop_id == shop.id)) or 0
+    # No base URL: the reply comes back to the page, where the order card is
+    # the link. A raw tracking URL inside the bubble would only be noise.
+    reply, intent = whatsapp.handle_message(db, shop, DEMO_SENDER, text)
+
+    order = None
+    for row in db.scalars(select(Order).where(Order.shop_id == shop.id, Order.id > before)).all():
+        row.demo = True
+        row.buyer_name = "عميل واتساب" if whatsapp.lang_of(text) == "ar" else "WhatsApp buyer"
+        row.note = f"عرض تجريبي · {row.note}" if whatsapp.lang_of(text) == "ar" else f"Demo · {row.note}"
+        db.add(row)
+        order = row
+    if order is not None:
+        db.commit()
+        db.refresh(order)
+
+    return {
+        "reply": reply,
+        "intent": intent,
+        "order": (
+            {"id": order.id, "token": order.token, "total": float(order.total)} if order else None
+        ),
     }

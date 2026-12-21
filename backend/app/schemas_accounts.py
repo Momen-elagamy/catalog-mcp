@@ -147,6 +147,8 @@ class OrderOut(BaseModel):
     payment_method: str = "cod"
     payment_status: str = "unpaid"
     payment_reference: str = ""
+    # Placed through a simulated channel or paid with the demo card.
+    demo: bool = False
     has_proof: bool = False
     shipping_area_ar: str = ""
     shipping_area_en: str = ""
@@ -204,6 +206,7 @@ class OrderStatusOut(BaseModel):
     payment_method: str = "cod"
     payment_status: str = "unpaid"
     payment_reference: str = ""
+    demo: bool = False
     has_proof: bool = False
     shipping_area_ar: str = ""
     shipping_area_en: str = ""

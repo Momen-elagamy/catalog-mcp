@@ -13,6 +13,7 @@ import Orders from "./Orders";
 import Reports from "./Reports";
 import Admin from "./Admin";
 import PublicShop from "./PublicShop";
+import WhatsAppDemo from "./WhatsAppDemo";
 import BuyerHome from "./BuyerHome";
 import { useReveal } from "./reveal";
 import OrderStatusPage from "./OrderStatus";
@@ -239,6 +240,21 @@ export default function App() {
       <OrderStatusPage
         slug={decodeURIComponent(orderMatch[1])}
         token={decodeURIComponent(orderMatch[2])}
+        lang={lang}
+        onLang={chooseLang}
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+      />
+    );
+  }
+
+  // The WhatsApp channel, shown as a conversation. Matched before the shop
+  // page, which would otherwise swallow the path.
+  const whatsappMatch = window.location.pathname.match(/^\/shops\/([^/]+)\/whatsapp\/?$/);
+  if (whatsappMatch) {
+    return (
+      <WhatsAppDemo
+        slug={decodeURIComponent(whatsappMatch[1])}
         lang={lang}
         onLang={chooseLang}
         theme={theme}

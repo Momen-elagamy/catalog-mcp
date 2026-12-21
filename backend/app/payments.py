@@ -17,6 +17,13 @@ from decimal import Decimal
 from app.config import get_settings
 
 
+# The demo card. It is not a provider and it is never presented as one: the
+# checkout collects no card data at all, and an order placed with it is marked
+# demo so the owner and the buyer both see that no money moved.
+DEMO_METHOD = "card_demo"
+DEMO_REFERENCE = "DEMO-NO-CHARGE"
+
+
 def provider() -> str:
     return (get_settings().payment_provider or "manual").lower()
 

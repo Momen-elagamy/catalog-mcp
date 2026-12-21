@@ -233,6 +233,7 @@ export type OrderStatus = {
   shop_name_en: string;
   payment_method: string;
   payment_status: string;
+  demo?: boolean;
   has_proof: boolean;
   shipping_area_ar: string;
   shipping_area_en: string;
@@ -259,6 +260,8 @@ export type Order = {
   created_at: string;
   payment_method?: string;
   payment_status?: string;
+  /** Placed through a simulated channel or paid with the demo card. */
+  demo?: boolean;
   has_proof?: boolean;
   token?: string;
   coupon_code?: string;
@@ -605,6 +608,13 @@ export const api = {
       { method: "POST" }
     ),
   catalog: (slug: string) => request<CatalogPayload>(`/shops/${slug}/catalog.json`),
+  // One turn of the simulated WhatsApp conversation on the demo page. The
+  // reply comes back here instead of going out through the Cloud API.
+  whatsappDemo: (slug: string, text: string) =>
+    request<{ reply: string; intent: string; order: { id: number; token: string; total: number } | null }>(
+      `/api/public/shops/${slug}/whatsapp-demo`,
+      { method: "POST", body: JSON.stringify({ text }) },
+    ),
   ask: (slug: string, question: string, lang = "en") =>
     request<{ answer: string; result: string; matched: any[] }>(`/shops/${slug}/ask`, {
       method: "POST",

@@ -99,6 +99,10 @@ class Order(Base):
     payment_method: Mapped[str] = mapped_column(String(16), default="cod")
     # unpaid | awaiting_confirmation | paid | rejected | failed
     payment_status: Mapped[str] = mapped_column(String(24), default="unpaid")
+    # True on orders placed through a simulated channel or paid with the demo
+    # card. They are real rows in the shop's own list; the flag is what tells
+    # the owner, and the buyer, that no money moved and no message was sent.
+    demo: Mapped[bool] = mapped_column(default=False)
     # A transfer screenshot the buyer uploads; the owner reads it and decides.
     payment_proof: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     payment_proof_type: Mapped[str] = mapped_column(String(60), default="")

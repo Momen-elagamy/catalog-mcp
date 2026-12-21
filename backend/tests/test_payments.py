@@ -206,3 +206,59 @@ def test_a_callback_for_an_unknown_order_is_refused(client, stub_paymob):
     payload = _callback(999999, success=True)
     answer = client.post(f"/api/payments/paymob/webhook?hmac={payload['hmac']}", json={"obj": payload["obj"]})
     assert answer.status_code == 404
+
+
+def _stocked(client, auth) -> dict:
+    """A product with room for the test, so a later test is not left empty."""
+    products = client.get("/api/shops/dokkan/products", headers=auth).json()
+    return next(p for p in products if p["stock"] >= 3)
+
+
+def _put_stock_back(client, auth, product: dict) -> None:
+    client.patch(
+        f"/api/shops/dokkan/products/{product['id']}",
+        headers=auth,
+        json={"stock": product["stock"]},
+    )
+
+
+def test_the_demo_card_marks_the_order_paid_and_says_it_is_a_demo(client, auth):
+    """No provider, no card data, no charge: the order still lands as paid.
+
+    This is the only path in the product that marks an order paid without a
+    provider confirming it, so the flag it leaves behind is the whole point.
+    """
+    product = _stocked(client, auth)
+    placed = client.post(
+        "/api/public/shops/dokkan/orders",
+        json={
+            "name": "عميل تجريبي",
+            "phone": "200000000000",
+            "email": "",
+            "lang": "ar",
+            "note": "",
+            "payment_method": "card_demo",
+            "payment_reference": "4242424242424242",
+            "coupon": "",
+            "items": [{"product_id": product["id"], "quantity": 1}],
+        },
+    )
+    assert placed.status_code == 200, placed.text
+    body = placed.json()
+    assert body["demo"] is True
+    assert body["payment_method"] == "card_demo"
+    assert body["payment_status"] == "paid"
+    # Whatever the caller put in the reference field is replaced: the order
+    # records the demo, never a card number someone typed.
+    assert body["payment_reference"] == "DEMO-NO-CHARGE"
+
+    seen = _seen(client, auth, body["id"])
+    assert seen["demo"] is True
+    assert seen["payment_status"] == "paid"
+    _put_stock_back(client, auth, product)
+
+
+def test_a_normal_order_is_not_marked_as_a_demo(client):
+    order = _order(client)
+    assert order["demo"] is False
+    assert order["payment_status"] == "unpaid"

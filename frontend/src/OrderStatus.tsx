@@ -118,7 +118,9 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
               {t("payment")}:{" "}
               {order.payment_method === "card"
                 ? t("pay_card")
-                : order.payment_method === "instapay"
+                : order.payment_method === "card_demo"
+                  ? t("pay_card_demo")
+                  : order.payment_method === "instapay"
                   ? t("pay_instapay")
                   : order.payment_method === "vodafone_cash"
                     ? t("pay_vodafone")
@@ -132,6 +134,11 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
                     ? t("rejected")
                     : t("unpaid")}
             </p>
+            {order.demo && (
+              <p className="faint small" style={{ marginBottom: 6 }}>
+                <span className="chip chip-demo">{t("demo_chip")}</span> {t("demo_order_line")}
+              </p>
+            )}
             {(order.shipping_area_ar || order.shipping_area_en) && (
               <p className="faint small" style={{ marginBottom: 6 }}>
                 {t("shipping")}: {pick(lang, order.shipping_area_ar, order.shipping_area_en)} · {order.shipping_fee}{" "}

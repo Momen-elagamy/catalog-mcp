@@ -4073,6 +4073,13 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   background: var(--surface); color: var(--text);
   font-size: var(--fs-14); padding: 8px 10px;
 }
+/* A select sizes itself to its widest option, which can push the chosen value
+   out of view; it takes the field's width instead and reads from the start. */
+select.input {
+  width: 100%;
+  text-align: start;
+  text-overflow: ellipsis;
+}
 .input:focus, .text-input:focus, select.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .tr { border-bottom: 1px solid var(--line); }
@@ -8655,4 +8662,438 @@ button.google-signin,
 [dir="ltr"] button.google-signin {
   font-family: "Roboto", "Nunito Sans", "Rubik", system-ui, sans-serif;
   font-weight: 500;
+}
+
+/* ============================================================
+   Demos: the WhatsApp channel and the demo card.
+   Both are marked wherever a person meets them, and neither
+   pretends to be the live thing.
+   ============================================================ */
+
+.chip-demo {
+  background: var(--violet-soft);
+  color: var(--violet);
+  margin-inline-start: 6px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.shop-hero-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* The demo card: a card face that carries no data at all. */
+.demo-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.demo-card-face {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2b241e, #4a3f36);
+  color: #f4ede3;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.demo-card-chip {
+  width: 26px;
+  height: 19px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #e6cf9a, #b99a58);
+}
+
+.demo-card-number {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 15px;
+  letter-spacing: 0.14em;
+}
+
+.demo-card-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.demo-card-note {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin: 0;
+}
+
+/* ---------- the WhatsApp page ---------- */
+
+.wa-page {
+  width: 100%;
+  max-width: 470px;
+  margin: 0 auto;
+  padding: 16px 14px 44px;
+}
+
+.wa-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wa-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wa-back {
+  font-size: 13px;
+  color: var(--text-2);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1px;
+}
+
+.wa-back:hover {
+  color: var(--text);
+  border-color: var(--text-2);
+}
+
+.wa-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.wa-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.wa-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.wa-banner {
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.wa-window {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.wa-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: #075e54;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .wa-bar {
+  background: #1f2c34;
+}
+
+.wa-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+
+.wa-who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.wa-who b {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wa-status {
+  font-size: 11.5px;
+  opacity: 0.82;
+}
+
+.wa-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 12px;
+  min-height: 300px;
+  max-height: 48vh;
+  overflow-y: auto;
+  background: #ece5dd;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.045) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+[data-theme="dark"] .wa-thread {
+  background: #0b141a;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+}
+
+.wa-row {
+  display: flex;
+  width: 100%;
+}
+
+.wa-row.in {
+  justify-content: flex-start;
+}
+
+.wa-row.out {
+  justify-content: flex-end;
+}
+
+.wa-bubble {
+  max-width: 82%;
+  padding: 7px 10px 5px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #111111;
+  font-size: 13.5px;
+  line-height: 1.6;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, 0.12);
+}
+
+.wa-bubble.out {
+  background: #dcf8c6;
+}
+
+[data-theme="dark"] .wa-bubble {
+  background: #202c33;
+  color: #e9edef;
+}
+
+[data-theme="dark"] .wa-bubble.out {
+  background: #005c4b;
+}
+
+.wa-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.wa-time {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  text-align: end;
+  opacity: 0.55;
+}
+
+.wa-order {
+  display: block;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+  font-size: 12px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+[data-theme="dark"] .wa-order {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+.wa-order-go {
+  display: block;
+  margin-top: 2px;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.wa-typing {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 10px 12px;
+}
+
+.wa-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  animation: wa-dot 1.1s ease-in-out infinite;
+}
+
+.wa-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.wa-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes wa-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 0.85;
+  }
+}
+
+.wa-starters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 0;
+}
+
+.wa-starters-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.wa-starter {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.wa-starter:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.wa-starter:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wa-composer {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.wa-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.wa-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.wa-send {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: #075e54;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+[data-theme="dark"] .wa-send {
+  background: #00a884;
+  color: #0b141a;
+}
+
+.wa-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.wa-send:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.wa-foot {
+  margin: 12px 2px 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.wa-foot-note {
+  margin: 12px 2px 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.wa-error {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--danger);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-typing span {
+    animation: none;
+  }
 }
