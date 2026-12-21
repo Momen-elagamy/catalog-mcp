@@ -41,12 +41,12 @@ SHOP = {
     "city_ar": "المنصورة",
     "city_en": "Mansoura",
     "currency": "EGP",
-    "contact": "واتساب ‎+20 100 000 0000",
-    "contact_en": "WhatsApp ‎+20 100 000 0000",
+    "contact": "01099887766",
+    "contact_en": "01099887766",
     # Placeholder Meta business number id; the demo webhook maps to this shop.
     "whatsapp_phone_id": "dokkan-number",
     "instapay_handle": "dokkan@instapay",
-    "vodafone_cash": "0100 000 0000",
+    "vodafone_cash": "01099887766",
     "policy": (
         "التوصيل داخل المنصورة وطلخا خلال 1-2 يوم، 25 ج.م. الدفع عند الاستلام. "
         "الاسترجاع خلال 3 أيام إذا كان المنتج مغلقًا. الطلبات عبر واتساب."
