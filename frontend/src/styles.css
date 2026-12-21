@@ -11,6 +11,16 @@
   font-style: normal;
   font-display: swap;
 }
+/* Roboto Medium, the face Google's sign-in guidelines name for the button
+   label. Shipped with the app, never fetched from a third party at runtime. */
+@font-face {
+  font-family: "Roboto";
+  src: url("/fonts/roboto-500-latin.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "Rubik Brand";
   src: url("/brand/rubik.woff2") format("woff2");
@@ -2193,8 +2203,119 @@ ol {
   color: var(--text-3);
 }
 
-.google-button {
-  margin-top: 12px;
+/* ---------- Sign in with Google, to Google's own button spec ----------
+   White surface, the four-colour G at the inline start, the label centred on
+   the button rather than pushed around by the mark, 1px #DADCE0 hairline,
+   4px radius, Roboto Medium. It sits level with the fields above it, not as
+   an afterthought under them. */
+
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 14px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* `button.` here on purpose: the site's RTL rule sets Rubik on every button,
+   and this button's label is Roboto's. */
+button.google-signin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-family: "Roboto", "Nunito Sans", "Rubik", system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.google-signin-mark {
+  position: absolute;
+  inset-inline-start: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.google-signin-mark svg {
+  display: block;
+}
+
+.google-signin-label {
+  display: block;
+  padding-inline: 26px;
+  text-align: center;
+}
+
+.google-signin:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #c8ccd0;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.12);
+}
+
+.google-signin:active:not(:disabled) {
+  background: #f1f3f4;
+  box-shadow: none;
+}
+
+.google-signin:focus-visible {
+  outline: 3px solid rgba(66, 133, 244, 0.5);
+  outline-offset: 2px;
+}
+
+.google-signin:disabled {
+  background: #f1f3f4;
+  border-color: #e4e6e8;
+  color: #9aa0a6;
+  cursor: not-allowed;
+}
+
+.google-signin:disabled .google-signin-mark {
+  opacity: 0.5;
+}
+
+[data-theme="dark"] .google-signin {
+  background: #131314;
+  border-color: #8e918f;
+  color: #e3e3e3;
+}
+
+[data-theme="dark"] .google-signin:hover:not(:disabled) {
+  background: #1f1f20;
+  border-color: #a8aba9;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .google-signin:active:not(:disabled) {
+  background: #262627;
+}
+
+[data-theme="dark"] .google-signin:disabled {
+  background: #1b1b1b;
+  border-color: #444746;
+  color: #7c7f82;
 }
 
 .code-input {
@@ -5122,10 +5243,6 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
   display: none;
 }
 
-[data-theme="dark"] .brand-lockup {
-  filter: invert(1);
-}
-
 /* The lockup already carries the wordmark, so the typed name is redundant. */
 .brand-name {
   display: none;
@@ -5446,6 +5563,14 @@ h2 { font-size: var(--fs-24); line-height: 1.2; letter-spacing: -0.015em; font-w
 
 [data-theme="dark"] .brand-lockup-wrap .lockup-reverse {
   display: inline-block;
+}
+
+/* The dark rules above out-rank the plain language switch, so repeat it here
+   to keep one script on screen. The art carries its own colour: ink on light
+   surfaces, reverse on dark ones, so no filter is applied to either. */
+[dir="rtl"] .brand-lockup-wrap .brand-lockup-en,
+[dir="ltr"] .brand-lockup-wrap .brand-lockup-ar {
+  display: none;
 }
 
 /* A shop page says what runs it. */
@@ -8521,4 +8646,13 @@ html.lang-turn-ar .buyer-page {
 @media (max-width: 480px) {
   .legal-title { font-size: 24px; }
   .legal-body { padding: 20px 16px 0; }
+}
+
+/* The site's RTL rule sets Rubik on every button; the Google button's label is
+   Roboto's, so this one keeps its own face in both directions. */
+button.google-signin,
+[dir="rtl"] button.google-signin,
+[dir="ltr"] button.google-signin {
+  font-family: "Roboto", "Nunito Sans", "Rubik", system-ui, sans-serif;
+  font-weight: 500;
 }
