@@ -103,6 +103,12 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
             <p className="order-track-total">
               {order.total} {currencyLabel(order.currency, lang)}
             </p>
+            {order.coupon_code && (order.coupon_discount ?? 0) > 0 && (
+              <p className="faint small" style={{ marginBottom: 6 }}>
+                {t("coupon_discount_line")} ({order.coupon_code}) −{order.coupon_discount}{" "}
+                {currencyLabel(order.currency, lang)}
+              </p>
+            )}
             <p className="faint small" style={{ marginBottom: 6 }}>
               {t("payment")}:{" "}
               {order.payment_method === "card"
