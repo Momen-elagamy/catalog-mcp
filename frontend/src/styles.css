@@ -4723,6 +4723,17 @@ select.input {
   min-height: 420px;
 }
 
+/* A shop with no product photos yet: the hero keeps its copy and drops the
+   empty stage below it, so a brand-new shop reads as new, not broken. */
+.shop-hero.is-bare {
+  min-height: 0;
+  padding-bottom: 30px;
+}
+
+.shop-hero.is-bare .shop-hero-art {
+  display: none;
+}
+
 .shop-hero-art {
   position: absolute;
   inset: 0;

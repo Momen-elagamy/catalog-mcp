@@ -121,7 +121,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
         return;
       }
       setMode("verify");
-      setNotice(sent.dev_code ? `${t("verify_copy")} (${sent.dev_code})` : t("verify_copy"));
+      setNotice(t("verify_copy"));
     });
   };
 
@@ -137,7 +137,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
     run(async () => {
       const sent = await api.forgot(email.trim());
       setMode("reset");
-      setNotice(sent.dev_code ? `${t("verify_copy")} (${sent.dev_code})` : t("verify_copy"));
+      setNotice(t("verify_copy"));
     });
   };
 
@@ -323,7 +323,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                   onClick={() =>
                     run(async () => {
                       const sent = await api.resend(email.trim());
-                      setNotice(sent.dev_code ? `${t("verify_copy")} (${sent.dev_code})` : t("verify_copy"));
+                      setNotice(t("verify_copy"));
                     })
                   }
                 >

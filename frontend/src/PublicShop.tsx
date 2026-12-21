@@ -427,7 +427,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
           </section>
         ) : (
           <>
-            <section className="shop-hero" data-reveal>
+            <section className={"shop-hero" + (heroPicks.length ? "" : " is-bare")} data-reveal>
               <div className="shop-hero-copy" data-reveal>
                 <p className="shop-hero-eyebrow">{t("shop_eyebrow")}</p>
                 {shop.discount && (
