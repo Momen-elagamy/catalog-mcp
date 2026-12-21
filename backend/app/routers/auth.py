@@ -14,7 +14,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -291,51 +291,75 @@ def _google_ready() -> bool:
     return bool(settings.google_client_id and settings.google_client_secret)
 
 
+# The consent screen round trip carries a one-time value in a cookie and in the
+# state parameter. Without it, anyone could hand a browser a callback URL that
+# signs the visitor into an account the visitor does not own.
+GOOGLE_STATE_COOKIE = "dokkan_google_state"
+
+
+def _google_redirect_uri(request: Request) -> str:
+    settings = get_settings()
+    return settings.google_redirect_uri or str(request.base_url).rstrip("/") + "/api/auth/google/callback"
+
+
 @router.get("/google/start")
-def google_start(request: Request) -> dict:
+def google_start(request: Request, response: Response) -> dict:
     """Hand the browser the consent URL. Answers configured:false until keys exist."""
     settings = get_settings()
     if not _google_ready():
         return {"configured": False, "url": None}
-    redirect_uri = settings.google_redirect_uri or str(request.base_url).rstrip("/") + "/api/auth/google/callback"
+    state = secrets.token_urlsafe(24)
+    response.set_cookie(
+        GOOGLE_STATE_COOKIE,
+        state,
+        max_age=600,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        path="/api/auth",
+    )
     query = urllib.parse.urlencode(
         {
             "client_id": settings.google_client_id,
-            "redirect_uri": redirect_uri,
+            "redirect_uri": _google_redirect_uri(request),
             "response_type": "code",
             "scope": "openid email profile",
             "access_type": "offline",
             "prompt": "select_account",
+            "state": state,
         }
     )
-    return {"configured": True, "url": f"https://accounts.google.com/o/oauth2/v2/auth?{query}"}
+    return {"configured": True, "url": f"{settings.google_auth_url}?{query}"}
 
 
 @router.get("/google/callback")
-def google_callback(request: Request, code: str = "", db: Session = Depends(get_db)):
+def google_callback(request: Request, code: str = "", state: str = "", db: Session = Depends(get_db)):
     settings = get_settings()
     if not _google_ready():
         raise HTTPException(status_code=501, detail="Google sign-in is not configured on this deployment")
+    expected = request.cookies.get(GOOGLE_STATE_COOKIE, "")
+    if not state or not expected or not secrets.compare_digest(state, expected):
+        # A callback we did not start, or one from another browser: refuse it.
+        raise HTTPException(status_code=400, detail="Google sign-in did not start from this browser. Try again.")
     if not code:
         raise HTTPException(status_code=400, detail="Google did not return a code")
-    redirect_uri = settings.google_redirect_uri or str(request.base_url).rstrip("/") + "/api/auth/google/callback"
     body = urllib.parse.urlencode(
         {
             "code": code,
             "client_id": settings.google_client_id,
             "client_secret": settings.google_client_secret,
-            "redirect_uri": redirect_uri,
+            "redirect_uri": _google_redirect_uri(request),
             "grant_type": "authorization_code",
         }
     ).encode()
     try:
-        with urllib.request.urlopen("https://oauth2.googleapis.com/token", data=body, timeout=15) as response:
+        with urllib.request.urlopen(settings.google_token_url, data=body, timeout=15) as response:
             tokens = json.loads(response.read())
-        with urllib.request.urlopen(
-            "https://www.googleapis.com/oauth2/v3/userinfo",
+        info_request = urllib.request.Request(
+            settings.google_userinfo_url,
             headers={"Authorization": f"Bearer {tokens['access_token']}"},
-            timeout=15,
-        ) as response:
+        )
+        with urllib.request.urlopen(info_request, timeout=15) as response:
             profile = json.loads(response.read())
     except (urllib.error.URLError, KeyError, TimeoutError) as exc:  # pragma: no cover - network
         raise HTTPException(status_code=502, detail=f"Google sign-in failed: {exc}") from exc
@@ -343,6 +367,10 @@ def google_callback(request: Request, code: str = "", db: Session = Depends(get_
     email = str(profile.get("email", "")).strip().lower()
     if not email:
         raise HTTPException(status_code=400, detail="Google did not share an email address")
+    # An address Google has not confirmed is no better than a typed one.
+    if profile.get("email_verified") is False:
+        raise HTTPException(status_code=400, detail="Google has not verified that email address")
+    sub = str(profile.get("sub", ""))[:120]
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
         user = User(
@@ -350,13 +378,22 @@ def google_callback(request: Request, code: str = "", db: Session = Depends(get_
             name=str(profile.get("name", ""))[:120],
             password_hash=hash_password(secrets.token_urlsafe(32)),
             is_verified=True,
-            google_sub=str(profile.get("sub", ""))[:120],
+            google_sub=sub,
         )
         db.add(user)
         db.commit()
         db.refresh(user)
         _shop_for(db, user)
-    elif user.is_disabled:
-        raise HTTPException(status_code=403, detail="This account is switched off. Talk to the admin.")
+    else:
+        if user.is_disabled:
+            raise HTTPException(status_code=403, detail="This account is switched off. Talk to the admin.")
+        # An account that already exists with this address is the same person:
+        # Google has just proved the address. Remember the link for next time.
+        if not user.google_sub and sub:
+            user.google_sub = sub
+            user.is_verified = True
+            db.commit()
     issued = _issue(db, user)
-    return RedirectResponse(url=f"/?token={issued.access_token}&shop={issued.shop_slug}", status_code=302)
+    landing = RedirectResponse(url=f"/?token={issued.access_token}&shop={issued.shop_slug}", status_code=302)
+    landing.delete_cookie(GOOGLE_STATE_COOKIE, path="/api/auth")
+    return landing

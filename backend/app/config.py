@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = ""
+    # The three endpoints, so the flow can be run end to end against a stub in
+    # tests. They are never set in production, where the real Google answers.
+    google_auth_url: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    google_token_url: str = "https://oauth2.googleapis.com/token"
+    google_userinfo_url: str = "https://www.googleapis.com/oauth2/v3/userinfo"
     # This address becomes the admin account when it signs up or logs in.
     admin_email: str = ""
 
