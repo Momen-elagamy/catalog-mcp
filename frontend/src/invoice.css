@@ -1,202 +1,348 @@
 /* ============================================================
-   The invoice, on paper.
-   One sheet for an office printer, one slip for a thermal till.
-   Both are the same markup: only the page and the type change.
+   The invoice on paper: direction C.
+   A greige block holds the mark, the name sits beside it, the order
+   and date ride an ink strip, the items are soft rows, the total is
+   a greige panel with the payment facts beside it.
+   One sheet for an office printer, one slip for an 80mm till.
    ============================================================ */
 
 .invoice-page {
+  --ink: #111111;
+  --greige: #c9c0b9;
+  --greige-soft: #efece8;
+  --sand: #e6ded4;
+  --muted: #6f665c;
   min-height: 100vh;
   background: #e8e8e8;
-  padding: 18px 14px 40px;
-  color: #111;
+  padding: 16px 12px 36px;
+  color: var(--ink);
   font-family: "Rubik", "Nunito Sans", sans-serif;
 }
 
 .invoice-actions {
   display: flex;
   gap: 8px;
-  max-width: 780px;
+  max-width: 794px;
   margin: 0 auto 12px;
 }
 
 .invoice {
-  max-width: 780px;
+  width: 100%;
+  max-width: 794px;
   margin: 0 auto;
   background: #fff;
-  padding: 26px 24px;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-.invoice-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #d6d2cf;
-}
-
-.invoice-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: 17px;
-}
-
-.invoice-kind {
+  border-radius: 10px;
+  padding: 22px 20px 24px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  gap: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-.invoice-title {
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: #514d49;
-}
+/* ---------- the head ---------- */
 
-.invoice-number {
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.invoice-meta {
+.inv-hero {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
-  padding: 14px 0;
-  font-size: 13px;
+  grid-template-columns: 96px 1fr;
+  gap: 16px;
+  align-items: stretch;
 }
 
-.invoice-meta > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 1px dotted #d6d2cf;
-  padding-bottom: 4px;
+.inv-mark {
+  background: var(--greige-soft);
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  min-height: 96px;
 }
 
-.invoice-label {
-  color: #6b6660;
-}
-
-.invoice-lines {
+.inv-mark img {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  margin-top: 6px;
+  height: auto;
+  max-height: 72px;
+  object-fit: contain;
+  display: block;
 }
 
-.invoice-lines th,
-.invoice-lines td {
-  text-align: right;
-  padding: 7px 6px;
-  border-bottom: 1px solid #ececec;
+.inv-monogram {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
-.invoice-lines th {
-  font-weight: 600;
-  color: #514d49;
-  border-bottom: 1px solid #c2bdb9;
-}
-
-.invoice-totals {
-  margin-top: 12px;
-  margin-inline-start: auto;
-  max-width: 320px;
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-}
-
-.invoice-row {
+.inv-identity {
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.inv-shop {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.inv-shop span {
+  display: block;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: #a2988c;
+  margin-top: 6px;
+  text-transform: uppercase;
+}
+
+.inv-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.inv-facts b,
+.inv-pay b,
+.inv-notes b,
+.inv-sign b {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #a2988c;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+/* ---------- the order strip ---------- */
+
+.inv-strip {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  background: var(--ink);
+  color: #f6f2ec;
+  border-radius: 14px;
+  padding: 11px 18px;
 }
 
-.invoice-grand {
-  border-top: 1px solid #c2bdb9;
-  margin-top: 4px;
-  padding-top: 6px;
+.inv-strip-label {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #b3aca4;
+}
+
+.inv-strip-value {
+  font-size: 17px;
   font-weight: 700;
-  font-size: 16px;
 }
 
-.invoice-foot {
+/* ---------- the lines ---------- */
+
+.inv-lines {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+
+.inv-lines th {
+  text-align: right;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: #a2988c;
+  font-weight: 600;
+  padding: 0 12px;
+}
+
+.inv-lines th.num,
+.inv-lines td.num {
+  text-align: left;
+}
+
+.inv-lines td {
+  background: #faf8f5;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.inv-lines tr td:first-child {
+  border-radius: 0 12px 12px 0;
+}
+
+.inv-lines tr td:last-child {
+  border-radius: 12px 0 0 12px;
+}
+
+.inv-lines td.strong {
+  font-weight: 700;
+}
+
+/* ---------- payment beside the total ---------- */
+
+.inv-bottom {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 18px;
-  margin-top: 18px;
-  padding-top: 10px;
-  border-top: 1px solid #d6d2cf;
-  font-size: 12.5px;
+  grid-template-columns: 1fr 220px;
+  gap: 16px;
+  align-items: start;
 }
 
-.invoice-foot > div {
+.inv-pay {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.inv-pay b {
+  margin-top: 8px;
+}
+
+.inv-pay b:first-child {
+  margin-top: 0;
+}
+
+.inv-totals {
+  display: grid;
+  gap: 5px;
+}
+
+.inv-totals .trow {
+  display: flex;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: #4a4238;
+}
+
+.inv-totals .grand {
+  margin-top: 5px;
+  background: var(--sand);
+  border-radius: 14px;
+  padding: 12px 14px;
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.inv-totals .grand span:first-child {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+
+/* ---------- notes and signature ---------- */
+
+.inv-closing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: end;
+  font-size: 11px;
+  color: var(--muted);
+  padding-top: 4px;
+}
+
+.inv-sign .line {
+  margin-top: 18px;
+  border-bottom: 1px solid var(--greige);
 }
 
 .invoice-error {
-  max-width: 780px;
+  max-width: 794px;
   margin: 40px auto;
   text-align: center;
-  color: #6b6660;
+  color: var(--muted);
 }
 
 /* ---------- the thermal slip ---------- */
 
-.invoice-page.is-slip {
-  padding: 10px 6px 20px;
-}
-
 .is-slip .invoice {
   max-width: 302px;
-  padding: 12px 10px;
+  padding: 12px 10px 16px;
   border-radius: 0;
   box-shadow: none;
+  gap: 12px;
 }
 
-.is-slip .invoice-head {
+.is-slip .inv-hero {
+  grid-template-columns: 56px 1fr;
+  gap: 10px;
+}
+
+.is-slip .inv-mark {
+  border-radius: 12px;
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  padding: 5px;
+  align-self: start;
+}
+
+.is-slip .inv-mark img {
+  max-height: 40px;
+}
+
+.is-slip .inv-monogram {
+  font-size: 20px;
+}
+
+.is-slip .inv-shop {
+  font-size: 17px;
+}
+
+.is-slip .inv-facts,
+.is-slip .inv-pay,
+.is-slip .inv-closing {
+  font-size: 10px;
+  gap: 4px;
+}
+
+.is-slip .inv-facts {
   flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
 }
 
-.is-slip .invoice-kind {
-  align-items: flex-start;
-  flex-direction: row;
-  justify-content: space-between;
+.is-slip .inv-strip {
+  border-radius: 10px;
+  padding: 8px 10px;
 }
 
-.is-slip .invoice-meta,
-.is-slip .invoice-foot {
+.is-slip .inv-strip-value {
+  font-size: 13px;
+}
+
+.is-slip .inv-lines th {
+  font-size: 8.5px;
+  padding: 0 4px;
+}
+
+.is-slip .inv-lines td {
+  padding: 7px 4px;
+  font-size: 10.5px;
+}
+
+.is-slip .inv-bottom {
   grid-template-columns: 1fr;
-  gap: 4px;
-  font-size: 11.5px;
+  gap: 8px;
 }
 
-.is-slip .invoice-lines {
-  font-size: 11.5px;
+.is-slip .inv-totals .trow {
+  font-size: 10.5px;
 }
 
-.is-slip .invoice-lines th,
-.is-slip .invoice-lines td {
-  padding: 4px 2px;
+.is-slip .inv-totals .grand {
+  font-size: 15px;
+  padding: 9px 11px;
 }
 
-.is-slip .invoice-totals {
-  max-width: none;
-  font-size: 12px;
-}
-
-.is-slip .invoice-grand {
-  font-size: 14px;
+.is-slip .inv-closing {
+  grid-template-columns: 1fr;
+  gap: 8px;
 }
 
 /* ---------- what the printer gets ---------- */
@@ -235,33 +381,10 @@
     border-radius: 0;
   }
 
-  .invoice-lines th,
-  .invoice-lines td {
-    border-bottom: 1px solid #bbb;
-  }
-
-  .invoice-lines tr {
+  .inv-lines tr {
     break-inside: avoid;
   }
-}
 
-/* An 80mm roll has no room for a wide sheet. */
-@media print {
-  body:has(.is-slip) {
-    --slip: 1;
-  }
-}
-
-@page slip {
-  size: 80mm auto;
-  margin: 3mm;
-}
-
-.is-slip {
-  page: slip;
-}
-
-@media print {
   .is-slip .invoice {
     max-width: none;
     width: 100%;

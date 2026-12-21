@@ -674,6 +674,11 @@ export const dict: Dict = {
   invoice_status: { ar: "حالة الطلب", en: "Order status" },
   invoice_pickup: { ar: "استلام من المتجر", en: "Pickup at the shop" },
   invoice_open: { ar: "الفاتورة", en: "Invoice" },
+  invoice_delivers_to: { ar: "يوصّل إلى", en: "Delivers to" },
+  invoice_notes: { ar: "ملاحظات", en: "Notes" },
+  invoice_notes_body: { ar: "الاستبدال خلال ١٤ يومًا مع الفاتورة. للاستفسار عن الطلب اتصل بالمتجر.", en: "Exchanges within 14 days with this invoice. Call the shop about this order." },
+  invoice_sign: { ar: "توقيع المستلم", en: "Received by" },
+
 
 
   export_done: { ar: "تم تنزيل الملف", en: "Downloaded" },

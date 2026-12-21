@@ -2,20 +2,20 @@ import { useEffect, useState } from "react";
 import { api, type OrderStatus as OrderStatusData, type PublicShop } from "./api";
 import { currencyLabel, errorText, translator, type Lang } from "./i18n";
 import { pick } from "./text";
-import { BrandMark } from "./icons";
 
-/** The invoice on paper: one page for a normal printer, or a narrow slip for
- *  a thermal one. Both read from the same order, so they cannot disagree. */
+/** The invoice on paper, in the shop's own identity: the mark in a greige
+ *  block beside the name, the order and date in an ink strip, the items as
+ *  soft rows and the total in a greige panel. One sheet for a printer, one
+ *  slip for a till, both from the same order. */
 export default function Invoice({ slug, token, lang }: { slug: string; token: string; lang: Lang }) {
   const t = translator(lang);
   const [order, setOrder] = useState<OrderStatusData | null>(null);
   const [shop, setShop] = useState<PublicShop | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [logoBroken, setLogoBroken] = useState(false);
 
   const slip = new URLSearchParams(window.location.search).get("format") === "receipt";
 
-  // The thermal roll is its own paper size, and a named @page in a stylesheet
-  // loses to the plain one; a rule written for this page wins.
   useEffect(() => {
     if (!slip) return undefined;
     const style = document.createElement("style");
@@ -44,7 +44,7 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
   }, [slug, token, lang]);
 
   useEffect(() => {
-    if (!order || !shop) return;
+    if (!order || !shop) return undefined;
     if (new URLSearchParams(window.location.search).get("print") === "1") {
       const timer = window.setTimeout(() => window.print(), 400);
       return () => window.clearTimeout(timer);
@@ -58,6 +58,8 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
   const discount = order?.coupon_discount ?? 0;
   const shipping = order?.shipping_fee ?? 0;
   const date = order?.created_at ? new Date(order.created_at) : null;
+  const shopName = shop ? pick(lang, shop.name_ar || shop.name, shop.name_en || shop.name) : "";
+  const monogram = shopName.trim().slice(0, 1) || "د";
 
   if (error) {
     return (
@@ -87,107 +89,126 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
       </div>
 
       <article className="invoice">
-        <header className="invoice-head">
-          <div className="invoice-brand">
-            <BrandMark size={18} />
-            <span className="invoice-shop">{pick(lang, shop.name_ar || shop.name, shop.name_en || shop.name)}</span>
+        <header className="inv-hero">
+          <div className="inv-mark">
+            {shop.logo && !logoBroken ? (
+              <img src={shop.logo} alt={shopName} onError={() => setLogoBroken(true)} />
+            ) : (
+              <span className="inv-monogram">{monogram}</span>
+            )}
           </div>
-          <div className="invoice-kind">
-            <span className="invoice-title">{t("invoice_title")}</span>
-            <span className="invoice-number" dir="ltr">
-              #{order.id}
-            </span>
+          <div className="inv-identity">
+            <div className="inv-shop">
+              {shopName}
+              {shop.name_en && lang === "ar" && <span>{shop.name_en}</span>}
+            </div>
+            <div className="inv-facts">
+              {shop.contact && (
+                <div>
+                  <b>{t("contact")}</b>
+                  <span className="num" dir="ltr">
+                    {shop.contact}
+                  </span>
+                </div>
+              )}
+              {shop.city_ar && (
+                <div>
+                  <b>{t("invoice_delivers_to")}</b>
+                  {pick(lang, shop.city_ar, shop.city_en)}
+                </div>
+              )}
+              <div>
+                <b>{t("invoice_customer")}</b>
+                {order.buyer_name}
+              </div>
+            </div>
           </div>
         </header>
 
-        <div className="invoice-meta">
-          <div>
-            <span className="invoice-label">{t("invoice_date")}</span>
-            <span>{date ? date.toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB") : "—"}</span>
-          </div>
-          <div>
-            <span className="invoice-label">{t("invoice_customer")}</span>
-            <span>{order.buyer_name}</span>
-          </div>
-          <div>
-            <span className="invoice-label">{t("phone")}</span>
-            <span dir="ltr">{order.buyer_phone}</span>
-          </div>
-          <div>
-            <span className="invoice-label">{t("shipping")}</span>
-            <span>{pick(lang, order.shipping_area_ar, order.shipping_area_en) || t("invoice_pickup")}</span>
-          </div>
-          {shop.contact && (
-            <div>
-              <span className="invoice-label">{t("contact")}</span>
-              <span dir="ltr">{shop.contact}</span>
-            </div>
-          )}
+        <div className="inv-strip">
+          <span className="inv-strip-label">{t("invoice_title")}</span>
+          <span className="inv-strip-value num">
+            #{order.id} ·{" "}
+            {date ? date.toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB") : "—"}
+          </span>
         </div>
 
-        <table className="invoice-lines">
+        <table className="inv-lines">
           <thead>
             <tr>
               <th>{t("invoice_item")}</th>
-              <th>{t("invoice_qty")}</th>
-              <th>{t("invoice_unit")}</th>
-              <th>{t("invoice_line")}</th>
+              <th className="num">{t("invoice_qty")}</th>
+              <th className="num">{t("invoice_unit")}</th>
+              <th className="num">{t("invoice_line")}</th>
             </tr>
           </thead>
           <tbody>
             {items.map((item, index) => (
               <tr key={`${item.product_id ?? "x"}-${index}`}>
                 <td>{item.name}</td>
-                <td>{item.quantity}</td>
-                <td>{money(item.price)}</td>
-                <td>{money(item.price * item.quantity)}</td>
+                <td className="num">{item.quantity}</td>
+                <td className="num">{money(item.price)}</td>
+                <td className="num strong">{money(item.price * item.quantity)}</td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        <div className="invoice-totals">
-          <div className="invoice-row">
-            <span>{t("invoice_subtotal")}</span>
-            <span>{money(subtotal)}</span>
+        <div className="inv-bottom">
+          <div className="inv-pay">
+            <b>{t("payment")}</b>
+            {order.payment_method === "card"
+              ? t("pay_card")
+              : order.payment_method === "instapay"
+                ? t("pay_instapay")
+                : order.payment_method === "vodafone_cash"
+                  ? t("pay_vodafone")
+                  : t("pay_cod")}
+            {" · "}
+            {order.payment_status === "paid" ? t("paid") : t("unpaid")}
+            <b>{t("shipping")}</b>
+            {pick(lang, order.shipping_area_ar, order.shipping_area_en) || t("invoice_pickup")}
+            {order.shipping_days ? ` · ${order.shipping_days} ${t("zone_days")}` : ""}
+            <b>{t("invoice_status")}</b>
+            {t(order.status)}
+            <b>{t("phone")}</b>
+            <span className="num" dir="ltr">
+              {order.buyer_phone}
+            </span>
           </div>
-          {discount > 0 && (
-            <div className="invoice-row">
-              <span>
-                {t("coupon_discount_line")}
-                {order.coupon_code ? ` (${order.coupon_code})` : ""}
-              </span>
-              <span>−{money(discount)}</span>
+          <div className="inv-totals">
+            <div className="trow">
+              <span>{t("invoice_subtotal")}</span>
+              <span className="num">{money(subtotal)}</span>
             </div>
-          )}
-          <div className="invoice-row">
-            <span>{t("invoice_shipping")}</span>
-            <span>{shipping > 0 ? money(shipping) : t("zone_free")}</span>
-          </div>
-          <div className="invoice-row invoice-grand">
-            <span>{t("invoice_total")}</span>
-            <span>{money(order.total)}</span>
+            {discount > 0 && (
+              <div className="trow">
+                <span>
+                  {t("coupon_discount_line")}
+                  {order.coupon_code ? ` (${order.coupon_code})` : ""}
+                </span>
+                <span className="num">−{money(discount)}</span>
+              </div>
+            )}
+            <div className="trow">
+              <span>{t("invoice_shipping")}</span>
+              <span className="num">{shipping > 0 ? money(shipping) : t("zone_free")}</span>
+            </div>
+            <div className="grand">
+              <span>{t("invoice_total")}</span>
+              <span className="num">{money(order.total)}</span>
+            </div>
           </div>
         </div>
 
-        <div className="invoice-foot">
-          <div>
-            <span className="invoice-label">{t("payment")}</span>
-            <span>
-              {order.payment_method === "card"
-                ? t("pay_card")
-                : order.payment_method === "instapay"
-                  ? t("pay_instapay")
-                  : order.payment_method === "vodafone_cash"
-                    ? t("pay_vodafone")
-                    : t("pay_cod")}
-              {" · "}
-              {order.payment_status === "paid" ? t("paid") : t("unpaid")}
-            </span>
+        <div className="inv-closing">
+          <div className="inv-notes">
+            <b>{t("invoice_notes")}</b>
+            {t("invoice_notes_body")}
           </div>
-          <div>
-            <span className="invoice-label">{t("invoice_status")}</span>
-            <span>{t(order.status)}</span>
+          <div className="inv-sign">
+            <b>{t("invoice_sign")}</b>
+            <div className="line" />
           </div>
         </div>
       </article>
