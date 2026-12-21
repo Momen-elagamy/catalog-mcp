@@ -110,9 +110,41 @@ def parse_inbound(payload: dict) -> list[dict]:
     return messages
 
 
-def _order_from_text(db: Session, shop: Shop, products: list[Product], text: str, sender: str) -> Order | None:
+def zone_in_text(shop: Shop, text: str):
+    """The area the buyer named, if they named one. Longest name wins, so a
+    district inside a city does not shadow the city."""
+    haystack = (text or "").lower()
+    best = None
+    best_length = 0
+    for zone in shop.zones:
+        for name in (zone.name_ar, zone.name_en):
+            if not name:
+                continue
+            if name.strip().lower() in haystack and len(name) > best_length:
+                best, best_length = zone, len(name)
+    return best
+
+
+def area_question(shop: Shop) -> str:
+    """Ask which area, listing what the shop actually delivers to."""
+    lines = []
+    for zone in shop.zones:
+        price = "بلا مقابل" if float(zone.fee) == 0 else f"{float(zone.fee):g} {money_label(shop.currency, 'ar')}"
+        lines.append(f"• {zone.name_ar} — {price}")
+    head = "من أي منطقة؟ اكتب اسم المنطقة مع طلبك:"
+    return head + "\n" + "\n".join(lines)
+
+
+def _order_from_text(
+    db: Session, shop: Shop, products: list[Product], text: str, sender: str, zone=None
+) -> Order | None:
     """`2 toner` or `اطلب 2 تونر`: the simplest order a buyer can type."""
     cleaned = text
+    if zone is not None:
+        # The area name is not part of the product the buyer asked for.
+        for name in (zone.name_ar, zone.name_en):
+            if name:
+                cleaned = re.sub(re.escape(name), " ", cleaned, flags=re.IGNORECASE)
     for word in ORDER_WORDS:
         cleaned = re.sub(rf"\b{re.escape(word)}\b", " ", cleaned, flags=re.IGNORECASE)
     quantity = 1
@@ -124,12 +156,17 @@ def _order_from_text(db: Session, shop: Shop, products: list[Product], text: str
     if not matches:
         return None
     product = matches[0]
+    fee = Decimal(zone.fee) if zone is not None else Decimal("0")
     order = Order(
         shop_id=shop.id,
         buyer_name=f"WhatsApp {sender[-4:]}" if sender else "WhatsApp",
         buyer_phone=sender,
         note="طلب من واتساب" if lang_of(text) == "ar" else "Order from WhatsApp",
-        total=Decimal(product.price) * quantity,
+        shipping_area_ar=zone.name_ar if zone is not None else "",
+        shipping_area_en=zone.name_en if zone is not None else "",
+        shipping_fee=fee,
+        shipping_days=f"{zone.days_min}-{zone.days_max}" if zone is not None else "",
+        total=Decimal(product.price) * quantity + fee,
     )
     order.items = [
         OrderItem(product_id=product.id, name=product.name_ar, price=product.price, quantity=quantity)
@@ -150,15 +187,26 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
     wants_order = bool(words & ORDER_WORDS) or bool(QUANTITY.match(text.strip() or ""))
 
     if wants_order:
-        order = _order_from_text(db, shop, products, text, sender)
+        zone = zone_in_text(shop, text)
+        if zone is None and len(shop.zones) == 1:
+            # One area means there is nothing to ask: the shop delivers there.
+            zone = shop.zones[0]
+        if zone is None and len(shop.zones) > 1:
+            # Several areas and none named: ask, rather than guess a fee.
+            return area_question(shop), "ask_area"
+        order = _order_from_text(db, shop, products, text, sender, zone)
         if order is not None:
             link = f"{base_url}/shops/{shop.slug}/order/{order.token}" if base_url else ""
             if lang == "ar":
                 reply = f"تم تسجيل طلبك رقم {order.id} بمبلغ {float(order.total):g} {money_label(shop.currency, 'ar')}."
+                if zone is not None and float(zone.fee) > 0:
+                    reply += f" منها {float(zone.fee):g} توصيل {zone.name_ar}."
                 if link:
                     reply += f" تابع الطلب من هنا: {link}"
             else:
                 reply = f"Order {order.id} is in, {float(order.total):g} {money_label(shop.currency, 'en')}."
+                if zone is not None and float(zone.fee) > 0:
+                    reply += f" including {float(zone.fee):g} delivery to {zone.name_en or zone.name_ar}."
                 if link:
                     reply += f" Track it here: {link}"
             return reply, "order"

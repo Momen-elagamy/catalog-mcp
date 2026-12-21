@@ -20,6 +20,11 @@ def _payload(phone_number_id: str, body: str, sender: str = "201000000000"):
     }
 
 
+def _clear_zones(client, auth):
+    for zone in client.get("/api/shops/dokkan/zones", headers=auth).json():
+        client.delete(f"/api/shops/dokkan/zones/{zone['id']}", headers=auth)
+
+
 def test_verification_handshake_returns_the_challenge(client):
     response = client.get(
         "/api/whatsapp/webhook",
@@ -44,6 +49,9 @@ def test_a_question_gets_an_answer(client):
 
 
 def test_an_order_lands_in_the_same_order_table(client, auth):
+    # No areas, so this case is only about the order landing in the shop's own
+    # order list; the area cases are further down.
+    _clear_zones(client, auth)
     placed = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 2 تونر ماء الورد"))
     assert placed.status_code == 200
     orders = client.get("/api/shops/dokkan/orders", headers=auth).json()
@@ -126,3 +134,70 @@ def test_cloud_mode_without_a_secret_refuses_everything(client, monkeypatch):
         assert response.status_code == 403
     finally:
         get_settings.cache_clear()
+
+
+# ---- a WhatsApp order carries the delivery area and its fee ----
+
+def _zone(client, auth, name_ar, fee, days=(1, 2)):
+    answer = client.post(
+        "/api/shops/dokkan/zones",
+        json={"name_ar": name_ar, "name_en": name_ar, "fee": fee, "days_min": days[0], "days_max": days[1]},
+        headers=auth,
+    )
+    assert answer.status_code == 201, answer.text
+    return answer.json()
+
+
+def _orders(client, auth):
+    return client.get("/api/shops/dokkan/orders", headers=auth).json()
+
+
+def test_a_single_area_is_used_without_being_named(client, auth):
+    _clear_zones(client, auth)
+    _zone(client, auth, "المنصورة", 25)
+    before = len(_orders(client, auth))
+    answer = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
+    assert answer.status_code == 200
+    orders = _orders(client, auth)
+    assert len(orders) == before + 1
+    newest = orders[0]
+    assert newest["shipping_area_ar"] == "المنصورة"
+    assert newest["shipping_fee"] == 25
+    # The fee is inside the total the buyer is told about.
+    assert newest["total"] == 200 + 25
+
+
+def test_an_area_named_in_the_message_is_the_one_charged(client, auth):
+    _clear_zones(client, auth)
+    _zone(client, auth, "المنصورة", 25)
+    _zone(client, auth, "طلخا", 40)
+    before = len(_orders(client, auth))
+    answer = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد طلخا"))
+    assert answer.status_code == 200
+    orders = _orders(client, auth)
+    assert len(orders) == before + 1
+    newest = orders[0]
+    assert newest["shipping_area_ar"] == "طلخا"
+    assert newest["shipping_fee"] == 40
+    assert newest["total"] == 200 + 40
+
+
+def test_several_areas_and_none_named_asks_instead_of_guessing(client, auth):
+    _clear_zones(client, auth)
+    _zone(client, auth, "المنصورة", 25)
+    _zone(client, auth, "طلخا", 40)
+    before = len(_orders(client, auth))
+    answer = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
+    assert answer.status_code == 200
+    # No order is created on a guess: the merchant would charge the wrong fee.
+    assert len(_orders(client, auth)) == before
+
+
+def test_an_order_with_no_areas_at_all_carries_no_fee(client, auth):
+    _clear_zones(client, auth)
+    before = len(_orders(client, auth))
+    client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
+    orders = _orders(client, auth)
+    assert len(orders) == before + 1
+    assert orders[0]["shipping_fee"] == 0
+    assert orders[0]["shipping_area_ar"] == ""
