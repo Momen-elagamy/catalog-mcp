@@ -459,6 +459,8 @@ export const api = {
     request<{ deleted: boolean }>(`/api/shops/${slug}/discounts/${id}`, { method: "DELETE" }),
   addZone: (slug: string, payload: Omit<Zone, "id">) =>
     request<Zone>(`/api/shops/${slug}/zones`, { method: "POST", body: JSON.stringify(payload) }),
+  updateZone: (slug: string, id: number, payload: Omit<Zone, "id">) =>
+    request<Zone>(`/api/shops/${slug}/zones/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
   deleteZone: (slug: string, id: number) =>
     request<void>(`/api/shops/${slug}/zones/${id}`, { method: "DELETE" }),
   uploadProof: (slug: string, token: string, file: File) => {

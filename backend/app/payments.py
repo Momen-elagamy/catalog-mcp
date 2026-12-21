@@ -16,16 +16,13 @@ from decimal import Decimal
 
 from app.config import get_settings
 
-settings = get_settings()
-
-PAYMOB_BASE = "https://accept.paymob.com/api"
-
 
 def provider() -> str:
-    return (settings.payment_provider or "manual").lower()
+    return (get_settings().payment_provider or "manual").lower()
 
 
 def configured() -> bool:
+    settings = get_settings()
     return (
         provider() == "paymob"
         and bool(settings.paymob_api_key)
@@ -41,7 +38,7 @@ def methods() -> list[str]:
 
 def _post(path: str, payload: dict) -> dict:
     request = urllib.request.Request(
-        f"{PAYMOB_BASE}{path}",
+        f"{get_settings().paymob_base_url}{path}",
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -50,10 +47,11 @@ def _post(path: str, payload: dict) -> dict:
         return json.loads(response.read().decode())
 
 
-def start_card_payment(order, shop, buyer: dict) -> str | None:
+def start_card_payment(order, shop, buyer: dict, return_url: str = "") -> str | None:
     """Return the URL the buyer is sent to, or None when cards are not set up."""
     if not configured():
         return None
+    settings = get_settings()
     cents = int(Decimal(order.total) * 100)
     auth = _post("/auth/tokens", {"api_key": settings.paymob_api_key})
     token = auth["token"]
@@ -62,6 +60,9 @@ def start_card_payment(order, shop, buyer: dict) -> str | None:
         {
             "auth_token": token,
             "delivery_needed": False,
+            # Our own order id comes back on the callback. Without it the
+            # confirmation cannot be matched to an order at all.
+            "merchant_order_id": str(order.id),
             "amount_cents": cents,
             "currency": shop.currency,
             "items": [
@@ -83,6 +84,8 @@ def start_card_payment(order, shop, buyer: dict) -> str | None:
             "order_id": created["id"],
             "currency": shop.currency,
             "integration_id": int(settings.paymob_integration_id),
+            # Where the buyer lands when the card step is over.
+            **({"redirection_url": return_url} if return_url else {}),
             "billing_data": {
                 "first_name": buyer.get("name", "Buyer"),
                 "last_name": ".",
@@ -100,7 +103,8 @@ def start_card_payment(order, shop, buyer: dict) -> str | None:
             },
         },
     )
-    return f"{PAYMOB_BASE}/acceptance/iframes/{settings.paymob_iframe_id}?payment_token={keys['token']}"
+    base = get_settings().paymob_base_url
+    return f"{base}/acceptance/iframes/{settings.paymob_iframe_id}?payment_token={keys['token']}"
 
 
 # The fields Paymob signs, in the order it signs them.
@@ -137,11 +141,15 @@ def _dig(payload: dict, path: str):
     return value
 
 
-def verify_webhook(payload: dict) -> tuple[str, bool] | None:
-    """Check Paymob's HMAC and return (merchant order id, paid) when it is genuine."""
-    secret = settings.paymob_hmac_secret
+def verify_webhook(payload: dict, given: str = "") -> tuple[str, bool] | None:
+    """Check Paymob's HMAC and return (merchant order id, paid) when it is genuine.
+
+    Paymob sends the signature as a query parameter on the callback, not in the
+    body, so the caller reads it from the request and hands it over.
+    """
+    secret = get_settings().paymob_hmac_secret
     obj = payload.get("obj") or {}
-    given = payload.get("hmac") or ""
+    given = given or payload.get("hmac") or ""
     if not secret or not obj:
         return None
     joined = "".join(str(_dig(obj, field)) for field in SIGNED_FIELDS)
@@ -150,4 +158,7 @@ def verify_webhook(payload: dict) -> tuple[str, bool] | None:
         return None
     order = obj.get("order") or {}
     merchant_order_id = str(order.get("merchant_order_id") or "")
-    return merchant_order_id, bool(obj.get("success"))
+    # Paymob sends the flag as the string "true" or "false", so bool() would
+    # read a failed payment as a paid one.
+    paid = str(obj.get("success", "")).strip().lower() in {"true", "1", "yes"}
+    return merchant_order_id, paid

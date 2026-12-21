@@ -146,6 +146,8 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
   const [zoneDraft, setZoneDraft] = useState({ name_ar: "", name_en: "", fee: "", days_min: "1", days_max: "3" });
   const [zoneBusy, setZoneBusy] = useState(false);
   const [zoneNote, setZoneNote] = useState<string | null>(null);
+  // Which area is open in the form below: null means the form adds a new one.
+  const [zoneEditId, setZoneEditId] = useState<number | null>(null);
 
   const loadZones = useCallback(() => {
     api.zones(shop.slug).then(setZones, () => undefined);
@@ -155,7 +157,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
     loadZones();
   }, [loadZones]);
 
-  async function addZone() {
+  async function saveZone() {
     const name = zoneDraft.name_ar.trim();
     if (!name) {
       setZoneNote(t("zone_need_name"));
@@ -163,22 +165,50 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
     }
     setZoneBusy(true);
     setZoneNote(null);
+    const payload = {
+      name_ar: name,
+      name_en: zoneDraft.name_en.trim() || name,
+      fee: Number(zoneDraft.fee || 0),
+      days_min: Math.max(0, Number(zoneDraft.days_min || 0)),
+      days_max: Math.max(Number(zoneDraft.days_min || 0), Number(zoneDraft.days_max || 0)),
+    };
     try {
-      await api.addZone(shop.slug, {
-        name_ar: name,
-        name_en: zoneDraft.name_en.trim() || name,
-        fee: Number(zoneDraft.fee || 0),
-        days_min: Math.max(0, Number(zoneDraft.days_min || 0)),
-        days_max: Math.max(Number(zoneDraft.days_min || 0), Number(zoneDraft.days_max || 0)),
-      });
+      if (zoneEditId !== null) {
+        await api.updateZone(shop.slug, zoneEditId, payload);
+        setZoneNote(t("zone_updated"));
+      } else {
+        await api.addZone(shop.slug, payload);
+        setZoneNote(t("zone_saved"));
+      }
       setZoneDraft({ name_ar: "", name_en: "", fee: "", days_min: "1", days_max: "3" });
-      setZoneNote(t("zone_saved"));
+      setZoneEditId(null);
       loadZones();
     } catch (err) {
       setZoneNote(errorText(err, lang));
     } finally {
       setZoneBusy(false);
     }
+  }
+
+  function editZone(zone: Zone) {
+    setZoneEditId(zone.id);
+    setZoneDraft({
+      name_ar: zone.name_ar,
+      name_en: zone.name_en,
+      fee: String(zone.fee),
+      days_min: String(zone.days_min),
+      days_max: String(zone.days_max),
+    });
+    setZoneNote(null);
+    window.requestAnimationFrame(() => {
+      document.querySelector(".zone-add")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  function cancelEdit() {
+    setZoneEditId(null);
+    setZoneDraft({ name_ar: "", name_en: "", fee: "", days_min: "1", days_max: "3" });
+    setZoneNote(null);
   }
 
   async function removeZone(id: number) {
@@ -683,7 +713,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
             <p className="empty">{t("zones_empty")}</p>
           ) : (
             zones.map((zone) => (
-              <div className="zone-row" key={zone.id}>
+              <div className={zoneEditId === zone.id ? "zone-row is-editing" : "zone-row"} key={zone.id}>
                 <span className="zone-name">{pick(lang, zone.name_ar, zone.name_en)}</span>
                 <span className="zone-fee mono">
                   {zone.fee} {currencyLabel(shop.currency, lang)}
@@ -691,9 +721,14 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
                 <span className="zone-days faint small">
                   {zone.days_min}–{zone.days_max} {t("zone_days")}
                 </span>
-                <button className="btn btn-quiet zone-del" onClick={() => removeZone(zone.id)} disabled={zoneBusy}>
-                  {t("photo_delete")}
-                </button>
+                <span className="zone-actions">
+                  <button className="btn btn-quiet zone-edit" onClick={() => editZone(zone)} disabled={zoneBusy}>
+                    {t("zone_edit")}
+                  </button>
+                  <button className="btn btn-quiet zone-del" onClick={() => removeZone(zone.id)} disabled={zoneBusy}>
+                    {t("photo_delete")}
+                  </button>
+                </span>
               </div>
             ))
           )}
@@ -745,9 +780,14 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
               />
             </label>
           </div>
-          <button className="btn btn-primary btn-block" onClick={addZone} disabled={zoneBusy}>
-            {t("zone_add")}
+          <button className="btn btn-primary btn-block" onClick={saveZone} disabled={zoneBusy}>
+            {zoneEditId !== null ? t("zone_edit_save") : t("zone_add")}
           </button>
+          {zoneEditId !== null && (
+            <button className="btn btn-quiet btn-block" onClick={cancelEdit} disabled={zoneBusy}>
+              {t("zone_edit_cancel")}
+            </button>
+          )}
           {zoneNote && <p className="faint small">{zoneNote}</p>}
         </div>
       </section>

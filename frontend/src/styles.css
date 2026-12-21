@@ -8218,7 +8218,11 @@ html.lang-turn-ar .buyer-page {
 .zone-name { grid-area: 1 / 1; font-weight: 600; font-size: 14px; }
 .zone-fee { grid-area: 1 / 2; justify-self: end; font-weight: 600; }
 .zone-days { grid-area: 2 / 1; }
-.zone-del { grid-area: 2 / 2; justify-self: end; padding: 2px 6px; font-size: 12px; }
+.zone-actions { grid-area: 2 / 2; justify-self: end; display: inline-flex; align-items: center; gap: 4px; }
+.zone-edit, .zone-del { padding: 2px 6px; font-size: 12px; }
+/* The row whose area is open in the form below, so it is obvious which one
+   the save button will change. */
+.zone-row.is-editing { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--mark-bg); }
 .zone-add { display: grid; gap: 10px; margin-top: 14px; }
 
 /* The shop page tells the buyer where it delivers before they fill a cart. */

@@ -168,12 +168,34 @@ def add_zone(
     zone = ShippingZone(
         shop_id=shop.id,
         name_ar=payload.name_ar.strip(),
-        name_en=payload.name_en.strip(),
+        # An area with no English name reads in its own language everywhere,
+        # rather than showing an empty line on the English page.
+        name_en=payload.name_en.strip() or payload.name_ar.strip(),
         fee=payload.fee,
         days_min=max(0, payload.days_min),
         days_max=max(payload.days_min, payload.days_max),
     )
     db.add(zone)
+    db.commit()
+    db.refresh(zone)
+    schedule_rebuild(shop.slug)
+    return zone
+
+
+@router.put("/{slug}/zones/{zone_id}", response_model=ZoneOut)
+def edit_zone(
+    slug: str, zone_id: int, payload: ZoneIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> ShippingZone:
+    """Change an area in place: the fee, the days or the name."""
+    shop = get_owned_shop(slug, db, user)
+    zone = db.get(ShippingZone, zone_id)
+    if zone is None or zone.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such area")
+    zone.name_ar = payload.name_ar.strip()
+    zone.name_en = payload.name_en.strip() or zone.name_ar
+    zone.fee = payload.fee
+    zone.days_min = max(0, payload.days_min)
+    zone.days_max = max(zone.days_min, payload.days_max)
     db.commit()
     db.refresh(zone)
     schedule_rebuild(shop.slug)

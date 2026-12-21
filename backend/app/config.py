@@ -75,6 +75,8 @@ class Settings(BaseSettings):
 
     # Card payments. manual means cash on delivery only; paymob switches cards on.
     payment_provider: str = "manual"  # manual | paymob
+    # The provider's base URL, so the whole card path runs against a stub.
+    paymob_base_url: str = "https://accept.paymob.com/api"
     paymob_api_key: str = ""
     paymob_integration_id: str = ""
     paymob_iframe_id: str = ""
