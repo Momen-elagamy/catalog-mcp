@@ -8083,11 +8083,13 @@ html.lang-turn-ar .buyer-page {
 }
 
 .cart-total {
-  display: grid;
-  gap: 1px;
+  display: block;
 }
 
-.cart-cut {
+/* The discount keeps its own line; the label, the money and the currency
+   stay on one line, never one under the other. */
+.cart-total .cart-cut {
+  display: block;
   font-size: 11.5px;
   color: var(--good);
 }
@@ -8143,16 +8145,25 @@ html.lang-turn-ar .buyer-page {
   white-space: nowrap;
 }
 
-/* The checkout foot: the money on its own line, the two actions under it. */
+/* The checkout foot: the money on its own line, the two actions under it,
+   each half the width, neither squeezed into an ellipsis. */
 .checkout .cart-foot {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   align-items: center;
 }
 
 .checkout .cart-foot .cart-total {
   grid-column: 1 / -1;
+}
+
+.checkout .cart-foot .btn {
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
 }
 
 /* The chart reads like a calendar: oldest on the left, newest on the right. */
