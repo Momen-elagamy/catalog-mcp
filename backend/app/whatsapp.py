@@ -6,6 +6,8 @@ With WHATSAPP_PROVIDER=console the reply is logged and the flow is testable
 end to end without a Meta app, a business number or a token.
 """
 
+import hashlib
+import hmac
 import json
 import re
 import urllib.request
@@ -20,8 +22,6 @@ from app.matching import search
 from app.models import Order, OrderItem, Product, Shop
 from app.money import label as money_label
 
-settings = get_settings()
-
 ARABIC = re.compile(r"[\u0600-\u06FF]")
 ORDER_WORDS = {"اطلب", "أطلب", "عايز", "عاوز", "محتاج", "هات", "order", "buy", "want", "need"}
 QUANTITY = re.compile(r"^\s*(\d{1,2})\s*(?:x|×)?\s+(.*)$")
@@ -32,10 +32,11 @@ def lang_of(text: str) -> str:
 
 
 def provider() -> str:
-    return (settings.whatsapp_provider or "console").lower()
+    return (get_settings().whatsapp_provider or "console").lower()
 
 
 def configured() -> bool:
+    settings = get_settings()
     return provider() == "cloud" and bool(settings.whatsapp_token and settings.whatsapp_phone_id)
 
 
@@ -44,6 +45,7 @@ def send_message(to: str, text: str) -> str:
     if not configured():
         print(f"[whatsapp:console] to={to} text={text[:400]}")
         return "console"
+    settings = get_settings()
     payload = json.dumps(
         {
             "messaging_product": "whatsapp",
@@ -71,6 +73,19 @@ def shop_for_phone_number(db: Session, phone_number_id: str) -> Shop | None:
     if not phone_number_id:
         return None
     return db.scalar(select(Shop).where(Shop.whatsapp_phone_id == phone_number_id))
+
+
+def verify_signature(raw: bytes, header: str, secret: str) -> bool:
+    """Meta signs every call with the app secret. A call that is not signed is
+    not from Meta, whatever it says in the body."""
+    if not secret:
+        # No secret on this deployment: only the console provider, which never
+        # leaves the machine, may post an unsigned payload.
+        return provider() != "cloud"
+    if not header or not header.startswith("sha256="):
+        return False
+    expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, header[len("sha256="):])
 
 
 def parse_inbound(payload: dict) -> list[dict]:

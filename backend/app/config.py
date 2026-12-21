@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     whatsapp_token: str = ""
     whatsapp_phone_id: str = ""
     whatsapp_verify_token: str = "catalog-mcp-verify"
+    # The Meta app secret. Every webhook call is signed with it; without the
+    # secret anyone who learns the webhook URL could place orders in a shop.
+    whatsapp_app_secret: str = ""
     # The approved template used for business-initiated messages (order updates).
     whatsapp_template_order: str = ""
 

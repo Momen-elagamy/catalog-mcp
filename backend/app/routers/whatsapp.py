@@ -1,5 +1,7 @@
 """The WhatsApp webhook: Meta's verification handshake and inbound messages."""
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
@@ -26,7 +28,16 @@ def verify(
 
 @router.post("/webhook")
 async def inbound(request: Request, db: Session = Depends(get_db)) -> dict:
-    payload = await request.json()
+    settings = get_settings()
+    raw = await request.body()
+    signature = request.headers.get("x-hub-signature-256", "")
+    if not whatsapp.verify_signature(raw, signature, settings.whatsapp_app_secret):
+        # Not from Meta: refuse before a single row is written.
+        raise HTTPException(status_code=403, detail="Bad signature")
+    try:
+        payload = json.loads(raw or b"{}")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Body is not JSON")
     base_url = str(request.base_url).rstrip("/")
     handled = 0
     for message in whatsapp.parse_inbound(payload):
@@ -61,6 +72,7 @@ def status(db: Session = Depends(get_db)) -> dict:
         {"key": "payment_method", "done": cloud, "who": "owner"},
         {"key": "templates", "done": bool(settings.whatsapp_template_order), "who": "owner"},
         {"key": "access_token", "done": token_set, "who": "config"},
+        {"key": "app_secret", "done": bool(settings.whatsapp_app_secret), "who": "config"},
         {"key": "phone_number_id", "done": shop_number_set, "who": "config"},
         {"key": "webhook", "done": bool(settings.whatsapp_verify_token), "who": "config"},
     ]
@@ -70,7 +82,7 @@ def status(db: Session = Depends(get_db)) -> dict:
         "webhook_path": "/api/whatsapp/webhook",
         "verify_token": settings.whatsapp_verify_token,
         "shop_number_set": shop_number_set,
-        "ready": cloud and token_set and shop_number_set,
+        "ready": cloud and token_set and shop_number_set and bool(settings.whatsapp_app_secret),
         "checklist": checklist,
         "requires_owner": [item["key"] for item in checklist if item["who"] == "owner" and not item["done"]],
         "requires_config": [item["key"] for item in checklist if item["who"] == "config" and not item["done"]],
