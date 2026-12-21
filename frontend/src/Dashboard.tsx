@@ -448,6 +448,38 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
         </p>
       )}
 
+      <section className="panel logo-panel" data-reveal>
+        <span className="shop-mark shop-mark-lg">
+          {shop.has_logo ? (
+            <img src={`/shops/${shop.slug}/logo?v=${shop.logo_version ?? 0}`} alt="" />
+          ) : (
+            details.badge || initials(shop.name_ar)
+          )}
+        </span>
+        <div className="logo-panel-copy">
+          <p className="logo-panel-title">{t("logo_panel_title")}</p>
+          <p className="faint small">{t("logo_panel_hint")}</p>
+          {logoNote && <p className="faint small logo-panel-note">{logoNote}</p>}
+        </div>
+        <div className="logo-panel-actions">
+          <label className="btn btn-secondary logo-pick">
+            {shop.has_logo ? t("logo_change") : t("logo_upload")}
+            <input
+              className="logo-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={uploadLogo}
+              disabled={logoBusy}
+            />
+          </label>
+          {shop.has_logo && (
+            <button className="btn btn-quiet" onClick={removeLogo} disabled={logoBusy}>
+              {t("logo_remove")}
+            </button>
+          )}
+        </div>
+      </section>
+
       <section className="statstrip" data-reveal>
         <div className="stat">
           <span className="stat-label">{t("questions_answered")}</span>
@@ -1038,35 +1070,6 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
                   onChange={(event) => setDetails({ ...details, contact_en: event.target.value })}
                 />
               </label>
-            </div>
-            <div className="field">
-              <span className="field-label">{t("logo")}</span>
-              <div className="logo-row">
-                <span className="shop-mark shop-mark-lg">
-                  {shop.has_logo ? (
-                    <img src={`/shops/${shop.slug}/logo?v=${shop.logo_version ?? 0}`} alt="" />
-                  ) : (
-                    details.badge || initials(details.name_ar)
-                  )}
-                </span>
-                <label className="btn btn-secondary logo-pick">
-                  {t("logo_upload")}
-                  <input
-                    className="logo-file"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={uploadLogo}
-                    disabled={logoBusy}
-                  />
-                </label>
-                {shop.has_logo && (
-                  <button className="btn btn-quiet" onClick={removeLogo} disabled={logoBusy}>
-                    {t("logo_remove")}
-                  </button>
-                )}
-              </div>
-              <p className="faint small">{t("logo_hint")}</p>
-              {logoNote && <p className="faint small">{logoNote}</p>}
             </div>
             <div className="field-pair">
               <label className="field">

@@ -5891,6 +5891,16 @@ select,
   flex: none;
 }
 
+/* A merchant's own square logo, sized to the kit's mark so the word sits at
+   the same optical height whether the shop uploaded a mark or not. */
+.shop-lockup-logo {
+  height: 30px;
+  width: 30px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+
 .shop-lockup-name {
   font-size: 20px;
   font-weight: 600;
@@ -5925,8 +5935,20 @@ select,
     gap: 2px;
   }
 
+  /* On a phone the meta line belongs under the lockup, on the same reading
+     edge as the name, not floating in the middle of the header. */
+  .shop-brand .shop-meta-line {
+    align-self: flex-start;
+  }
+
   .shop-lockup-mark {
     height: 26px;
+  }
+
+  .shop-lockup-logo {
+    height: 26px;
+    width: 26px;
+    border-radius: 7px;
   }
 
   .shop-lockup-name {
@@ -8244,4 +8266,51 @@ html.lang-turn-ar .buyer-page {
   height: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+/* The shop's own face, right where a new merchant lands. */
+.logo-panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.logo-panel-copy {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.logo-panel-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.logo-panel-note {
+  color: var(--ink);
+}
+
+.logo-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.logo-panel .shop-mark {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+
+.logo-panel .shop-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

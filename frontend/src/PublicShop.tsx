@@ -273,21 +273,22 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
       <header className="shop-head">
         <div className="shop-head-inner">
           <div className="shop-brand">
-            {shop.logo ? (
-              <span className="shop-mark">
-                <img src={shop.logo} alt="" />
+            {/* The shop's own mark and its own word, set as one unit: a merchant
+                who uploads a square logo keeps the name beside it, and a shop
+                with no logo gets the kit's mark instead. */}
+            <span className="shop-lockup">
+              {shop.logo ? (
+                <img className="shop-lockup-logo" src={shop.logo} alt="" />
+              ) : (
+                <>
+                  <img className="shop-lockup-mark lockup-ink" src="/brand/dokkan-mark-ink.svg" alt="" />
+                  <img className="shop-lockup-mark lockup-reverse" src="/brand/dokkan-mark-reverse.svg" alt="" />
+                </>
+              )}
+              <span className="shop-lockup-name">
+                {pick(lang, shop.name_ar || shop.name, shop.name_en)}
               </span>
-            ) : (
-              // The kit's mark and the shop's own word, set as one unit the way
-              // the kit sets its lockup: mark first, word beside it, one gap.
-              <span className="shop-lockup">
-                <img className="shop-lockup-mark lockup-ink" src="/brand/dokkan-mark-ink.svg" alt="" />
-                <img className="shop-lockup-mark lockup-reverse" src="/brand/dokkan-mark-reverse.svg" alt="" />
-                <span className="shop-lockup-name">
-                  {pick(lang, shop.name_ar || shop.name, shop.name_en)}
-                </span>
-              </span>
-            )}
+            </span>
             <span className="shop-meta-line">
               {[pick(lang, shop.city_ar || shop.city, shop.city_en), `${shop.products.length} ${t("products")}`]
                 .filter(Boolean)
@@ -449,8 +450,6 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               </div>
               <div className="shop-hero-art" aria-hidden="true">
                 <span className="hero-dots" />
-                <span className="hero-cross hero-cross-a" />
-                <span className="hero-cross hero-cross-b" />
                 <img className="hero-watermark" src="/brand/dokkan-mark-reverse.svg" alt="" />
               </div>
               {featured && (

@@ -351,6 +351,9 @@ export const dict: Dict = {
   logo_upload: { ar: "ارفع شعارًا", en: "Upload a logo" },
   logo_remove: { ar: "احذف الشعار", en: "Remove logo" },
   logo_saved: { ar: "تم حفظ الشعار.", en: "Logo saved." },
+  logo_change: { ar: "غيّر الشعار", en: "Change logo" },
+  logo_panel_title: { ar: "شعار متجرك", en: "Your shop logo" },
+  logo_panel_hint: { ar: "بيظهر في رأس صفحة المتجر وعلى الفاتورة. صورة مربعة حتى ٢ ميجابايت.", en: "It shows at the top of your shop page and on the invoice. A square image up to 2 MB." },
   badge: { ar: "الحروف المختصرة", en: "Initials badge" },
   badge_hint: {
     ar: "حرفان أو ثلاثة تظهر مكان الشعار إن لم ترفع صورة.",
