@@ -8394,3 +8394,131 @@ html.lang-turn-ar .buyer-page {
     flex: none;
   }
 }
+
+/* ---------- The two plain pages: privacy and terms ----------
+   A page a person reads once, on a phone, and a consent screen can link to.
+   One column, the identity's own ground, nothing to hunt for. */
+
+.legal-page {
+  min-height: 100vh;
+  background: var(--ground, var(--surface-2));
+  color: var(--text);
+  padding: 0 0 56px;
+}
+
+.legal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.legal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 17px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.legal-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legal-body {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 26px 18px 0;
+}
+
+.legal-title {
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+}
+
+.legal-lede {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-2);
+  margin: 0 0 8px;
+}
+
+.legal-updated {
+  font-size: 12px;
+  color: var(--text-3);
+  margin: 0 0 22px;
+}
+
+.legal-section {
+  margin: 0 0 20px;
+}
+
+.legal-section h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.legal-section ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 6px;
+  list-style: disc outside;
+}
+
+.legal-section li::marker {
+  color: var(--text-3);
+}
+
+.legal-section li {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.legal-contact {
+  font-size: 14.5px;
+  line-height: 1.7;
+  margin: 22px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card, 16px);
+  background: var(--surface);
+}
+
+.legal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.legal-foot a {
+  color: var(--text-2);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.legal-foot a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 650;
+  border-bottom-color: transparent;
+}
+
+@media (max-width: 480px) {
+  .legal-title { font-size: 24px; }
+  .legal-body { padding: 20px 16px 0; }
+}

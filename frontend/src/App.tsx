@@ -18,6 +18,7 @@ import { useReveal } from "./reveal";
 import OrderStatusPage from "./OrderStatus";
 import Landing from "./Landing";
 import LangSwitch from "./LangSwitch";
+import { Legal } from "./Legal";
 
 type Tab = "dashboard" | "orders" | "reports" | "catalogue" | "page" | "admin";
 
@@ -195,6 +196,20 @@ export default function App() {
         themeButton={themeButton}
         onStart={() => setShowAuth(true)}
         onSignIn={() => setShowAuth(true)}
+      />
+    );
+  }
+
+  // The two pages a Google consent screen asks for, and a person may want.
+  const legalMatch = window.location.pathname.match(/^\/(privacy|terms)\/?$/);
+  if (legalMatch) {
+    return (
+      <Legal
+        kind={legalMatch[1] as "privacy" | "terms"}
+        lang={lang}
+        onLang={chooseLang}
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />
     );
   }
