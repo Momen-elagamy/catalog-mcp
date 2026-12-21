@@ -25,6 +25,17 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
+  // A Google round trip that failed comes back as a reason code, never as a
+  // JSON error on a blank page. Say it in the reader's own language.
+  const AUTH_ERROR_KEYS: Record<string, string> = {
+    google_cancelled: "auth_google_cancelled",
+    google_state: "auth_google_expired",
+    google_exchange: "auth_google_failed",
+    google_no_email: "auth_google_no_email",
+    google_unverified: "auth_google_unverified",
+    google_disabled: "auth_google_disabled",
+  };
+  const errorText = error && AUTH_ERROR_KEYS[error] ? t(AUTH_ERROR_KEYS[error]) : error;
   const [notice, setNotice] = useState<string | null>(null);
   const [googleReady, setGoogleReady] = useState(false);
 
@@ -190,7 +201,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 <span className="field-label">{t("password")}</span>
                 <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
               </label>
-              {error && <p className="toast toast-error">{error}</p>}
+              {errorText && <p className="toast toast-error">{errorText}</p>}
               {notice && <p className="toast toast-ok">{notice}</p>}
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
                 {busy ? "…" : t("sign_in")}
@@ -251,7 +262,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 <span className="field-label">{t("password")}</span>
                 <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
               </label>
-              {error && <p className="toast toast-error">{error}</p>}
+              {errorText && <p className="toast toast-error">{errorText}</p>}
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
                 {busy ? "…" : t("sign_up")}
               </button>
@@ -274,7 +285,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                   <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
                 </label>
               )}
-              {error && <p className="toast toast-error">{error}</p>}
+              {errorText && <p className="toast toast-error">{errorText}</p>}
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy || code.trim().length < 4}>
                 {busy ? "…" : mode === "verify" ? t("verify") : t("save")}
               </button>
@@ -309,7 +320,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 <span className="field-label">{t("email")}</span>
                 <input className="input" value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
               </label>
-              {error && <p className="toast toast-error">{error}</p>}
+              {errorText && <p className="toast toast-error">{errorText}</p>}
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
                 {busy ? "…" : t("resend")}
               </button>

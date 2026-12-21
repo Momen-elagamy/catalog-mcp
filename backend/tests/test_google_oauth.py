@@ -158,13 +158,16 @@ def test_callback_links_an_existing_account_by_email(client, stub_google):
 def test_callback_refuses_a_state_it_did_not_issue(client, stub_google):
     _start(client)
     answer = client.get("/api/auth/google/callback?code=stub-code&state=not-the-one", follow_redirects=False)
-    assert answer.status_code == 400
+    # Back to the sign-in panel with a reason, never a JSON error on a blank page.
+    assert answer.status_code == 302
+    assert "auth_error=google_state" in answer.headers["location"]
 
 
 def test_callback_refuses_without_a_state_cookie(client, stub_google):
     client.cookies.clear()
     answer = client.get("/api/auth/google/callback?code=stub-code&state=anything", follow_redirects=False)
-    assert answer.status_code == 400
+    assert answer.status_code == 302
+    assert "auth_error=google_state" in answer.headers["location"]
 
 
 def test_callback_refuses_an_unverified_google_address(client, stub_google):
@@ -172,8 +175,8 @@ def test_callback_refuses_an_unverified_google_address(client, stub_google):
     _start(client)
     state = client.cookies.get("dokkan_google_state")
     answer = client.get(f"/api/auth/google/callback?code=stub-code&state={state}", follow_redirects=False)
-    assert answer.status_code == 400
-    assert "verif" in answer.text.lower()
+    assert answer.status_code == 302
+    assert "auth_error=google_unverified" in answer.headers["location"]
 
 
 def test_callback_reports_a_google_failure(client, stub_google):
@@ -181,4 +184,15 @@ def test_callback_reports_a_google_failure(client, stub_google):
     _start(client)
     state = client.cookies.get("dokkan_google_state")
     answer = client.get(f"/api/auth/google/callback?code=stub-code&state={state}", follow_redirects=False)
-    assert answer.status_code == 502
+    assert answer.status_code == 302
+    assert "auth_error=google_exchange" in answer.headers["location"]
+
+
+def test_closing_the_consent_screen_is_not_an_error_page(client, stub_google):
+    _start(client)
+    state = client.cookies.get("dokkan_google_state")
+    answer = client.get(
+        f"/api/auth/google/callback?error=access_denied&state={state}", follow_redirects=False
+    )
+    assert answer.status_code == 302
+    assert "auth_error=google_cancelled" in answer.headers["location"]

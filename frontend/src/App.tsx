@@ -103,10 +103,15 @@ export default function App() {
     }
   }, []);
 
-  // A sign-in link from a public shop page lands here and opens the panel.
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  // A sign-in link from a public shop page lands here and opens the panel, and
+  // a Google round trip that failed comes back with a reason to say in words.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("signin") === "1") {
+    const reason = params.get("auth_error");
+    if (reason) setAuthError(reason);
+    if (params.get("signin") === "1" || reason) {
       setShowAuth(true);
       window.history.replaceState({}, "", "/");
     }
@@ -269,7 +274,7 @@ export default function App() {
   }
 
   if (!token) {
-    return <Auth onSignedIn={handleSignedIn} initialError={error} themeButton={themeButton} />;
+    return <Auth onSignedIn={handleSignedIn} initialError={authError ?? error} themeButton={themeButton} />;
   }
 
   // A shopper's account owns no shop: it gets its own page, never the

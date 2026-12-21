@@ -302,6 +302,14 @@ def _google_redirect_uri(request: Request) -> str:
     return settings.google_redirect_uri or str(request.base_url).rstrip("/") + "/api/auth/google/callback"
 
 
+def _google_failure(reason: str) -> RedirectResponse:
+    """A failed Google round trip goes back to the sign-in panel with a reason
+    the page can say in words, never to a JSON error on a blank screen."""
+    response = RedirectResponse(url=f"/?signin=1&auth_error={reason}", status_code=302)
+    response.delete_cookie(GOOGLE_STATE_COOKIE, path="/api/auth")
+    return response
+
+
 @router.get("/google/start")
 def google_start(request: Request, response: Response) -> dict:
     """Hand the browser the consent URL. Answers configured:false until keys exist."""
@@ -333,16 +341,25 @@ def google_start(request: Request, response: Response) -> dict:
 
 
 @router.get("/google/callback")
-def google_callback(request: Request, code: str = "", state: str = "", db: Session = Depends(get_db)):
+def google_callback(
+    request: Request,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+    db: Session = Depends(get_db),
+):
     settings = get_settings()
     if not _google_ready():
         raise HTTPException(status_code=501, detail="Google sign-in is not configured on this deployment")
+    if error:
+        # The person closed the consent screen, or Google refused: not a fault.
+        return _google_failure("google_cancelled")
     expected = request.cookies.get(GOOGLE_STATE_COOKIE, "")
     if not state or not expected or not secrets.compare_digest(state, expected):
         # A callback we did not start, or one from another browser: refuse it.
-        raise HTTPException(status_code=400, detail="Google sign-in did not start from this browser. Try again.")
+        return _google_failure("google_state")
     if not code:
-        raise HTTPException(status_code=400, detail="Google did not return a code")
+        return _google_failure("google_state")
     body = urllib.parse.urlencode(
         {
             "code": code,
@@ -361,15 +378,15 @@ def google_callback(request: Request, code: str = "", state: str = "", db: Sessi
         )
         with urllib.request.urlopen(info_request, timeout=15) as response:
             profile = json.loads(response.read())
-    except (urllib.error.URLError, KeyError, TimeoutError) as exc:  # pragma: no cover - network
-        raise HTTPException(status_code=502, detail=f"Google sign-in failed: {exc}") from exc
+    except (urllib.error.URLError, KeyError, TimeoutError):  # pragma: no cover - network
+        return _google_failure("google_exchange")
 
     email = str(profile.get("email", "")).strip().lower()
     if not email:
-        raise HTTPException(status_code=400, detail="Google did not share an email address")
+        return _google_failure("google_no_email")
     # An address Google has not confirmed is no better than a typed one.
     if profile.get("email_verified") is False:
-        raise HTTPException(status_code=400, detail="Google has not verified that email address")
+        return _google_failure("google_unverified")
     sub = str(profile.get("sub", ""))[:120]
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
@@ -386,7 +403,7 @@ def google_callback(request: Request, code: str = "", state: str = "", db: Sessi
         _shop_for(db, user)
     else:
         if user.is_disabled:
-            raise HTTPException(status_code=403, detail="This account is switched off. Talk to the admin.")
+            return _google_failure("google_disabled")
         # An account that already exists with this address is the same person:
         # Google has just proved the address. Remember the link for next time.
         if not user.google_sub and sub:
