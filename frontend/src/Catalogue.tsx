@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, type Product, type Shop } from "./api";
+import { api, type Product, type ProductImage, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
 import { categoryLabel, currencyLabel, selectionLabel, translator, type Lang, errorText } from "./i18n";
 import { pick } from "./text";
 import Discounts from "./Discounts";
+import Coupons from "./Coupons";
 
 type Props = {
   shop: Shop;
@@ -31,6 +32,10 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
   const [publishing, setPublishing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [newRow, setNewRow] = useState({ name: "", name_en: "", price: "", stock: "" });
+  const [photos, setPhotos] = useState<ProductImage[]>([]);
+  const [photoBusy2, setPhotoBusy2] = useState(false);
+  const galleryInput = useRef<HTMLInputElement | null>(null);
+  const [thresholdFor, setThresholdFor] = useState<Record<number, string>>({});
   const [editFor, setEditFor] = useState<Product | null>(null);
   const [editBusy, setEditBusy] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -178,6 +183,64 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
       setError(errorText(err, lang));
     } finally {
       setPublishing(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!photoFor) {
+      setPhotos([]);
+      return;
+    }
+    let live = true;
+    api
+      .productImages(shop.slug, photoFor.id)
+      .then((rows) => {
+        if (live) setPhotos(rows);
+      })
+      .catch(() => setPhotos([]));
+    return () => {
+      live = false;
+    };
+  }, [photoFor?.id, shop.slug]);
+
+  async function addPhotos(files: FileList | null) {
+    if (!photoFor || !files || files.length === 0) return;
+    setPhotoBusy2(true);
+    try {
+      const next = await api.uploadProductImages(shop.slug, photoFor.id, Array.from(files));
+      setPhotos(next);
+      setRows((prev) => prev.map((item) => (item.id === photoFor.id ? { ...item, image_count: next.length } : item)));
+      flash(t("photo_saved"));
+    } catch (err) {
+      setError(errorText(err, lang));
+    } finally {
+      setPhotoBusy2(false);
+    }
+  }
+
+  async function makeMain(imageId: number) {
+    if (!photoFor) return;
+    setPhotoBusy2(true);
+    try {
+      setPhotos(await api.makeMainImage(shop.slug, photoFor.id, imageId));
+    } catch (err) {
+      setError(errorText(err, lang));
+    } finally {
+      setPhotoBusy2(false);
+    }
+  }
+
+  async function dropPhoto(imageId: number) {
+    if (!photoFor) return;
+    setPhotoBusy2(true);
+    try {
+      const next = await api.deleteProductImage(shop.slug, photoFor.id, imageId);
+      setPhotos(next);
+      setRows((prev) => prev.map((item) => (item.id === photoFor.id ? { ...item, image_count: next.length } : item)));
+    } catch (err) {
+      setError(errorText(err, lang));
+    } finally {
+      setPhotoBusy2(false);
     }
   }
 
@@ -350,6 +413,7 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
       </div>
 
       <Discounts shop={shop} lang={lang} />
+      <Coupons shop={shop} lang={lang} />
 
       <div className="toolbar">
         <label className="searchbox">
@@ -738,6 +802,25 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
               />
             </label>
             <label className="field">
+              <span className="field-label">{t("alert_threshold")}</span>
+              <input
+                className="input"
+                inputMode="numeric"
+                defaultValue={thresholdFor[editFor.id] ?? ""}
+                placeholder="3"
+                onBlur={async (event) => {
+                  const raw = event.target.value.trim();
+                  try {
+                    await api.setThreshold(shop.slug, editFor.id, raw === "" ? null : Number(raw));
+                    flash(t("alert_threshold"));
+                  } catch (err) {
+                    setError(errorText(err, lang));
+                  }
+                }}
+              />
+              <span className="faint small">{t("alert_threshold_hint")}</span>
+            </label>
+            <label className="field">
               <span className="field-label">
                 {t("name")} · {t("field_en")}
               </span>
@@ -828,6 +911,49 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
         <div className="overlay" role="dialog" aria-modal="true" aria-label={t("product_photo")}>
           <div className="dialog photo-dialog">
             <h2>{pick(lang, photoFor.name_ar || photoFor.name, photoFor.name_en)}</h2>
+            <div className="gallery-strip">
+              {photos.map((image, index) => (
+                <div className={"gallery-item" + (index === 0 ? " is-main" : "")} key={image.id}>
+                  <button
+                    className="gallery-pick"
+                    onClick={() => index > 0 && makeMain(image.id)}
+                    aria-label={index === 0 ? t("photo_main") : t("photo_make_main")}
+                    disabled={photoBusy2}
+                  >
+                    <img src={`/shops/${shop.slug}/products/${photoFor.id}/images/${image.id}`} alt="" />
+                  </button>
+                  {index === 0 && <span className="gallery-flag">{t("photo_main")}</span>}
+                  <button
+                    className="gallery-del"
+                    onClick={() => dropPhoto(image.id)}
+                    aria-label={t("photo_delete")}
+                    disabled={photoBusy2}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <button
+                className="gallery-add"
+                onClick={() => galleryInput.current?.click()}
+                disabled={photoBusy2}
+                aria-label={t("photo_add")}
+              >
+                +
+              </button>
+            </div>
+            <input
+              ref={galleryInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              multiple
+              hidden
+              onChange={(event) => {
+                addPhotos(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            <p className="faint small">{t("photo_limit")}</p>
             <div className="photo-preview">
               <Photo src={productImage(shop.slug, photoFor)} className="photo-large" label={photoFor.name_ar || photoFor.name} />
             </div>

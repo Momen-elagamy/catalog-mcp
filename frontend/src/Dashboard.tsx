@@ -445,6 +445,27 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
         </a>
       </div>
 
+      {(data?.alerts?.low_stock?.length ?? 0) > 0 && (
+        <section className="panel lowstock" data-reveal>
+          <div className="panel-head">
+            <div className="panel-title">{t("low_stock_title")}</div>
+            <span className="panel-label">
+              {t("low_stock_line")} {data?.alerts?.threshold}
+            </span>
+          </div>
+          <ul className="lowstock-list">
+            {(data?.alerts?.low_stock ?? []).slice(0, 5).map((row) => (
+              <li className="lowstock-row" key={row.id}>
+                <span className="list-text">{pick(lang, row.name_ar || row.name, row.name_en)}</span>
+                <span className="lowstock-count">
+                  {row.stock} {t("low_stock_left")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="panel activity" data-reveal>
         <div className="panel-head">
           <div className="panel-title">{t("activity")}</div>
@@ -566,6 +587,66 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
           <span className="settings-caret" aria-hidden="true">⌄</span>
         </button>
         <div className="settings-body">
+      <section className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-head">
+          <div className="panel-title">{t("alerts_title")}</div>
+          <span className="panel-label">
+            {data?.alerts?.owner_phone
+              ? t("notice_whatsapp")
+              : data?.alerts?.email_ready
+                ? t("notice_email")
+                : t("notice_dashboard")}
+          </span>
+        </div>
+        <div style={{ padding: 14, display: "grid", gap: 10 }}>
+          <label className="field">
+            <span className="field-label">{t("alert_phone")}</span>
+            <input
+              className="input"
+              dir="ltr"
+              defaultValue={data?.alerts?.owner_phone ?? ""}
+              placeholder={t("alert_phone_hint")}
+              onBlur={async (event) => {
+                const value = event.target.value.trim();
+                if (value === (data?.alerts?.owner_phone ?? "")) return;
+                try {
+                  await api.setAlerts(shop.slug, { owner_phone: value });
+                  refresh();
+                } catch (err) {
+                  setError(errorText(err, lang));
+                }
+              }}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t("alert_threshold")}</span>
+            <input
+              className="input"
+              inputMode="numeric"
+              defaultValue={data?.alerts?.threshold ?? 3}
+              onBlur={async (event) => {
+                const value = Number(event.target.value);
+                if (!Number.isFinite(value) || value === (data?.alerts?.threshold ?? 3)) return;
+                try {
+                  await api.setAlerts(shop.slug, { low_stock_threshold: value });
+                  refresh();
+                } catch (err) {
+                  setError(errorText(err, lang));
+                }
+              }}
+            />
+            <span className="faint small">{t("alert_threshold_hint")}</span>
+          </label>
+          <p className="faint small">
+            {data?.alerts?.owner_phone
+              ? `${t("alert_channels")}: ${t("notice_whatsapp")}`
+              : data?.alerts?.email_ready
+                ? `${t("alert_channels")}: ${t("notice_email")} · ${data?.alerts?.email_to ?? ""}`
+                : t("alert_dashboard_only")}
+          </p>
+        </div>
+      </section>
+
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="panel-head">
           <div className="panel-title">{t("whatsapp_panel")}</div>

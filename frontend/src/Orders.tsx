@@ -215,6 +215,20 @@ export default function Orders({ shop, lang }: Props) {
                         {t("next_step")} · {statusLabel(next)}
                       </button>
                     )}
+                    {order.notice_channel && (
+                      <p className="notice-line">
+                        <span className={"notice-dot" + (order.notice_sent ? " is-sent" : "")} />
+                        <span>
+                          {t("notice_line")}:{" "}
+                          {order.notice_detail ||
+                            (order.notice_channel === "whatsapp"
+                              ? t("notice_whatsapp")
+                              : order.notice_channel === "email"
+                                ? t("notice_email")
+                                : t("notice_dashboard"))}
+                        </span>
+                      </p>
+                    )}
                     {order.payment_method !== "cod" && (
                       <div className="ob-pay">
                         <span className="chip chip-out">

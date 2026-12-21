@@ -25,6 +25,38 @@
         }
       })();
     </script>
+    <style>
+      /* The first paint: the brand resting, until the app takes over. */
+      html { background: #e8e8e8; }
+      html[data-theme="dark"] { background: #100f0d; }
+      #root:empty::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: #e8e8e8;
+      }
+      html[data-theme="dark"] #root:empty::before { background: #100f0d; }
+      #root:empty::after {
+        content: "";
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        border-radius: 12px;
+        background: #111111;
+        animation: boot 1.1s ease-in-out infinite;
+      }
+      html[data-theme="dark"] #root:empty::after { background: #f5f3f0; }
+      @keyframes boot {
+        0%, 100% { opacity: 0.18; transform: scale(0.94); }
+        50% { opacity: 0.55; transform: scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:empty::after { animation: none; opacity: 0.3; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

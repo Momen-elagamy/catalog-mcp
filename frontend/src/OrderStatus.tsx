@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type OrderStatus as OrderData } from "./api";
+import { api, type OrderStatus as OrderData, type Reviewable } from "./api";
 import { currencyLabel, translator, type Lang } from "./i18n";
 import { pick } from "./text";
 import LangSwitch from "./LangSwitch";
@@ -25,6 +25,25 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
+  // What on this order can still be rated, and what the buyer is typing.
+  const [reviewable, setReviewable] = useState<Reviewable[]>([]);
+  const [reviewDraft, setReviewDraft] = useState<Record<number, { rating: number; body: string }>>({});
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewNote, setReviewNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!order) return;
+    let live = true;
+    api
+      .reviewable(slug, token)
+      .then((rows) => {
+        if (live) setReviewable(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [order?.id, slug, token]);
 
   useEffect(() => {
     let live = true;
@@ -332,6 +351,93 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
                 )}
               </div>
             )}
+          </div>
+        )}
+        {reviewable.length > 0 && (
+          <div className="panel" style={{ marginTop: 12 }}>
+            <div className="panel-head">
+              <div className="panel-title">{t("reviews")}</div>
+              <span className="faint small">{t("reviews_lede")}</span>
+            </div>
+            {reviewNote && <p className="coupon-note is-ok">{reviewNote}</p>}
+            <ul className="review-list">
+              {reviewable.map((row) => {
+                const draft = reviewDraft[row.product_id] ?? { rating: 0, body: "" };
+                return (
+                  <li className="review-row" key={row.product_id}>
+                    <div className="review-head">
+                      <span className="review-name">{row.name}</span>
+                      {row.rating ? (
+                        <span className="stars" aria-label={`${row.rating}`}>
+                          {"★".repeat(row.rating)}
+                        </span>
+                      ) : (
+                        <span className="faint small">{t("review_write")}</span>
+                      )}
+                    </div>
+                    {row.rating ? (
+                      row.review ? <p className="review-body">{row.review}</p> : null
+                    ) : (
+                      <div className="review-form">
+                        <div className="star-picker" role="group" aria-label={t("review_yours")}>
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              className={draft.rating >= star ? "on" : ""}
+                              onClick={() =>
+                                setReviewDraft((prev) => ({
+                                  ...prev,
+                                  [row.product_id]: { ...draft, rating: star },
+                                }))
+                              }
+                              aria-label={`${star}`}
+                            >
+                              ★
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          className="input"
+                          value={draft.body}
+                          placeholder={t("review_body")}
+                          onChange={(event) =>
+                            setReviewDraft((prev) => ({
+                              ...prev,
+                              [row.product_id]: { ...draft, body: event.target.value },
+                            }))
+                          }
+                        />
+                        <button
+                          className="btn btn-primary"
+                          disabled={reviewBusy || draft.rating < 1}
+                          onClick={async () => {
+                            setReviewBusy(true);
+                            setReviewNote(null);
+                            try {
+                              await api.postReview(slug, {
+                                token,
+                                product_id: row.product_id,
+                                rating: draft.rating,
+                                body: draft.body.trim(),
+                              });
+                              setReviewNote(t("review_thanks"));
+                              const rows = await api.reviewable(slug, token);
+                              setReviewable(rows);
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : t("order_not_found"));
+                            } finally {
+                              setReviewBusy(false);
+                            }
+                          }}
+                        >
+                          {reviewBusy ? "…" : t("review_send")}
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
       </section>

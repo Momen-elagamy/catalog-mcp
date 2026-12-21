@@ -16,6 +16,7 @@ export type Product = {
   updated_at: string;
   image_url: string;
   has_image: boolean;
+  image_count?: number;
 };
 
 export type Shop = {
@@ -90,6 +91,14 @@ export type Dashboard = {
   ran_out: { id: number; name: string; name_ar?: string; name_en?: string; price: number; asked: boolean }[];
   recent: { id: number; query: string; result: string; source: string; created_at: string }[];
   live_viewers: number;
+  alerts?: {
+    low_stock: { id: number; name: string; name_ar?: string; name_en?: string; stock: number; threshold: number }[];
+    threshold: number;
+    owner_phone: string;
+    whatsapp_ready: boolean;
+    email_ready: boolean;
+    email_to: string;
+  };
 };
 
 const TOKEN_KEY = "catalog_mcp_token";
@@ -190,6 +199,16 @@ export type PublicShop = {
     in_stock: boolean;
     description: string;
     image: string;
+    /** Every photo, main first. The card uses the first one. */
+    images?: string[];
+    name_ar?: string;
+    name_en?: string;
+    description_ar?: string;
+    description_en?: string;
+    category_ar?: string;
+    category_en?: string;
+    rating?: number;
+    rating_count?: number;
   }[];
 };
 
@@ -221,6 +240,8 @@ export type OrderStatus = {
   shipping_days: string;
   tracking_number: string;
   carrier: string;
+  coupon_code?: string;
+  coupon_discount?: number;
   created_at: string;
   items: { name: string; price: number; quantity: number; product_id?: number | null }[];
 };
@@ -240,6 +261,11 @@ export type Order = {
   payment_status?: string;
   has_proof?: boolean;
   token?: string;
+  coupon_code?: string;
+  coupon_discount?: number;
+  notice_channel?: string;
+  notice_sent?: boolean;
+  notice_detail?: string;
   items: { name: string; price: number; quantity: number; product_id?: number | null }[];
 };
 
@@ -277,6 +303,87 @@ export type SignupResult = CodeSent & {
   name?: string;
   role?: string;
 };
+
+export type Coupon = {
+  id: number;
+  code: string;
+  kind: "percent" | "amount";
+  value: number;
+  min_order: number;
+  max_uses: number;
+  uses: number;
+  expires_at: string | null;
+  active: boolean;
+  state: "running" | "ended" | "used_up" | "off";
+  created_at: string;
+};
+
+export type CouponCheck = {
+  ok: boolean;
+  code: string;
+  reason: string;
+  subtotal: number;
+  discount: number;
+  min_order: number;
+  total: number;
+};
+
+export type ProductImage = { id: number; product_id: number; position: number; content_type: string };
+
+export type Review = {
+  id: number;
+  product_id: number;
+  buyer_name: string;
+  rating: number;
+  body: string;
+  created_at: string;
+  hidden: boolean;
+  product_name: string;
+};
+
+export type Reviewable = { product_id: number; name: string; rating: number | null; review: string };
+
+export type ReportPoint = { date: string; orders: number; revenue: number };
+
+export type Reports = {
+  window_days: number;
+  currency: string;
+  totals: { orders: number; revenue: number; units: number; aov: number; cancelled: number };
+  week: { orders: number; revenue: number; aov: number };
+  last_week: { orders: number; revenue: number; aov: number };
+  series: ReportPoint[];
+  best_sellers: { product_id: number; name: string; units: number; revenue: number; share: number }[];
+  status: Record<string, number>;
+};
+
+export type Alerts = {
+  owner_phone: string;
+  low_stock_threshold: number;
+  email_to: string;
+  whatsapp_ready: boolean;
+  email_ready: boolean;
+  low_stock: { id: number; name: string; name_ar?: string; name_en?: string; stock: number; threshold: number }[];
+  product_thresholds: Record<string, number>;
+};
+
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(path, { headers });
+  if (!response.ok) throw new Error(response.statusText || "download failed");
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = match ? match[1] : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
 
 export const api = {
   login: (email: string, password: string) =>
@@ -446,6 +553,50 @@ export const api = {
   },
   removeProductImage: (slug: string, id: number) =>
     request<Product>(`/api/shops/${slug}/products/${id}/image`, { method: "DELETE" }),
+  reports: (slug: string, days = 30) => request<Reports>(`/api/shops/${slug}/reports?days=${days}`),
+  coupons: (slug: string) => request<Coupon[]>(`/api/shops/${slug}/coupons`),
+  createCoupon: (slug: string, payload: Partial<Coupon>) =>
+    request<Coupon>(`/api/shops/${slug}/coupons`, { method: "POST", body: JSON.stringify(payload) }),
+  updateCoupon: (slug: string, id: number, payload: Record<string, unknown>) =>
+    request<Coupon>(`/api/shops/${slug}/coupons/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteCoupon: (slug: string, id: number) =>
+    request<void>(`/api/shops/${slug}/coupons/${id}`, { method: "DELETE" }),
+  checkCoupon: (slug: string, code: string, items: { product_id: number; quantity: number }[]) =>
+    request<CouponCheck>(`/api/public/shops/${slug}/coupon`, {
+      method: "POST",
+      body: JSON.stringify({ code, items }),
+    }),
+  alerts: (slug: string) => request<Alerts>(`/api/shops/${slug}/alerts`),
+  setAlerts: (slug: string, payload: Record<string, unknown>) =>
+    request<Alerts>(`/api/shops/${slug}/alerts`, { method: "PATCH", body: JSON.stringify(payload) }),
+  setThreshold: (slug: string, productId: number, threshold: number | null) =>
+    request<{ product_id: number; threshold: number | null }>(
+      `/api/shops/${slug}/products/${productId}/threshold`,
+      { method: "PATCH", body: JSON.stringify({ threshold }) }
+    ),
+  productImages: (slug: string, id: number) =>
+    request<ProductImage[]>(`/api/shops/${slug}/products/${id}/images`),
+  uploadProductImages: (slug: string, id: number, files: File[]) => {
+    const form = new FormData();
+    files.forEach((file) => form.append("files", file));
+    return request<ProductImage[]>(`/api/shops/${slug}/products/${id}/images`, {
+      method: "POST",
+      body: form,
+    });
+  },
+  deleteProductImage: (slug: string, id: number, imageId: number) =>
+    request<ProductImage[]>(`/api/shops/${slug}/products/${id}/images/${imageId}`, { method: "DELETE" }),
+  makeMainImage: (slug: string, id: number, imageId: number) =>
+    request<ProductImage[]>(`/api/shops/${slug}/products/${id}/images/${imageId}/main`, { method: "POST" }),
+  productReviews: (slug: string, id: number) =>
+    request<Review[]>(`/api/public/shops/${slug}/products/${id}/reviews`),
+  reviewable: (slug: string, token: string) =>
+    request<Reviewable[]>(`/api/public/shops/${slug}/orders/${token}/reviews`),
+  postReview: (slug: string, payload: { token: string; product_id: number; rating: number; body: string }) =>
+    request<Review>(`/api/public/shops/${slug}/reviews`, { method: "POST", body: JSON.stringify(payload) }),
+  ownerReviews: (slug: string) => request<Review[]>(`/api/shops/${slug}/reviews`),
+  hideReview: (slug: string, id: number, hidden: boolean) =>
+    request<Review>(`/api/shops/${slug}/reviews/${id}`, { method: "PATCH", body: JSON.stringify({ hidden }) }),
   publish: (slug: string) =>
     request<{ status: string; catalog_url: string; product_count: number; in_stock_count: number }>(
       `/api/shops/${slug}/publish`,

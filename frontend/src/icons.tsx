@@ -162,3 +162,11 @@ export function ShieldIcon({ size = 18 }: IconProps) {
     </svg>
   );
 }
+
+export function ChartIcon({ size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4 20V9M10 20V4M16 20v-7M22 20H2" />
+    </svg>
+  );
+}

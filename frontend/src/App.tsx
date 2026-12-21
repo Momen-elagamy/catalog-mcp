@@ -3,12 +3,13 @@ import { api, getToken, setToken, type Account, type Shop, type TokenAccount } f
 import { applyTheme, readTheme, storedTheme, systemTheme, type Theme } from "./theme";
 import { applyLang, currencyLabel, storeLang, storedLang, translator, type Lang, errorText } from "./i18n";
 import { initials, pick } from "./text";
-import { BrandMark, CodeIcon, GridIcon, ListIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
+import { BrandMark, ChartIcon, CodeIcon, GridIcon, ListIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
 import Auth from "./Auth";
 import Catalogue from "./Catalogue";
 import CatalogPage from "./CatalogPage";
 import Dashboard from "./Dashboard";
 import Orders from "./Orders";
+import Reports from "./Reports";
 import Admin from "./Admin";
 import PublicShop from "./PublicShop";
 import BuyerHome from "./BuyerHome";
@@ -17,7 +18,7 @@ import OrderStatusPage from "./OrderStatus";
 import Landing from "./Landing";
 import LangSwitch from "./LangSwitch";
 
-type Tab = "dashboard" | "orders" | "catalogue" | "page" | "admin";
+type Tab = "dashboard" | "orders" | "reports" | "catalogue" | "page" | "admin";
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(readTheme);
@@ -259,6 +260,7 @@ export default function App() {
   const tabs: { key: Tab; label: string; short: string; icon: (p: { size?: number }) => JSX.Element }[] = [
     { key: "dashboard", label: t("dashboard"), short: t("dashboard"), icon: PulseIcon },
     { key: "orders", label: t("orders"), short: t("orders"), icon: ListIcon },
+    { key: "reports", label: t("reports"), short: t("reports"), icon: ChartIcon },
     { key: "catalogue", label: t("catalogue"), short: t("catalogue"), icon: GridIcon },
     { key: "page", label: t("ai_page"), short: lang === "ar" ? "الصفحة" : "AI page", icon: CodeIcon },
   ];
@@ -375,6 +377,7 @@ export default function App() {
           )}
           {tab === "page" && <CatalogPage shop={shop} lang={lang} />}
           {tab === "orders" && <Orders shop={shop} lang={lang} />}
+          {tab === "reports" && <Reports shop={shop} lang={lang} />}
           {tab === "dashboard" && (
             <Dashboard
               shop={shop}

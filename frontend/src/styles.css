@@ -7586,3 +7586,577 @@ html.lang-turn-ar .buyer-page {
 .discounts.is-open .discounts-head {
   padding-bottom: 6px;
 }
+
+/* ---------- Reports ---------- */
+
+.reports .page-head {
+  align-items: flex-end;
+}
+
+.period-seg {
+  flex: 0 0 auto;
+}
+
+.period-seg button {
+  height: 28px;
+  padding: 0 10px;
+}
+
+.stat-unit {
+  font-size: 10px;
+  color: var(--text-3);
+  margin-top: -2px;
+}
+
+.week-panel .week-rows {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.week-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "label now delta"
+    "before before before";
+  gap: 2px 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  align-items: baseline;
+}
+
+.week-label {
+  grid-area: label;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.week-now {
+  grid-area: now;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+
+.week-delta {
+  grid-area: delta;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.week-delta.is-up {
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+}
+
+.week-delta.is-down {
+  color: var(--bad, #b4372a);
+  background: color-mix(in srgb, var(--bad, #b4372a) 12%, transparent);
+}
+
+.week-delta.is-flat {
+  color: var(--text-3);
+  background: var(--surface-3);
+}
+
+.week-before {
+  grid-area: before;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 96px;
+  padding: 6px 0 0;
+}
+
+.bar {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--surface-3);
+  transition: height 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), background 0.2s ease;
+}
+
+.bar.has-value {
+  background: var(--ink, var(--text));
+  opacity: 0.82;
+}
+
+.bars-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-3);
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.seller-list {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.seller-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 11px;
+  background: var(--surface);
+}
+
+.seller-rank {
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.seller-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.seller-name {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seller-bar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.seller-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink, var(--text));
+  opacity: 0.75;
+}
+
+.seller-nums {
+  display: grid;
+  gap: 1px;
+  justify-items: end;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.export-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+/* ---------- Coupons ---------- */
+
+.coupons-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.coupons-form .field-wide {
+  grid-column: 1 / -1;
+}
+
+.coupon-list {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.coupon-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "code state"
+    "meta meta"
+    "acts acts";
+  gap: 4px 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  align-items: center;
+}
+
+.coupon-code {
+  grid-area: code;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  direction: ltr;
+  text-align: start;
+}
+
+.coupon-state {
+  grid-area: state;
+  justify-self: end;
+}
+
+.coupon-meta {
+  grid-area: meta;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.coupon-acts {
+  grid-area: acts;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.coupon-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.coupon-note {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.coupon-note.is-ok {
+  color: var(--good);
+}
+
+.coupon-note.is-bad {
+  color: var(--bad, #b4372a);
+}
+
+/* ---------- Gallery ---------- */
+
+.gallery-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: none;
+}
+
+.gallery-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.gallery-item {
+  position: relative;
+  flex: 0 0 auto;
+  width: 74px;
+  height: 74px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+}
+
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-item.is-main {
+  border-color: var(--ink, var(--text));
+  box-shadow: 0 0 0 1px var(--ink, var(--text));
+}
+
+.gallery-flag {
+  position: absolute;
+  inset-inline-start: 4px;
+  bottom: 4px;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--ink, #111);
+  color: var(--paper, #fff);
+}
+
+.gallery-acts {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* ---------- Reviews ---------- */
+
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--star, #c98a1e);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.rating-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.review-list {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.review-row {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.review-body {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.review-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.star-picker {
+  display: flex;
+  gap: 4px;
+}
+
+.star-picker button {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--line-strong, #d8d5cf);
+  padding: 2px;
+}
+
+.star-picker button.on {
+  color: var(--star, #c98a1e);
+}
+
+/* ---------- Low stock and notices ---------- */
+
+.lowstock-list {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lowstock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 11px;
+  background: var(--surface);
+  align-items: center;
+  font-size: 12px;
+}
+
+.lowstock-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--warn, #a4661a);
+  font-weight: 600;
+}
+
+.notice-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  margin-top: 8px;
+}
+
+.notice-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-3);
+  flex: 0 0 auto;
+}
+
+.notice-dot.is-sent {
+  background: var(--good);
+}
+
+@media (max-width: 520px) {
+  .reports .page-head {
+    display: grid;
+    gap: 10px;
+  }
+
+  .coupons-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bars {
+    height: 78px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}
+
+/* ---------- Shop: gallery sheet and the coupon line ---------- */
+
+.product-photo-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.gallery-dialog {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.gallery-main {
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-3);
+  aspect-ratio: 4 / 3;
+}
+
+.gallery-main-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cart-total {
+  display: grid;
+  gap: 1px;
+}
+
+.cart-cut {
+  font-size: 11.5px;
+  color: var(--good);
+}
+
+.coupon-note.is-bad {
+  color: var(--bad, #b4372a);
+}
+
+/* ---------- Catalogue gallery ---------- */
+
+.gallery-pick {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.gallery-del {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.gallery-add {
+  flex: 0 0 auto;
+  width: 74px;
+  height: 74px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-strong, #cfcbc4);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.gallery-add:disabled {
+  opacity: 0.5;
+}
+
+.cart-total {
+  white-space: nowrap;
+}
+
+/* The checkout foot: the money on its own line, the two actions under it. */
+.checkout .cart-foot {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.checkout .cart-foot .cart-total {
+  grid-column: 1 / -1;
+}
+
+/* The chart reads like a calendar: oldest on the left, newest on the right. */
+.bars,
+.bars-axis {
+  direction: ltr;
+}

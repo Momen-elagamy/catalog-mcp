@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, getToken, type Order, type PublicShop as ShopData } from "./api";
+import { api, getToken, type CouponCheck, type Order, type PublicShop as ShopData, type Review } from "./api";
 import { Photo } from "./art";
 import { applyLang, categoryLabel, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import LangSwitch from "./LangSwitch";
@@ -100,10 +100,35 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   const [proofBusy, setProofBusy] = useState(false);
   const [proofNote, setProofNote] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
+  // A code the buyer typed. The server is what decides whether it applies.
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<CouponCheck | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [gallery, setGallery] = useState<{ id: number; name: string; images: string[]; price: number; stock: number } | null>(null);
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsFor, setReviewsFor] = useState<number | null>(null);
 
   useEffect(() => {
     applyLang(lang);
   }, [lang]);
+
+  // The reviews of the product whose sheet is open. Real rows only: a product
+  // nobody rated shows nothing.
+  useEffect(() => {
+    if (!gallery) return;
+    let live = true;
+    setReviews([]);
+    api
+      .productReviews(slug, gallery.id)
+      .then((rows) => {
+        if (live) setReviews(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [gallery?.id, slug]);
 
   // The store's own name and description drive the tab title and link preview.
   useEffect(() => {
@@ -135,7 +160,11 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   }, [shop, query, filter]);
 
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
-  const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  // The discount shown is the one the server returned for this cart, never one
+  // worked out here.
+  const couponOff = coupon?.ok ? coupon.discount : 0;
+  const total = Math.max(0, subtotal - couponOff);
 
   function add(productId: number, name: string, price: number) {
     const stock = shop?.products.find((p) => p.id === productId)?.stock ?? 0;
@@ -189,6 +218,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
         payment_method: payMethod,
         payment_reference: paymentRef.trim(),
         shipping_zone_id: zoneId,
+        coupon: coupon?.ok ? couponCode.trim().toUpperCase() : "",
         items: cart.map((line) => ({ product_id: line.id, quantity: line.quantity })),
       });
       setPlaced(order);
@@ -525,7 +555,22 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                       data-reveal
                       style={{ ["--i" as string]: index % 8 }}
                     >
-                      <Photo src={product.image} className="product-photo" label={pick(lang, product.name_ar || product.name, product.name_en)} />
+                      <button
+                        className="product-photo-button"
+                        onClick={() => {
+                          setGallery({
+                            id: product.id,
+                            name: pick(lang, product.name_ar || product.name, product.name_en),
+                            images: product.images && product.images.length ? product.images : [product.image],
+                            price: product.price,
+                            stock: product.stock,
+                          });
+                          setGalleryIndex(0);
+                        }}
+                        aria-label={t("gallery_of")}
+                      >
+                        <Photo src={product.image} className="product-photo" label={pick(lang, product.name_ar || product.name, product.name_en)} />
+                      </button>
                       <div className="product-body">
                         <h3 className="product-name">
                           {pick(lang, product.name_ar || product.name, product.name_en)}
@@ -533,6 +578,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                         <p className="product-cat">
                           {categoryLabel(pick(lang, product.category_ar || product.category, product.category_en), lang)}
                         </p>
+                        {(product.rating_count ?? 0) > 0 && (
+                          <span className="rating-line">
+                            <span className="stars" aria-hidden="true">
+                              {"★".repeat(Math.max(1, Math.round(product.rating ?? 0)))}
+                            </span>
+                            {product.rating} · {product.rating_count} {t((product.rating_count ?? 0) === 1 ? "review_one" : "review_count")}
+                          </span>
+                        )}
                         <p className="product-desc">
                           {pick(lang, product.description_ar || product.description, product.description_en)}
                         </p>
@@ -645,7 +698,12 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   </ul>
                 )}
                 <div className="cart-foot">
-                  <span>
+                  <span className="cart-total">
+                    {couponOff > 0 && (
+                      <span className="cart-cut">
+                        {t("coupon_discount_line")} −{couponOff} {currencyLabel(shop.currency, lang)}
+                      </span>
+                    )}
                     {t("total")} <b className="mono">{total}</b> {currencyLabel(shop.currency, lang)}
                   </span>
                   <button className="btn btn-primary" disabled={cart.length === 0} onClick={() => setCheckout(true)}>
@@ -732,8 +790,59 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                     </label>
                   </div>
                 )}
+                <div className="field">
+                  <span className="field-label">{t("coupon_at_checkout")}</span>
+                  <div className="coupon-check">
+                    <input
+                      className="input"
+                      dir="ltr"
+                      value={couponCode}
+                      placeholder={t("coupon_code")}
+                      onChange={(event) => {
+                        setCouponCode(event.target.value.toUpperCase());
+                        setCoupon(null);
+                      }}
+                    />
+                    <button
+                      className="btn btn-secondary"
+                      disabled={couponBusy || !couponCode.trim() || cart.length === 0}
+                      onClick={async () => {
+                        setCouponBusy(true);
+                        try {
+                          const answer = await api.checkCoupon(
+                            slug,
+                            couponCode.trim(),
+                            cart.map((line) => ({ product_id: line.id, quantity: line.quantity }))
+                          );
+                          setCoupon(answer);
+                        } catch (err) {
+                          setError(errorText(err, lang));
+                        } finally {
+                          setCouponBusy(false);
+                        }
+                      }}
+                    >
+                      {couponBusy ? "…" : t("coupon_apply")}
+                    </button>
+                  </div>
+                  {coupon && (
+                    <p className={"coupon-note " + (coupon.ok ? "is-ok" : "is-bad")}>
+                      {coupon.ok
+                        ? `${t("coupon_applied")} · −${coupon.discount} ${currencyLabel(shop.currency, lang)}`
+                        : t(coupon.reason as "coupon_not_found")}
+                    </p>
+                  )}
+                </div>
                 {error && <p className="toast toast-error">{error}</p>}
                 <div className="cart-foot">
+                  <span className="cart-total">
+                    {couponOff > 0 && (
+                      <span className="cart-cut">
+                        {t("coupon_discount_line")} −{couponOff} {currencyLabel(shop.currency, lang)}
+                      </span>
+                    )}
+                    {t("total")} <b className="mono">{total}</b> {currencyLabel(shop.currency, lang)}
+                  </span>
                   <button className="btn btn-quiet" onClick={() => setCheckout(false)}>
                     {t("cart")}
                   </button>
@@ -746,6 +855,78 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   </button>
                 </div>
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {gallery && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-label={t("gallery_of")}>
+          <div className="dialog gallery-dialog">
+            <div className="cart-head">
+              <h2>{gallery.name}</h2>
+              <button className="icon-button" onClick={() => setGallery(null)} aria-label={t("close")}>
+                <XIcon size={14} />
+              </button>
+            </div>
+            <div className="gallery-main">
+              <Photo
+                src={gallery.images[galleryIndex] ?? gallery.images[0]}
+                className="gallery-main-photo"
+                label={gallery.name}
+              />
+            </div>
+            {gallery.images.length > 1 && (
+              <div className="gallery-strip">
+                {gallery.images.map((src, index) => (
+                  <button
+                    key={src + index}
+                    className={"gallery-item" + (index === galleryIndex ? " is-main" : "")}
+                    onClick={() => setGalleryIndex(index)}
+                    aria-label={`${t("photos")} ${index + 1}`}
+                  >
+                    <img src={src} alt="" />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="cart-foot">
+              <span className="product-price">
+                <span className="cur">{currencyLabel(shop.currency, lang)}</span>
+                <b>{gallery.price}</b>
+              </span>
+              <button
+                className="btn btn-primary"
+                disabled={gallery.stock <= 0}
+                onClick={() => {
+                  add(gallery.id, gallery.name, gallery.price);
+                  setGallery(null);
+                }}
+              >
+                <PlusIcon size={13} /> {t("add")}
+              </button>
+            </div>
+
+            <div className="panel-head" style={{ marginTop: 12 }}>
+              <h2>{t("reviews")}</h2>
+              <span className="faint small">{t("reviews_lede")}</span>
+            </div>
+            {reviews.length === 0 ? (
+              <p className="muted small">{t("reviews_none")}</p>
+            ) : (
+              <ul className="review-list">
+                {reviews.map((review) => (
+                  <li className="review-row" key={review.id}>
+                    <div className="review-head">
+                      <span className="review-name">{review.buyer_name}</span>
+                      <span className="stars" aria-label={`${review.rating}`}>
+                        {"★".repeat(review.rating)}
+                      </span>
+                    </div>
+                    {review.body && <p className="review-body">{review.body}</p>}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>
