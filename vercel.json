@@ -37,6 +37,18 @@
       }
     },
     {
+      "source": "/privacy",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/terms",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "web"
