@@ -8860,7 +8860,7 @@ button.google-signin,
   flex-direction: column;
   gap: 7px;
   padding: 14px 12px;
-  min-height: 300px;
+  min-height: 230px;
   max-height: 48vh;
   overflow-y: auto;
   background: #ece5dd;
