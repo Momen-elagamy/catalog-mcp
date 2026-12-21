@@ -184,10 +184,16 @@ class CancelIn(BaseModel):
 
 
 class OrderStatusOut(BaseModel):
-    """What the buyer sees on their own order page: no phone, no address."""
+    """What the buyer sees on their own order page.
+
+    The token is the key, so the buyer's own name and phone belong here: the
+    invoice they print carries them. Nothing else about the buyer does.
+    """
 
     id: int
     status: str
+    buyer_name: str = ""
+    buyer_phone: str = ""
     # Why it was cancelled, in the words of whoever cancelled it.
     cancel_reason: str = ""
     cancelled_by: str = ""

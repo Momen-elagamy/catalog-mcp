@@ -1,0 +1,269 @@
+/* ============================================================
+   The invoice, on paper.
+   One sheet for an office printer, one slip for a thermal till.
+   Both are the same markup: only the page and the type change.
+   ============================================================ */
+
+.invoice-page {
+  min-height: 100vh;
+  background: #e8e8e8;
+  padding: 18px 14px 40px;
+  color: #111;
+  font-family: "Rubik", "Nunito Sans", sans-serif;
+}
+
+.invoice-actions {
+  display: flex;
+  gap: 8px;
+  max-width: 780px;
+  margin: 0 auto 12px;
+}
+
+.invoice {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 26px 24px;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.invoice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d6d2cf;
+}
+
+.invoice-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.invoice-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.invoice-title {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #514d49;
+}
+
+.invoice-number {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.invoice-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  padding: 14px 0;
+  font-size: 13px;
+}
+
+.invoice-meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dotted #d6d2cf;
+  padding-bottom: 4px;
+}
+
+.invoice-label {
+  color: #6b6660;
+}
+
+.invoice-lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.invoice-lines th,
+.invoice-lines td {
+  text-align: right;
+  padding: 7px 6px;
+  border-bottom: 1px solid #ececec;
+}
+
+.invoice-lines th {
+  font-weight: 600;
+  color: #514d49;
+  border-bottom: 1px solid #c2bdb9;
+}
+
+.invoice-totals {
+  margin-top: 12px;
+  margin-inline-start: auto;
+  max-width: 320px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.invoice-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.invoice-grand {
+  border-top: 1px solid #c2bdb9;
+  margin-top: 4px;
+  padding-top: 6px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.invoice-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid #d6d2cf;
+  font-size: 12.5px;
+}
+
+.invoice-foot > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.invoice-error {
+  max-width: 780px;
+  margin: 40px auto;
+  text-align: center;
+  color: #6b6660;
+}
+
+/* ---------- the thermal slip ---------- */
+
+.invoice-page.is-slip {
+  padding: 10px 6px 20px;
+}
+
+.is-slip .invoice {
+  max-width: 302px;
+  padding: 12px 10px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.is-slip .invoice-head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.is-slip .invoice-kind {
+  align-items: flex-start;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.is-slip .invoice-meta,
+.is-slip .invoice-foot {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.is-slip .invoice-lines {
+  font-size: 11.5px;
+}
+
+.is-slip .invoice-lines th,
+.is-slip .invoice-lines td {
+  padding: 4px 2px;
+}
+
+.is-slip .invoice-totals {
+  max-width: none;
+  font-size: 12px;
+}
+
+.is-slip .invoice-grand {
+  font-size: 14px;
+}
+
+/* ---------- what the printer gets ---------- */
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .no-print,
+  .topbar,
+  .tabbar,
+  .sidebar,
+  .shop-foot,
+  .toast {
+    display: none !important;
+  }
+
+  .invoice-page {
+    background: #fff;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .invoice {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .invoice-lines th,
+  .invoice-lines td {
+    border-bottom: 1px solid #bbb;
+  }
+
+  .invoice-lines tr {
+    break-inside: avoid;
+  }
+}
+
+/* An 80mm roll has no room for a wide sheet. */
+@media print {
+  body:has(.is-slip) {
+    --slip: 1;
+  }
+}
+
+@page slip {
+  size: 80mm auto;
+  margin: 3mm;
+}
+
+.is-slip {
+  page: slip;
+}
+
+@media print {
+  .is-slip .invoice {
+    max-width: none;
+    width: 100%;
+  }
+}

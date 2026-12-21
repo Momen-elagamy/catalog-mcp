@@ -932,6 +932,26 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
         </div>
       )}
 
+      {shop.zones && shop.zones.length > 0 && (
+        <section className="shop-zones-wrap" data-reveal style={{ marginTop: 22 }}>
+          <div className="panel-head" style={{ marginBottom: 8 }}>
+            <h2>{t("delivery_areas")}</h2>
+          </div>
+          <div className="shop-zones">
+            {shop.zones.map((zone) => (
+              <div className="shop-zone" key={zone.id}>
+                <span>{pick(lang, zone.name_ar, zone.name_en)}</span>
+                <span className="mono">
+                  {zone.fee === 0 ? t("zone_free") : `${zone.fee} ${currencyLabel(shop.currency, lang)}`}
+                  {" · "}
+                  {zone.days_min}–{zone.days_max} {t("zone_days")}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <footer className="shop-foot">
         <span className="shop-foot-text">{t("shop_powered")}</span>
         <BrandMark size={17} />

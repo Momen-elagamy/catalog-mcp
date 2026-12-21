@@ -102,6 +102,8 @@ def public_order(slug: str, token: str, db: Session = Depends(get_db)) -> OrderS
     return OrderStatusOut(
         id=order.id,
         status=order.status,
+        buyer_name=order.buyer_name,
+        buyer_phone=order.buyer_phone,
         cancel_reason=last.reason if last else "",
         cancelled_by=last.by if last else "",
         total=float(order.total),

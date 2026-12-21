@@ -88,6 +88,11 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
 
       <div className="shop-shell">
       <section className="panel track-panel">
+        <div className="track-invoice no-print">
+          <a className="btn btn-secondary btn-block" href={`/shops/${slug}/order/${token}/invoice`}>
+            {t("invoice_open")}
+          </a>
+        </div>
         <div className="track-head">
           <div>
             <p className="track-shop">{order ? pick(lang, order.shop_name, order.shop_name_en) : t("order_status")}</p>

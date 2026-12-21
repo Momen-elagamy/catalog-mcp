@@ -5,6 +5,7 @@ import { applyLang, currencyLabel, storeLang, storedLang, translator, type Lang,
 import { initials, pick } from "./text";
 import { BrandMark, ChartIcon, CodeIcon, GridIcon, ListIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
 import Auth from "./Auth";
+import Invoice from "./Invoice";
 import Catalogue from "./Catalogue";
 import CatalogPage from "./CatalogPage";
 import Dashboard from "./Dashboard";
@@ -194,6 +195,19 @@ export default function App() {
         themeButton={themeButton}
         onStart={() => setShowAuth(true)}
         onSignIn={() => setShowAuth(true)}
+      />
+    );
+  }
+
+  // The invoice for one order: the same token opens it for the buyer and for
+  // the owner, and ?format=receipt gives the thermal slip.
+  const invoiceMatch = window.location.pathname.match(/^\/shops\/([^/]+)\/order\/([^/]+)\/invoice\/?$/);
+  if (invoiceMatch) {
+    return (
+      <Invoice
+        slug={decodeURIComponent(invoiceMatch[1])}
+        token={decodeURIComponent(invoiceMatch[2])}
+        lang={lang}
       />
     );
   }

@@ -180,6 +180,14 @@ export default function Orders({ shop, lang }: Props) {
                   <div className="ob-panel">
                     <p className="ob-what">{order.items.map((item) => `${item.quantity} × ${item.name}`).join("، ")}</p>
                     <p className="ob-phone mono">{order.buyer_phone}</p>
+                    <a
+                      className="btn btn-secondary btn-block ob-invoice"
+                      href={`/shops/${shop.slug}/order/${order.token}/invoice`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("invoice_open")}
+                    </a>
                     <div className="ob-controls">
                       <div className="ob-field ob-field-wide">
                         <span className="cell-label">{t("status")}</span>

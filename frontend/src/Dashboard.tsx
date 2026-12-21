@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { api, getToken, type Dashboard as DashboardData, type Order, type Shop } from "./api";
+import { api, getToken, type Dashboard as DashboardData, type Order, type Shop, type Zone } from "./api";
 import { counted, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import { initials, pick } from "./text";
 import { ListIcon, PlusIcon, ShopIcon, TagIcon } from "./icons";
@@ -139,6 +139,59 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
       setPlanNote(errorText(err, lang));
     } finally {
       setPlanBusy(false);
+    }
+  }
+
+  const [zones, setZones] = useState<Zone[]>([]);
+  const [zoneDraft, setZoneDraft] = useState({ name_ar: "", name_en: "", fee: "", days_min: "1", days_max: "3" });
+  const [zoneBusy, setZoneBusy] = useState(false);
+  const [zoneNote, setZoneNote] = useState<string | null>(null);
+
+  const loadZones = useCallback(() => {
+    api.zones(shop.slug).then(setZones, () => undefined);
+  }, [shop.slug]);
+
+  useEffect(() => {
+    loadZones();
+  }, [loadZones]);
+
+  async function addZone() {
+    const name = zoneDraft.name_ar.trim();
+    if (!name) {
+      setZoneNote(t("zone_need_name"));
+      return;
+    }
+    setZoneBusy(true);
+    setZoneNote(null);
+    try {
+      await api.addZone(shop.slug, {
+        name_ar: name,
+        name_en: zoneDraft.name_en.trim() || name,
+        fee: Number(zoneDraft.fee || 0),
+        days_min: Math.max(0, Number(zoneDraft.days_min || 0)),
+        days_max: Math.max(Number(zoneDraft.days_min || 0), Number(zoneDraft.days_max || 0)),
+      });
+      setZoneDraft({ name_ar: "", name_en: "", fee: "", days_min: "1", days_max: "3" });
+      setZoneNote(t("zone_saved"));
+      loadZones();
+    } catch (err) {
+      setZoneNote(errorText(err, lang));
+    } finally {
+      setZoneBusy(false);
+    }
+  }
+
+  async function removeZone(id: number) {
+    setZoneBusy(true);
+    setZoneNote(null);
+    try {
+      await api.deleteZone(shop.slug, id);
+      setZoneNote(t("zone_removed"));
+      loadZones();
+    } catch (err) {
+      setZoneNote(errorText(err, lang));
+    } finally {
+      setZoneBusy(false);
     }
   }
 
@@ -589,6 +642,86 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
         <div className="settings-body">
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="panel-head">
+          <div className="panel-title">{t("zones_title")}</div>
+          <span className="panel-label">{zones.length || "—"}</span>
+        </div>
+        <p className="faint small">{t("zones_hint")}</p>
+        <div className="zone-list">
+          {zones.length === 0 ? (
+            <p className="empty">{t("zones_empty")}</p>
+          ) : (
+            zones.map((zone) => (
+              <div className="zone-row" key={zone.id}>
+                <span className="zone-name">{pick(lang, zone.name_ar, zone.name_en)}</span>
+                <span className="zone-fee mono">
+                  {zone.fee} {currencyLabel(shop.currency, lang)}
+                </span>
+                <span className="zone-days faint small">
+                  {zone.days_min}–{zone.days_max} {t("zone_days")}
+                </span>
+                <button className="btn btn-quiet zone-del" onClick={() => removeZone(zone.id)} disabled={zoneBusy}>
+                  {t("photo_delete")}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="zone-add">
+          <label className="field">
+            <span className="field-label">{t("zone_name_ar")}</span>
+            <input
+              className="input"
+              value={zoneDraft.name_ar}
+              onChange={(event) => setZoneDraft({ ...zoneDraft, name_ar: event.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t("zone_name_en")}</span>
+            <input
+              className="input"
+              dir="ltr"
+              value={zoneDraft.name_en}
+              onChange={(event) => setZoneDraft({ ...zoneDraft, name_en: event.target.value })}
+            />
+          </label>
+          <div className="field-pair">
+            <label className="field">
+              <span className="field-label">{t("zone_fee")}</span>
+              <input
+                className="input mono"
+                inputMode="decimal"
+                value={zoneDraft.fee}
+                onChange={(event) => setZoneDraft({ ...zoneDraft, fee: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">{t("zone_days_min")}</span>
+              <input
+                className="input mono"
+                inputMode="numeric"
+                value={zoneDraft.days_min}
+                onChange={(event) => setZoneDraft({ ...zoneDraft, days_min: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">{t("zone_days_max")}</span>
+              <input
+                className="input mono"
+                inputMode="numeric"
+                value={zoneDraft.days_max}
+                onChange={(event) => setZoneDraft({ ...zoneDraft, days_max: event.target.value })}
+              />
+            </label>
+          </div>
+          <button className="btn btn-primary btn-block" onClick={addZone} disabled={zoneBusy}>
+            {t("zone_add")}
+          </button>
+          {zoneNote && <p className="faint small">{zoneNote}</p>}
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-head">
           <div className="panel-title">{t("alerts_title")}</div>
           <span className="panel-label">
             {data?.alerts?.owner_phone
@@ -919,11 +1052,11 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
                 <label className="btn btn-secondary logo-pick">
                   {t("logo_upload")}
                   <input
+                    className="logo-file"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     onChange={uploadLogo}
                     disabled={logoBusy}
-                    hidden
                   />
                 </label>
                 {shop.has_logo && (

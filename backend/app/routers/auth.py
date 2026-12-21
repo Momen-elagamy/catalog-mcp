@@ -40,16 +40,61 @@ from app.security import create_access_token, hash_password, verify_password
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+# An Arabic shop name has to become a readable address, so the letters are
+# carried over rather than dropped: "عطارة النور" is "atarat-al-nur", not the
+# name of whoever signed up.
+_ARABIC_LATIN = {
+    "ا": "a", "أ": "a", "إ": "e", "آ": "a", "ب": "b", "ت": "t", "ث": "th",
+    "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "dh", "ر": "r", "ز": "z",
+    "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a",
+    "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n",
+    "ه": "h", "و": "w", "ي": "y", "ى": "a", "ة": "a", "ء": "", "ئ": "e",
+    "ؤ": "o", "پ": "p", "چ": "ch", "ژ": "zh", "گ": "g", "ک": "k", "ی": "y",
+}
+
+
+def _transliterate_word(word: str) -> str:
+    out = []
+    for index, char in enumerate(word):
+        if "\u064b" <= char <= "\u0652" or char == "\u0640":
+            continue
+        # A waw or ya inside a word carries the long vowel, not the consonant.
+        if char == "و" and index:
+            out.append("u")
+        elif char == "ي" and index:
+            out.append("i")
+        elif char in _ARABIC_LATIN:
+            out.append(_ARABIC_LATIN[char])
+        else:
+            out.append(char)
+    return "".join(out)
+
+
+def _transliterate(value: str) -> str:
+    words = []
+    for word in value.split():
+        # A leading "al" is the article, and it reads as its own beat.
+        if len(word) > 2 and word.startswith("ال"):
+            words.append("al-" + _transliterate_word(word[2:]))
+        else:
+            words.append(_transliterate_word(word))
+    return " ".join(words)
+
+
 def _slugify(value: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
-    return slug[:60] or "shop"
+    slug = re.sub(r"[^a-z0-9]+", "-", _transliterate(value).lower()).strip("-")
+    return slug[:60].strip("-")
 
 
 def _unique_slug(db: Session, name: str) -> str:
     base = _slugify(name)
+    if not base:
+        return "shop"
     slug = base
+    suffix = 2
     while db.scalar(select(Shop).where(Shop.slug == slug)) is not None:
-        slug = f"{base}-{secrets.token_hex(2)}"
+        slug = f"{base}-{suffix}"
+        suffix += 1
     return slug
 
 
@@ -63,8 +108,11 @@ def _shop_for(db: Session, user: User, shop_name: str = "") -> Shop:
     if shop is not None:
         return shop
     name = (shop_name or user.name or "").strip() or "متجري"
+    # The address comes from the shop's own name, in either script; the
+    # owner's name is the second choice, never their email.
+    slug_source = name if _slugify(name) else (user.name or "")
     shop = Shop(
-        slug=_unique_slug(db, name if re.search(r"[a-z0-9]", name, re.I) else user.email.split("@")[0]),
+        slug=_unique_slug(db, slug_source),
         name_ar=name,
         owner_id=user.id,
     )
