@@ -9,6 +9,9 @@ os.environ["DEMO_EMAIL"] = "demo@catalog.dev"
 os.environ["DEMO_PASSWORD"] = "demo1234"
 # Tests read the code from the response; production never returns it.
 os.environ["OTP_DEBUG"] = "true"
+# Every webhook call has to be signed, so the tests hold a secret and sign with
+# it. The value itself means nothing: only that the caller knows it.
+os.environ["WHATSAPP_APP_SECRET"] = "test-whatsapp-app-secret"
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

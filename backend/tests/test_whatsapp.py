@@ -1,4 +1,10 @@
-"""WhatsApp runs on the console provider: no Meta app needed to test the flow."""
+"""WhatsApp runs on the console provider: no Meta app needed to test the flow.
+
+Every webhook call is signed, because the endpoint refuses anything it cannot
+verify, so the helper below signs the way Meta does.
+"""
+
+import os
 
 
 def _payload(phone_number_id: str, body: str, sender: str = "201000000000"):
@@ -18,6 +24,15 @@ def _payload(phone_number_id: str, body: str, sender: str = "201000000000"):
             }
         ]
     }
+
+
+def _post(client, payload):
+    raw, signature = _signed(payload, os.environ["WHATSAPP_APP_SECRET"])
+    return client.post(
+        "/api/whatsapp/webhook",
+        content=raw,
+        headers={"x-hub-signature-256": signature, "content-type": "application/json"},
+    )
 
 
 def _clear_zones(client, auth):
@@ -43,7 +58,7 @@ def test_wrong_verify_token_is_refused(client):
 
 
 def test_a_question_gets_an_answer(client):
-    response = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "بكام تونر ماء الورد؟"))
+    response = _post(client, _payload("dokkan-number", "بكام تونر ماء الورد؟"))
     assert response.status_code == 200
     assert response.json()["received"] == 1
 
@@ -52,14 +67,14 @@ def test_an_order_lands_in_the_same_order_table(client, auth):
     # No areas, so this case is only about the order landing in the shop's own
     # order list; the area cases are further down.
     _clear_zones(client, auth)
-    placed = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 2 تونر ماء الورد"))
+    placed = _post(client, _payload("dokkan-number", "اطلب 2 تونر ماء الورد"))
     assert placed.status_code == 200
     orders = client.get("/api/shops/dokkan/orders", headers=auth).json()
     assert any("واتساب" in (order["note"] or "") for order in orders)
 
 
 def test_unknown_number_is_ignored(client):
-    response = client.post("/api/whatsapp/webhook", json=_payload("someone-elses-number", "hello"))
+    response = _post(client, _payload("someone-elses-number", "hello"))
     assert response.status_code == 200
     assert response.json()["received"] == 0
 
@@ -123,15 +138,24 @@ def test_a_forged_signature_is_refused(client, monkeypatch):
         get_settings.cache_clear()
 
 
-def test_cloud_mode_without_a_secret_refuses_everything(client, monkeypatch):
+def test_no_secret_means_no_call_is_accepted(client, monkeypatch):
     from app.config import get_settings
 
-    monkeypatch.setenv("WHATSAPP_PROVIDER", "cloud")
-    monkeypatch.setenv("WHATSAPP_TOKEN", "token")
+    # Even a correctly signed body cannot be checked without the secret, so
+    # nothing gets in. There is no unsigned path at all.
+    monkeypatch.setenv("WHATSAPP_APP_SECRET", "")
+    monkeypatch.setenv("WHATSAPP_PROVIDER", "console")
     get_settings.cache_clear()
     try:
-        response = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "hello"))
-        assert response.status_code == 403
+        raw, signature = _signed(_payload("dokkan-number", "hello"), "whatever")
+        signed = client.post(
+            "/api/whatsapp/webhook",
+            content=raw,
+            headers={"x-hub-signature-256": signature, "content-type": "application/json"},
+        )
+        unsigned = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "hello"))
+        assert signed.status_code == 403
+        assert unsigned.status_code == 403
     finally:
         get_settings.cache_clear()
 
@@ -156,7 +180,7 @@ def test_a_single_area_is_used_without_being_named(client, auth):
     _clear_zones(client, auth)
     _zone(client, auth, "المنصورة", 25)
     before = len(_orders(client, auth))
-    answer = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
+    answer = _post(client, _payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
     assert answer.status_code == 200
     orders = _orders(client, auth)
     assert len(orders) == before + 1
@@ -172,7 +196,7 @@ def test_an_area_named_in_the_message_is_the_one_charged(client, auth):
     _zone(client, auth, "المنصورة", 25)
     _zone(client, auth, "طلخا", 40)
     before = len(_orders(client, auth))
-    answer = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد طلخا"))
+    answer = _post(client, _payload("dokkan-number", "اطلب 1 تونر ماء الورد طلخا"))
     assert answer.status_code == 200
     orders = _orders(client, auth)
     assert len(orders) == before + 1
@@ -187,7 +211,7 @@ def test_several_areas_and_none_named_asks_instead_of_guessing(client, auth):
     _zone(client, auth, "المنصورة", 25)
     _zone(client, auth, "طلخا", 40)
     before = len(_orders(client, auth))
-    answer = client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
+    answer = _post(client, _payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
     assert answer.status_code == 200
     # No order is created on a guess: the merchant would charge the wrong fee.
     assert len(_orders(client, auth)) == before
@@ -196,7 +220,7 @@ def test_several_areas_and_none_named_asks_instead_of_guessing(client, auth):
 def test_an_order_with_no_areas_at_all_carries_no_fee(client, auth):
     _clear_zones(client, auth)
     before = len(_orders(client, auth))
-    client.post("/api/whatsapp/webhook", json=_payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
+    _post(client, _payload("dokkan-number", "اطلب 1 تونر ماء الورد"))
     orders = _orders(client, auth)
     assert len(orders) == before + 1
     assert orders[0]["shipping_fee"] == 0

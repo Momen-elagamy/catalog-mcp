@@ -76,13 +76,10 @@ def shop_for_phone_number(db: Session, phone_number_id: str) -> Shop | None:
 
 
 def verify_signature(raw: bytes, header: str, secret: str) -> bool:
-    """Meta signs every call with the app secret. A call that is not signed is
-    not from Meta, whatever it says in the body."""
-    if not secret:
-        # No secret on this deployment: only the console provider, which never
-        # leaves the machine, may post an unsigned payload.
-        return provider() != "cloud"
-    if not header or not header.startswith("sha256="):
+    """Meta signs every call with the app secret, and a call we cannot verify is
+    refused. There is no unsigned path: a public URL that accepts one lets
+    anyone place orders in a shop."""
+    if not secret or not header or not header.startswith("sha256="):
         return False
     expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, header[len("sha256="):])
