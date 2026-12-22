@@ -127,3 +127,55 @@ def search(products: list[Product], query: str, limit: int = 5) -> list[Product]
 def best(products: list[Product], name: str) -> Product | None:
     found = search(products, name, limit=1)
     return found[0] if found else None
+
+# ---------------------------------------------------------------- question keys
+# Matching above decides the answer. These decide what the owner's dashboard
+# calls "the same question", which is a different job: two buyers can ask about
+# one product in words that share nothing.
+
+_TASHKEEL = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
+# Arabic punctuation sits inside the Arabic block, so it is named explicitly
+# rather than caught by a range: ؟ ، ؛ ۔ ٪ and the brackets around them.
+_PUNCT = re.compile(
+    r"[!-/:-@\[-`{-~\u060C\u061B\u061F\u066A-\u066D\u06D4\u00AB\u00BB\u2018-\u201F\u2026]+"
+)
+_SPACES = re.compile(r"\s+")
+_LETTERS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ـ": ""})
+
+
+def normalize(text: str) -> str:
+    """One question, one spelling.
+
+    Diacritics and tatweel go, the alef/ya/ta-marbuta variants collapse,
+    punctuation becomes a space, runs of whitespace collapse, Latin case folds.
+    The text the buyer typed is never touched; this is stored beside it.
+    """
+    cleaned = _TASHKEEL.sub("", (text or "").strip()).translate(_LETTERS)
+    cleaned = _PUNCT.sub(" ", cleaned)
+    return _SPACES.sub(" ", cleaned).strip().lower()
+
+
+_CONCEPTS = set(GLOSSARY.values())
+
+
+def concept(token: str) -> str:
+    """The catalogue idea behind one word, or "" when the glossary has never
+    heard of it."""
+    for variant in variants(token):
+        if variant in GLOSSARY:
+            return GLOSSARY[variant]
+        if variant in _CONCEPTS:
+            return variant
+    return ""
+
+
+def topic_key(text: str) -> str:
+    """The catalogue ideas a question is about, with the phrasing taken out.
+
+    "عندكم واقي شمس؟", "واقي الشمس متوفر؟" and "محتاج صن بلوك" all come back as
+    "sun sunscreen". A question whose words the glossary does not know returns
+    "", and the caller groups it on its normalised text instead.
+    """
+    found = {concept(token) for token in tokens(text)}
+    found.discard("")
+    return " ".join(sorted(found))

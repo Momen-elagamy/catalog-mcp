@@ -43,10 +43,23 @@ def _open(shop_slug: str) -> tuple[Session, Shop | None, list[Product]]:
 
 
 def _record(db: Session, shop: Shop, query: str, result: str, product_id: int | None, source: str = "mcp") -> Question:
-    question = Question(shop_id=shop.id, query=query[:400], result=result, source=source, product_id=product_id)
+    from app import question_ai
+    from app.matching import normalize
+
+    question = Question(
+        shop_id=shop.id,
+        query=query[:400],
+        query_norm=normalize(query)[:400],
+        result=result,
+        source=source,
+        product_id=product_id,
+    )
     db.add(question)
     db.commit()
     db.refresh(question)
+    # After the tool has its answer: labelling is the dashboard's problem, not
+    # the caller's.
+    question_ai.after_answer(question.id)
     return question
 
 

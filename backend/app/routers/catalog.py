@@ -9,7 +9,8 @@ from app.answers import answer as build_answer, is_policy_question, policy_answe
 from app.cache import read_catalog, write_catalog
 from app.db import get_db
 from app.events import hub
-from app.matching import search
+from app.matching import normalize, search
+from app import question_ai
 from app.models import Product, ProductImage, Question, Shop
 from app.schemas import AskIn, AskOut
 
@@ -126,6 +127,7 @@ async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOu
     question = Question(
         shop_id=shop.id,
         query=payload.question[:400],
+        query_norm=normalize(payload.question)[:400],
         result=result,
         source="demo_chat",
         product_id=matches[0].id if matches else None,
@@ -133,6 +135,9 @@ async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOu
     db.add(question)
     db.commit()
     db.refresh(question)
+    # The buyer has the answer already; naming the product it was about is
+    # for the owner's dashboard and never delays this response.
+    question_ai.after_answer(question.id)
     await hub.broadcast(
         shop.slug,
         {

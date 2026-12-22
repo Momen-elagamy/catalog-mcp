@@ -39,6 +39,12 @@ async def lifespan(app: FastAPI):
     # Alembic owns the schema in deployments; create_all keeps a fresh clone and a
     # serverless deploy (where there is no entrypoint to run migrations) runnable.
     Base.metadata.create_all(bind=engine)
+    # Columns added after a database was created: idempotent, and the only
+    # migration a serverless deploy can run for itself.
+    from app import schema as schema_module
+
+    schema_module.ensure_columns()
+    schema_module.backfill()
     if settings.auto_seed:
         from app.seed import seed
 

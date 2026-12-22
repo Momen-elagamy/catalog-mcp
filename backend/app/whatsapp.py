@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.answers import answer, is_policy_question, policy_answer
 from app.config import get_settings
 from app.matching import search
-from app.models import Order, OrderItem, Product, Shop
+from app.models import Order, OrderItem, Product, Question, Shop
 from app.money import label as money_label
 
 ARABIC = re.compile(r"[\u0600-\u06FF]")
@@ -205,6 +205,25 @@ def _order_from_text(
     return order
 
 
+def _record_question(db: Session, shop: Shop, text: str, result: str, product_id: int | None) -> None:
+    """Keep the question, so the owner's dashboard sees this counter too."""
+    from app import question_ai
+    from app.matching import normalize
+
+    question = Question(
+        shop_id=shop.id,
+        query=(text or "")[:400],
+        query_norm=normalize(text)[:400],
+        result=result,
+        source="whatsapp",
+        product_id=product_id,
+    )
+    db.add(question)
+    db.commit()
+    db.refresh(question)
+    question_ai.after_answer(question.id)
+
+
 def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: str = "") -> tuple[str, str]:
     """One inbound message in, one reply out. Returns (reply, intent)."""
     lang = lang_of(text)
@@ -249,11 +268,15 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
             return reply, "order"
 
     if is_policy_question(text):
+        _record_question(db, shop, text, "answered", None)
         return policy_answer(shop, lang), "policy"
 
     matches = search(products, text, limit=3)
     from app.discounts import active_discount
 
     window = active_discount(db, shop.id)
-    reply, _result = answer(shop, matches, text, lang, window.percent if window else 0)
+    reply, result = answer(shop, matches, text, lang, window.percent if window else 0)
+    # This channel used to answer and forget, so a whole counter was invisible
+    # on the dashboard. Every question is kept now.
+    _record_question(db, shop, text, result, matches[0].id if matches else None)
     return reply, "answer"

@@ -57,6 +57,16 @@ class Settings(BaseSettings):
     # This address becomes the admin account when it signs up or logs in.
     admin_email: str = ""
 
+    # Question labelling. A free AI Studio key is enough: it names the product
+    # behind an unanswerable question so the dashboard can group the different
+    # ways people ask about it. With no key the dashboard groups on the
+    # normalised text and the glossary instead, and nothing else changes.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_url: str = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    gemini_timeout: float = 8.0
+    gemini_min_confidence: float = 0.5
+
     # WhatsApp. With the console provider the flow runs end to end without a Meta
     # app; the Cloud API takes over once a token and a business number exist.
     whatsapp_provider: str = "console"  # console | cloud

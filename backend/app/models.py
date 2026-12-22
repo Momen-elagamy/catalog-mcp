@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -322,6 +322,15 @@ class Question(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
     query: Mapped[str] = mapped_column(String(400))
+    # The same question with its spelling flattened (app.matching.normalize), so
+    # "واقي شمس" and "واقى شمس" are one row on the dashboard. Empty until the
+    # migration backfills it.
+    query_norm: Mapped[str] = mapped_column(String(400), default="", index=True)
+    # What the customer was asking about, as the model named it, and how sure it
+    # was. Empty when no model answered; the dashboard then groups on the
+    # normalised text and the glossary instead.
+    ai_label: Mapped[str] = mapped_column(String(120), default="")
+    ai_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     # answered | no_match | out_of_stock
     result: Mapped[str] = mapped_column(String(24), default="no_match")
     source: Mapped[str] = mapped_column(String(24), default="mcp")
