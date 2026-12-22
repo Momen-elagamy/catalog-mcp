@@ -82,12 +82,20 @@ export type CatalogPayload = {
   generated_at: string;
 };
 
+export type GroupedQuestion = {
+  query: string;
+  count: number;
+  last_asked: string;
+  // Every wording behind the group, newest first.
+  questions?: { id: number; query: string; result: string; source: string; created_at: string }[];
+};
+
 export type Dashboard = {
   shop: { slug: string; name: string; name_ar?: string; name_en?: string; currency: string };
   window_days: number;
   totals: { questions: number; answered: number; no_match: number; out_of_stock: number };
-  top_questions: { query: string; count: number; last_asked: string }[];
-  not_in_catalog: { query: string; count: number; last_asked: string }[];
+  top_questions: GroupedQuestion[];
+  not_in_catalog: GroupedQuestion[];
   ran_out: { id: number; name: string; name_ar?: string; name_en?: string; price: number; asked: boolean }[];
   recent: { id: number; query: string; result: string; source: string; created_at: string }[];
   live_viewers: number;

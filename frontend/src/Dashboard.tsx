@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { api, getToken, type Dashboard as DashboardData, type Order, type Shop, type Zone } from "./api";
+import { api, getToken, type Dashboard as DashboardData, type GroupedQuestion, type Order, type Shop, type Zone } from "./api";
 import { counted, currencyLabel, translator, type Lang, errorText } from "./i18n";
-import { initials, pick } from "./text";
+import { addressLine, initials, pick } from "./text";
 import { ListIcon, PlusIcon, ShopIcon, TagIcon } from "./icons";
 import { useReveal } from "./reveal";
 import Share from "./Share";
@@ -56,6 +56,12 @@ function useCountUp(value: number) {
 
   return display;
 }
+
+const SOURCE_LABEL: Record<string, string> = {
+  whatsapp: "source_whatsapp",
+  mcp: "source_mcp",
+  demo_chat: "source_site",
+};
 
 function timeLabel(iso: string, lang: Lang) {
   // The API returns naive UTC timestamps on some hosts; read those as UTC.
@@ -290,6 +296,8 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
   const [realtime, setRealtime] = useState<boolean | null>(null);
   const [feed, setFeed] = useState<LiveEvent[]>([]);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
+  // Which grouped row is open, so the owner can read the wordings behind a count.
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refreshTimer = useRef<number | undefined>(undefined);
   const seen = useRef<Set<string>>(new Set());
@@ -449,6 +457,55 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
   const [settingsOpen, setSettingsOpen] = useState(false);
   // This panel can mount after the shell has already revealed its own sections.
   useReveal([data, seg, settingsOpen]);
+
+  // One row per thing asked about. The row opens to show every wording behind
+  // the count, because "3 people asked" is only useful if the owner can read
+  // what the three actually typed.
+  const groupRow = (item: GroupedQuestion, kind: "top" | "missing") => {
+    const key = `${kind}:${item.query}`;
+    const open = openGroup === key;
+    const inner = item.questions ?? [];
+    return (
+      <li key={item.query} className={"group-row" + (open ? " is-open" : "")}>
+        <button
+          className={"group-head " + (kind === "top" ? "with-bar" : "with-count")}
+          onClick={() => setOpenGroup(open ? null : key)}
+          aria-expanded={open}
+          aria-label={open ? t("group_close") : t("group_open")}
+        >
+          <span className="list-text" title={item.query} dir="auto">
+            {item.query}
+          </span>
+          {kind === "top" && (
+            <span className="row-bar" aria-hidden="true">
+              <span style={{ width: `${topMax > 0 ? Math.max(8, (item.count / topMax) * 100) : 0}%` }} />
+            </span>
+          )}
+          <span className="count-badge">{item.count}</span>
+          {kind === "missing" && <span className="chip chip-out">{t("not_stocked")}</span>}
+          <svg className="group-caret" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        {open && (
+          <ul className="group-list">
+            {inner.length === 0 && <li className="group-empty">{item.query}</li>}
+            {inner.map((q) => (
+              <li key={q.id}>
+                <span className="list-text" dir="auto" title={q.query}>
+                  {q.query}
+                </span>
+                <span className="group-meta">
+                  {timeLabel(q.created_at, lang)}
+                  {SOURCE_LABEL[q.source] ? ` · ${t(SOURCE_LABEL[q.source])}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    );
+  };
 
   return (
     <>
@@ -621,30 +678,13 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
             ))}
           {seg === "top" &&
             (data?.top_questions.length ? (
-              data.top_questions.map((item) => (
-                <li key={item.query} className="with-bar">
-                  <span className="list-text" title={item.query} dir="auto">
-                    {item.query}
-                  </span>
-                  <span className="row-bar" aria-hidden="true">
-                    <span style={{ width: `${topMax > 0 ? Math.max(8, (item.count / topMax) * 100) : 0}%` }} />
-                  </span>
-                  <span className="count-badge">{item.count}</span>
-                </li>
-              ))
+              data.top_questions.map((item) => groupRow(item, "top"))
             ) : (
               <li className="empty">{t("no_questions_yet")}</li>
             ))}
           {seg === "missing" &&
             (data?.not_in_catalog.length ? (
-              data.not_in_catalog.map((item) => (
-                <li key={item.query}>
-                  <span className="list-text" title={item.query} dir="auto">
-                    {item.query}
-                  </span>
-                  <span className="chip chip-out">{t("not_stocked")}</span>
-                </li>
-              ))
+              data.not_in_catalog.map((item) => groupRow(item, "missing"))
             ) : (
               <li className="empty">{t("nothing_missing")}</li>
             ))}
@@ -680,7 +720,10 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
             {orders.slice(0, 3).map((order) => (
               <button key={order.id} className="ob-line ob-line-static" onClick={() => onOpenTab?.("orders")}>
                 <span className="ob-id mono">#{order.id}</span>
-                <span className="ob-buyer">{order.buyer_name}</span>
+                <span className="ob-buyer">
+                  {order.buyer_name}
+                  {addressLine(lang, order) && <span className="ob-addr">{addressLine(lang, order)}</span>}
+                </span>
                 <span className="ob-total mono">
                   {order.total} {currencyLabel(shop.currency, lang)}
                 </span>
@@ -1131,7 +1174,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
                   value={details.new_slug}
                   onChange={(event) => setDetails({ ...details, new_slug: event.target.value })}
                 />
-                <span className="faint small">{t("address_hint")}</span>
+                <span className="faint small">{t("shop_address_hint")}</span>
               </label>
             </div>
             <label className="field">

@@ -8,6 +8,7 @@ from app import mail, notify, whatsapp
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.events import hub
+from app import question_ai
 from app.models import Product, Question, User
 
 router = APIRouter(tags=["dashboard"])
@@ -24,18 +25,32 @@ def dashboard(
     settings_row = notify.shop_alert(db, shop.id)
     since = datetime.now(timezone.utc) - timedelta(days=days)
 
+    # Totals come from the database, not from the rows this page happens to
+    # read: a busy week must not lose its older questions to a page limit.
+    totals = {"questions": 0, "answered": 0, "no_match": 0, "out_of_stock": 0}
+    for result, count in db.execute(
+        select(Question.result, func.count())
+        .where(Question.shop_id == shop.id, Question.created_at >= since)
+        .group_by(Question.result)
+    ).all():
+        totals["questions"] += int(count)
+        if result in totals:
+            totals[result] += int(count)
+
     window = list(
         db.scalars(
             select(Question)
             .where(Question.shop_id == shop.id, Question.created_at >= since)
             .order_by(Question.created_at.desc())
-            .limit(500)
         ).all()
     )
 
+    # One entry per thing asked about, not per wording: the product the
+    # catalogue matched, else the product the model named, else the question's
+    # own words with their spelling flattened.
     grouped: dict[str, dict] = {}
     for question in window:  # newest first, so the first wording seen is the latest
-        key = question.query.strip().lower()
+        key = question_ai.group_key(question)
         entry = grouped.get(key)
         if entry is None:
             entry = grouped[key] = {
@@ -43,25 +58,35 @@ def dashboard(
                 "count": 0,
                 "last_asked": question.created_at,
                 "results": [],
+                # Every wording behind the one row, newest first: opening the
+                # group must show what people actually typed, not a summary.
+                "questions": [],
             }
         entry["count"] += 1
         entry["results"].append(question.result)
+        entry["questions"].append(
+            {
+                "id": question.id,
+                "query": question.query.strip(),
+                "result": question.result,
+                "source": question.source,
+                "created_at": question.created_at,
+            }
+        )
 
     ordered = sorted(grouped.values(), key=lambda item: (-item["count"], item["query"]))
-    top_questions = [
-        {"query": item["query"], "count": item["count"], "last_asked": item["last_asked"]}
-        for item in ordered[:8]
-    ]
-    not_in_catalog = [
-        {"query": item["query"], "count": item["count"], "last_asked": item["last_asked"]}
-        for item in ordered
-        if all(result == "no_match" for result in item["results"])
-    ][:8]
+    def public(item: dict) -> dict:
+        return {
+            "query": item["query"],
+            "count": item["count"],
+            "last_asked": item["last_asked"],
+            "questions": item["questions"][:20],
+        }
 
-    totals = {"questions": len(window), "answered": 0, "no_match": 0, "out_of_stock": 0}
-    for question in window:
-        if question.result in totals:
-            totals[question.result] += 1
+    top_questions = [public(item) for item in ordered[:8]]
+    not_in_catalog = [
+        public(item) for item in ordered if all(result == "no_match" for result in item["results"])
+    ][:8]
 
     out_of_stock = list(
         db.scalars(
