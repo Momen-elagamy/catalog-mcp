@@ -5,7 +5,7 @@ import { applyLang, categoryLabel, currencyLabel, translator, type Lang, errorTe
 import LangSwitch from "./LangSwitch";
 import { BrandMark, CheckIcon, MoonIcon, PlusIcon, SunIcon, UserIcon, XIcon } from "./icons";
 import { useReveal } from "./reveal";
-import { initials, pick } from "./text";
+import { addressLines, initials, pick } from "./text";
 
 type Props = {
   slug: string;
@@ -83,7 +83,23 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   const [answer, setAnswer] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [checkout, setCheckout] = useState(false);
-  const [buyer, setBuyer] = useState({ name: "", phone: "", email: "", note: "" });
+  const [buyer, setBuyer] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    note: "",
+    governorate: "",
+    city: "",
+    area: "",
+    street: "",
+    building: "",
+    floor: "",
+    apartment: "",
+    landmark: "",
+  });
+  // The address parts a courier cannot deliver without. Checked in the form so
+  // the buyer sees which one is missing before the order is sent.
+  const [addressTried, setAddressTried] = useState(false);
   // What this shop can actually be paid with: cash on delivery always, a wallet
   // only when the shop has published a handle for it. Card is not live, so it is
   // never offered.
@@ -213,6 +229,13 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
 
   async function submitOrder() {
     if (!shop || cart.length === 0) return;
+    setAddressTried(true);
+    const missingAddress = !buyer.governorate.trim() || !buyer.city.trim() || !buyer.area.trim() ||
+      !buyer.street.trim() || !buyer.building.trim();
+    if (missingAddress) {
+      setError(t("addr_required"));
+      return;
+    }
     setPlacing(true);
     setError(null);
     try {
@@ -222,6 +245,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
         email: buyer.email.trim(),
         lang,
         note: buyer.note.trim(),
+        governorate: buyer.governorate.trim(),
+        city: buyer.city.trim(),
+        area: buyer.area.trim(),
+        street: buyer.street.trim(),
+        building: buyer.building.trim(),
+        floor: buyer.floor.trim(),
+        apartment: buyer.apartment.trim(),
+        landmark: buyer.landmark.trim(),
         payment_method: payMethod,
         payment_reference: paymentRef.trim(),
         shipping_zone_id: zoneId,
@@ -249,8 +280,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
     );
   }
 
-  const tagline = shop ? pick(lang, shop.tagline_ar || shop.tagline || "", shop.tagline_en || "") : "";
   const wa = whatsappNumber(pick(lang, shop.contact, shop.contact_en));
+  // A shop that has not added a product yet: the grid, the search box and the
+  // filter row would all be empty, so the page says what it is instead.
+  const isEmptyShop = shop.products.length === 0;
   const waText = encodeURIComponent(
     placed
       ? `#${placed.id}\n${placed.items.map((item) => `${item.quantity} x ${item.name}`).join("\n")}\n${placed.total} ${currencyLabel(shop.currency, lang)}`
@@ -297,7 +330,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               </span>
             </span>
             <span className="shop-meta-line">
-              {[pick(lang, shop.city_ar || shop.city, shop.city_en), `${shop.products.length} ${t("products")}`]
+              {[
+                pick(lang, shop.city_ar || shop.city, shop.city_en),
+                isEmptyShop ? "" : `${shop.products.length} ${t("products")}`,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
@@ -373,6 +409,15 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               </b>
             </div>
 
+            {addressLines(lang, placed).length > 0 && (
+              <div className="addr-show">
+                <span className="addr-show-title">{t("address_title")}</span>
+                {addressLines(lang, placed).map((line) => (
+                  <span className="addr-show-line" key={line}>{line}</span>
+                ))}
+              </div>
+            )}
+
             {(placed.payment_method === "instapay" || placed.payment_method === "vodafone_cash") && (
               <div className="proof-box">
                 {placed.has_proof ? (
@@ -429,7 +474,12 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
           <>
             <section className={"shop-hero" + (heroPicks.length ? "" : " is-bare")} data-reveal>
               <div className="shop-hero-copy" data-reveal>
-                <p className="shop-hero-eyebrow">{t("shop_eyebrow")}</p>
+                {/* The eyebrow is the shop's own line when it wrote one; the
+                    neutral fallback keeps a shop that never set one from
+                    borrowing another store's words. */}
+                <p className="shop-hero-eyebrow" dir="auto">
+                  {pick(lang, shop.tagline_ar || shop.tagline, shop.tagline_en) || t("shop_eyebrow_neutral")}
+                </p>
                 {shop.discount && (
                   <p className="shop-hero-sale">
                     {(() => {
@@ -444,14 +494,18 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                     })()}
                   </p>
                 )}
-                <h1 className="shop-hero-title">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</h1>
-                <p className="shop-hero-sub">
-                  {tagline || pick(lang, shop.policy, shop.policy_en)}
-                </p>
+                <h1 className="shop-hero-title" dir="auto">
+                  {pick(lang, shop.name_ar || shop.name, shop.name_en)}
+                </h1>
+                {pick(lang, shop.policy, shop.policy_en) && (
+                  <p className="shop-hero-sub">{pick(lang, shop.policy, shop.policy_en)}</p>
+                )}
                 <div className="shop-hero-actions">
-                  <a className="btn btn-primary shop-hero-cta" href="#products">
-                    {t("shop_now")}
-                  </a>
+                  {!isEmptyShop && (
+                    <a className="btn btn-primary shop-hero-cta" href="#products">
+                      {t("shop_now")}
+                    </a>
+                  )}
                   {wa && (
                     <a className="shop-hero-link" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">
                       {t("contact_shop")}
@@ -509,6 +563,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               )}
             </section>
 
+            {!isEmptyShop && (
             <section className="ask-card" data-reveal>
               <label className="ask-label">{t("ask_shop")}</label>
               <div className="ask-row">
@@ -527,7 +582,26 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               </div>
               {answer && <p className="ask-answer">{answer}</p>}
             </section>
+            )}
 
+            {isEmptyShop && (
+              <section className="shop-empty" data-reveal>
+                <span className="shop-empty-mark" aria-hidden="true">
+                  <img className="lockup-ink" src="/brand/dokkan-mark-ink.svg" alt="" />
+                  <img className="lockup-reverse" src="/brand/dokkan-mark-reverse.svg" alt="" />
+                </span>
+                <h2 className="shop-empty-title">{t("shop_empty_title")}</h2>
+                <p className="shop-empty-copy">{t("shop_empty_copy")}</p>
+                {wa && (
+                  <a className="btn btn-secondary" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">
+                    {t("contact_shop")}
+                  </a>
+                )}
+              </section>
+            )}
+
+            {!isEmptyShop && (
+            <>
             <div className="shop-toolbar" id="products">
               <label className="searchbox">
                 <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
@@ -637,17 +711,21 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 })}
               </div>
             )}
+            </>
+            )}
 
-            <section className="shop-policy">
-              {pick(lang, shop.policy, shop.policy_en) && (
-                <p>
-                  <b>{t("delivery")}</b> · {pick(lang, shop.policy, shop.policy_en)}
-                </p>
-              )}
-              {(shop.contact || shop.contact_en) && (
-                <p className="muted small">{pick(lang, shop.contact, shop.contact_en)}</p>
-              )}
-            </section>
+            {(pick(lang, shop.policy, shop.policy_en) || shop.contact || shop.contact_en) && (
+              <section className="shop-policy">
+                {pick(lang, shop.policy, shop.policy_en) && (
+                  <p>
+                    <b>{t("delivery")}</b> · {pick(lang, shop.policy, shop.policy_en)}
+                  </p>
+                )}
+                {(shop.contact || shop.contact_en) && (
+                  <p className="muted small">{pick(lang, shop.contact, shop.contact_en)}</p>
+                )}
+              </section>
+            )}
           </>
         )}
       </div>
@@ -753,6 +831,48 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                   />
                   <span className="faint small">{t("email_hint")}</span>
                 </label>
+                <div className="addr-block">
+                  <div className="addr-head">
+                    <span className="addr-title">{t("address_title")}</span>
+                    <span className="addr-hint">{t("address_hint")}</span>
+                  </div>
+                  <div className="addr-pair">
+                    <label className={"field" + (addressTried && !buyer.governorate.trim() ? " is-missing" : "")}>
+                      <span className="field-label">{t("addr_governorate")}</span>
+                      <input className="input" value={buyer.governorate} onChange={(event) => setBuyer({ ...buyer, governorate: event.target.value })} />
+                    </label>
+                    <label className={"field" + (addressTried && !buyer.city.trim() ? " is-missing" : "")}>
+                      <span className="field-label">{t("addr_city")}</span>
+                      <input className="input" value={buyer.city} onChange={(event) => setBuyer({ ...buyer, city: event.target.value })} />
+                    </label>
+                  </div>
+                  <label className={"field" + (addressTried && !buyer.area.trim() ? " is-missing" : "")}>
+                    <span className="field-label">{t("addr_area")}</span>
+                    <input className="input" value={buyer.area} onChange={(event) => setBuyer({ ...buyer, area: event.target.value })} />
+                  </label>
+                  <label className={"field" + (addressTried && !buyer.street.trim() ? " is-missing" : "")}>
+                    <span className="field-label">{t("addr_street")}</span>
+                    <input className="input" value={buyer.street} onChange={(event) => setBuyer({ ...buyer, street: event.target.value })} />
+                  </label>
+                  <div className="addr-triple">
+                    <label className={"field" + (addressTried && !buyer.building.trim() ? " is-missing" : "")}>
+                      <span className="field-label">{t("addr_building")}</span>
+                      <input className="input" inputMode="numeric" value={buyer.building} onChange={(event) => setBuyer({ ...buyer, building: event.target.value })} />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">{t("addr_floor")}</span>
+                      <input className="input" inputMode="numeric" value={buyer.floor} onChange={(event) => setBuyer({ ...buyer, floor: event.target.value })} />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">{t("addr_apartment")}</span>
+                      <input className="input" inputMode="numeric" value={buyer.apartment} onChange={(event) => setBuyer({ ...buyer, apartment: event.target.value })} />
+                    </label>
+                  </div>
+                  <label className="field">
+                    <span className="field-label">{t("addr_landmark")}</span>
+                    <input className="input" value={buyer.landmark} onChange={(event) => setBuyer({ ...buyer, landmark: event.target.value })} />
+                  </label>
+                </div>
                 <label className="field">
                   <span className="field-label">{t("note")}</span>
                   <input className="input" value={buyer.note} onChange={(event) => setBuyer({ ...buyer, note: event.target.value })} />

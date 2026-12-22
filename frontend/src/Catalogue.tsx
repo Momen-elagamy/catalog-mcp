@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type ProductImage, type Shop } from "./api";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
-import { categoryLabel, currencyLabel, selectionLabel, translator, type Lang, errorText } from "./i18n";
+import { categoryLabel, counted, currencyLabel, selectionLabel, translator, type Lang, errorText } from "./i18n";
 import { pick } from "./text";
 import Discounts from "./Discounts";
 import Coupons from "./Coupons";
@@ -38,6 +38,9 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
   const [thresholdFor, setThresholdFor] = useState<Record<number, string>>({});
   const [editFor, setEditFor] = useState<Product | null>(null);
   const [editBusy, setEditBusy] = useState(false);
+  // Deleting asks inside the app, in the language on screen: the browser's own
+  // confirm() box speaks English and cannot be styled.
+  const [ask, setAsk] = useState<{ title: string; body: string; yes: () => void } | null>(null);
   const [editForm, setEditForm] = useState({
     name_ar: "",
     name_en: "",
@@ -284,14 +287,20 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
   }
 
   async function removeRow(row: Product) {
-    if (!confirm(`Remove ${pick(lang, row.name_ar || row.name, row.name_en)} from the catalogue?`)) return;
-    try {
-      await api.deleteProduct(shop.slug, row.id);
-      setSelected((prev) => prev.filter((id) => id !== row.id));
-      refresh();
-    } catch (err) {
-      setError(errorText(err, lang));
-    }
+    setAsk({
+      title: t("confirm_delete_product"),
+      body: t("confirm_delete_product_body").replace("{name}", pick(lang, row.name_ar || row.name, row.name_en)),
+      yes: async () => {
+        setAsk(null);
+        try {
+          await api.deleteProduct(shop.slug, row.id);
+          setSelected((prev) => prev.filter((id) => id !== row.id));
+          refresh();
+        } catch (err) {
+          setError(errorText(err, lang));
+        }
+      },
+    });
   }
 
   async function applyBulkStock() {
@@ -308,24 +317,31 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
         break;
       }
     }
-    flash(`Stock set to ${value} for ${targets.length} products.`);
+    flash(counted(t("stock_set_flash"), value));
     setSelected([]);
   }
 
   async function removeSelected() {
     if (selected.length === 0) return;
-    if (!confirm(`Remove ${selected.length} products from the catalogue?`)) return;
-    for (const id of selected) {
-      try {
-        await api.deleteProduct(shop.slug, id);
-      } catch (err) {
-        setError(errorText(err, lang));
-        break;
-      }
-    }
-    setSelected([]);
-    flash("Selection removed.");
-    refresh();
+    const ids = [...selected];
+    setAsk({
+      title: t("confirm_delete_selected"),
+      body: counted(t("confirm_delete_selected_body"), ids.length),
+      yes: async () => {
+        setAsk(null);
+        for (const id of ids) {
+          try {
+            await api.deleteProduct(shop.slug, id);
+          } catch (err) {
+            setError(errorText(err, lang));
+            break;
+          }
+        }
+        setSelected([]);
+        flash(t("selection_removed_flash"));
+        refresh();
+      },
+    });
   }
 
   const inStock = rows.filter((row) => row.stock > 0).length;
@@ -1057,7 +1073,7 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
               value={pasteText}
               onChange={(event) => setPasteText(event.target.value)}
               rows={9}
-              placeholder={"Vitamin C serum 30ml | 420 | 12\nSunscreen SPF 50 | 350 | 4"}
+              placeholder={lang === "ar" ? "سيروم فيتامين سي 30 مل | 420 | 12\nواقي شمس 50 SPF | 350 | 4" : "Vitamin C serum 30ml | 420 | 12\nSunscreen SPF 50 | 350 | 4"}
             />
             <div className="dialog-actions">
               <button className="btn btn-quiet" onClick={() => setPasteOpen(false)}>
@@ -1066,6 +1082,18 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
               <button className="btn btn-primary" onClick={importPasted}>
                 {t("import_products")}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {ask && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-label={ask.title}>
+          <div className="dialog dialog-confirm">
+            <h2>{ask.title}</h2>
+            <p className="muted small" style={{ marginTop: 6, lineHeight: 1.6 }}>{ask.body}</p>
+            <div className="dialog-actions">
+              <button className="btn btn-secondary" onClick={() => setAsk(null)}>{t("confirm_delete_no")}</button>
+              <button className="btn btn-danger" onClick={() => ask.yes()}>{t("confirm_delete_yes")}</button>
             </div>
           </div>
         </div>

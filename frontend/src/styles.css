@@ -1123,6 +1123,67 @@ ol {
   margin-top: 8px;
 }
 
+/* A shop that has not added a product yet: one calm statement in place of a
+   blank grid, an empty search box and a filter row with nothing to filter. */
+.shop-empty {
+  margin: 26px 0 10px;
+  padding: 52px 28px 56px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.shop-empty-mark {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 6px;
+}
+
+.shop-empty-mark img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.shop-empty-mark .lockup-reverse {
+  opacity: 0;
+}
+
+[data-theme="dark"] .shop-empty-mark .lockup-ink {
+  opacity: 0;
+}
+
+[data-theme="dark"] .shop-empty-mark .lockup-reverse {
+  opacity: 1;
+}
+
+.shop-empty-title {
+  margin: 0;
+  font-size: var(--fs-20);
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.shop-empty-copy {
+  margin: 0;
+  max-width: 34ch;
+  font-size: var(--fs-14);
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.shop-empty .btn {
+  margin-top: 10px;
+}
+
 .empty-filter {
   padding: 40px 24px;
   text-align: center;
@@ -3658,6 +3719,7 @@ button.google-signin {
 .wrap-d { background: var(--bg); }
 
 .landing-d {
+  --d-gutter: 24px;
   --space-1: 8px;
   --space-2: 12px;
   --space-3: 16px;
@@ -3675,13 +3737,25 @@ button.google-signin {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-3) 0;
+  padding: var(--space-3) var(--d-gutter, 24px);
+  margin-inline: calc(-1 * var(--d-gutter, 24px));
   position: sticky;
   top: 0;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(8px);
+  /* Opaque and full-bleed: the page scrolls underneath a sticky header, and a
+     see-through one let the hero's buttons and copy bleed through it as a
+     ghost copy of the bar. */
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
   z-index: 20;
+}
+
+/* The app sidebar's brand rule (fixed height, padding, a bottom hairline)
+   was landing on the public header too: it drew a stray line under the logo
+   that read as a second, clipped header. */
+.d-nav .brand {
+  height: auto;
+  padding: 0;
+  border-bottom: 0;
 }
 
 .d-nav-links {
@@ -3762,22 +3836,62 @@ button.google-signin {
 }
 
 .phone-frame {
+  position: relative;
   width: 300px;
-  border-radius: 34px;
+  aspect-ratio: 390 / 844;
+  border-radius: 46px;
   border: 1px solid var(--line-strong);
-  background: var(--surface);
-  padding: 8px;
-  box-shadow: 0 26px 60px rgba(16, 24, 40, 0.16);
+  background: #101012;
+  padding: 9px;
+  box-shadow:
+    0 30px 70px rgba(16, 24, 40, 0.22),
+    0 2px 0 rgba(255, 255, 255, 0.55) inset,
+    0 0 0 1px rgba(16, 24, 40, 0.08);
   transform: translateY(38px);
 }
 
-.phone-frame img {
+/* The screen inside the bezel: its own radius, and the picture fills it the way
+   a 390x844 phone would, so the frame is never short of the content. */
+.phone-screen {
+  position: relative;
   width: 100%;
+  height: 100%;
+  border-radius: 37px;
+  overflow: hidden;
+  background: var(--surface-2, #f2f0ec);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* Room at the top for the island, and a small margin either side, so the
+     page inside sits smaller and lower than the frame itself. */
+  padding: 34px 12px 0;
+}
+
+.phone-screen img {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
   display: block;
-  border-radius: 27px;
+  object-fit: contain;
+  object-position: bottom center;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -1px 0 rgba(16, 24, 40, 0.06), 0 -14px 30px rgba(16, 24, 40, 0.08);
+}
+
+.phone-island {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78px;
+  height: 20px;
+  border-radius: 999px;
+  background: #101012;
+  z-index: 2;
 }
 
 .phone-frame-sm { width: 264px; transform: none; }
+.phone-frame-sm .phone-island { width: 68px; height: 18px; top: 14px; }
 
 .d-stats {
   display: grid;
@@ -4021,12 +4135,30 @@ button.google-signin {
 .d-closing-points span { display: inline-flex; align-items: center; gap: 6px; }
 
 @media (max-width: 860px) {
-  .landing-d { padding: 0 18px 60px; }
+  .landing-d { --d-gutter: 18px; padding: 0 var(--d-gutter) 60px; overflow-x: clip; }
+  /* The header must fit the phone before anything else does: the brand and the
+     actions together were wider than the screen and pushed the whole page
+     sideways. */
+  .d-nav { flex-wrap: wrap; row-gap: 10px; gap: 10px; }
+  /* Two rows on a phone: the brand, then the actions on their own line, so
+     nothing has to squeeze or hang off the edge. */
+  .d-nav-actions {
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .d-nav-actions .btn { padding-inline: 12px; }
   .d-nav-links { display: none; }
   .d-hero { grid-template-columns: 1fr; padding-top: var(--space-6); gap: var(--space-5); }
-  .d-hero-art { justify-content: flex-start; }
-  .phone-frame { width: 262px; transform: translateY(18px); }
-  .d-stats { grid-template-columns: repeat(2, 1fr); margin-top: var(--space-6); }
+  .d-hero-art { justify-content: center; }
+  .phone-frame { width: min(300px, 100%); transform: none; }
+  .d-stats {
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: var(--space-6);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
   .d-feature { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-6) 0; }
   .d-feature-flip .d-feature-copy { order: 0; }
   .d-feature-flip .d-feature-art { order: 0; }

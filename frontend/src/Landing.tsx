@@ -94,7 +94,10 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
           </div>
           <div className="d-hero-art">
             <div className="phone-frame">
-              <img src="/shots/shop.png" alt={t("shot_shop")} />
+              <span className="phone-island" aria-hidden="true" />
+              <div className="phone-screen">
+                <img src="/shots/shop.png" alt={t("shot_shop")} />
+              </div>
             </div>
           </div>
         </section>
@@ -170,7 +173,10 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
         <section className="d-feature d-feature-flip">
           <div className="d-feature-art">
             <div className="phone-frame phone-frame-sm">
-              <img src="/shots/order.png" alt={t("shot_order")} />
+              <span className="phone-island" aria-hidden="true" />
+              <div className="phone-screen">
+                <img src="/shots/order.png" alt={t("shot_order")} />
+              </div>
             </div>
           </div>
           <div className="d-feature-copy">
