@@ -24,8 +24,30 @@ _STATEMENTS = (
 )
 
 
+def _missing_columns() -> set[str]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'questions'"
+            )
+        ).all()
+    return {row[0] for row in rows}
+
+
 def ensure_columns() -> None:
-    """Add the columns where the database is older than the model."""
+    """Add the columns where the database is older than the model.
+
+    One cheap read decides it: a cold start must not pay for four DDL round
+    trips against a database across the network, every single time.
+    """
+    try:
+        present = _missing_columns()
+    except Exception as error:
+        log.debug("schema check skipped: %s", error)
+        return
+    if not present or {"query_norm", "ai_label", "ai_confidence"} <= present:
+        return
     for statement in _STATEMENTS:
         try:
             with engine.begin() as conn:
@@ -37,6 +59,11 @@ def ensure_columns() -> None:
 def backfill(limit: int = 500) -> int:
     """Fill query_norm for rows written before the column existed."""
     with SessionLocal() as db:
+        pending = db.scalar(
+            select(Question.id).where(Question.query_norm == "", Question.query != "").limit(1)
+        )
+        if pending is None:
+            return 0
         rows = db.scalars(
             select(Question).where(Question.query_norm == "", Question.query != "").limit(limit)
         ).all()
