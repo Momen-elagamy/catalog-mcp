@@ -1,4 +1,8 @@
-"""Vercel entrypoint.
+"""Single-function Vercel entrypoint.
+
+The live deployment uses the two-service layout in vercel.json instead, which
+runs the FastAPI app directly. This wrapper stays for hosts that give a project
+one function rather than a services config.
 
 The hosted demo runs the same app in serverless mode: no worker, no broker, no
 socket. Everything else - the catalogue endpoint, the MCP server, the dashboard

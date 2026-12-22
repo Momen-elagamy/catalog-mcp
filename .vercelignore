@@ -1,10 +1,2 @@
-.env
-.env.*
-.vercel
-.git
-**/node_modules
-**/__pycache__
-backend/test_catalog.db
-*.db
-pyproject.toml
-frontend/dist
+Dockerfile
+docker-compose.yml
