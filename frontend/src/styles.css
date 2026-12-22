@@ -1820,6 +1820,60 @@ ol {
   gap: 5px;
 }
 
+/* The delivery address, part by part. Two short parts sit side by side on a
+   phone; building, floor and apartment stay three across because the values
+   are one or two digits. */
+.addr-block {
+  display: grid;
+  gap: 10px;
+  padding: 14px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.addr-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.addr-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.addr-hint {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.addr-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.addr-triple {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 10px;
+}
+
+.addr-block .field.is-missing .input {
+  border-color: #c0392b;
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12);
+}
+
+@media (max-width: 380px) {
+  .addr-pair,
+  .addr-triple {
+    grid-template-columns: 1fr;
+  }
+}
+
 .field-label {
   font-size: var(--fs-12);
   font-weight: 500;
@@ -7484,6 +7538,46 @@ html.lang-turn-ar .buyer-page {
   font-size: 12.5px;
   color: var(--text-2);
   line-height: 1.45;
+}
+
+.addr-show {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.addr-show-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--text-2);
+  margin-bottom: 2px;
+}
+
+.addr-show-line {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.ob-buyer {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ob-addr {
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ob-phone {

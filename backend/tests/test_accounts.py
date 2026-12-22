@@ -90,6 +90,11 @@ def test_a_buyer_order_lands_on_the_owner_dashboard(client, auth):
             "name": "Sara",
             "phone": "01000000000",
             "note": "call before",
+            "governorate": "الدقهلية",
+            "city": "المنصورة",
+            "area": "حي المثال",
+            "street": "شارع المثال",
+            "building": "12",
             "items": [{"product_id": in_stock["id"], "quantity": 2}],
         },
     )
@@ -111,7 +116,7 @@ def test_an_out_of_stock_item_cannot_be_ordered(client, auth):
     empty = next(p for p in products if p["stock"] == 0)
     response = client.post(
         "/api/public/shops/dokkan/orders",
-        json={"name": "Sara", "phone": "0100", "note": "", "items": [{"product_id": empty["id"], "quantity": 1}]},
+        json={"name": "Sara", "phone": "0100", "note": "", "governorate": "الدقهلية", "city": "المنصورة", "area": "حي المثال", "street": "شارع المثال", "building": "12", "items": [{"product_id": empty["id"], "quantity": 1}]},
     )
     assert response.status_code == 409
 

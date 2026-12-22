@@ -110,6 +110,17 @@ class Order(Base):
     # Delivery: the area the buyer picked, what it cost, and the tracking number.
     shipping_area_ar: Mapped[str] = mapped_column(String(80), default="")
     shipping_area_en: Mapped[str] = mapped_column(String(80), default="")
+    # The structured delivery address, kept field by field so a courier sheet,
+    # a printed invoice and the dashboard all read the same parts. The first
+    # five are required at checkout; floor, apartment and the landmark are not.
+    addr_governorate: Mapped[str] = mapped_column(String(120), default="")
+    addr_city: Mapped[str] = mapped_column(String(120), default="")
+    addr_area: Mapped[str] = mapped_column(String(120), default="")
+    addr_street: Mapped[str] = mapped_column(String(160), default="")
+    addr_building: Mapped[str] = mapped_column(String(40), default="")
+    addr_floor: Mapped[str] = mapped_column(String(20), default="")
+    addr_apartment: Mapped[str] = mapped_column(String(20), default="")
+    addr_landmark: Mapped[str] = mapped_column(String(200), default="")
     shipping_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     shipping_days: Mapped[str] = mapped_column(String(24), default="")
     tracking_number: Mapped[str] = mapped_column(String(80), default="")

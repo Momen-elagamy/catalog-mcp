@@ -27,6 +27,27 @@ def shop_alert(db: Session, shop_id: int) -> ShopAlert:
     return row
 
 
+def delivery_address_line(order: Order) -> str:
+    """The address on one line, for a message or a label.
+
+    Only the parts that were filled in are joined, so an address without a
+    floor or an apartment still reads as a sentence rather than a row of commas.
+    """
+    parts = [
+        order.addr_governorate,
+        order.addr_city,
+        order.addr_area,
+        order.addr_street,
+        f"عمارة {order.addr_building}" if order.addr_building else "",
+        f"دور {order.addr_floor}" if order.addr_floor else "",
+        f"شقة {order.addr_apartment}" if order.addr_apartment else "",
+    ]
+    line = "، ".join(part.strip() for part in parts if part and part.strip())
+    if order.addr_landmark:
+        line = f"{line} — {order.addr_landmark.strip()}" if line else order.addr_landmark.strip()
+    return line
+
+
 def _owner_text(shop: Shop, order: Order, lang: str) -> str:
     money = money_label(shop.currency, lang)
     lines = [
@@ -40,6 +61,9 @@ def _owner_text(shop: Shop, order: Order, lang: str) -> str:
         lines.append(f"كود {order.coupon_row.code}: خصم {float(order.coupon_row.discount):g} {money}")
     if order.shipping_area_ar:
         lines.append(f"التوصيل: {order.shipping_area_ar}")
+    address = delivery_address_line(order)
+    if address:
+        lines.append(f"العنوان: {address}")
     return "\n".join(lines)
 
 

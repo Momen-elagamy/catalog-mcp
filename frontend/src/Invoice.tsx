@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type OrderStatus as OrderStatusData, type PublicShop } from "./api";
 import { currencyLabel, errorText, translator, type Lang } from "./i18n";
-import { pick } from "./text";
+import { addressLines, pick } from "./text";
 
 /** The invoice on paper, in the shop's own identity: the mark in a greige
  *  block beside the name, the order and date in an ink strip, the items as
@@ -171,6 +171,12 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
             <b>{t("shipping")}</b>
             {pick(lang, order.shipping_area_ar, order.shipping_area_en) || t("invoice_pickup")}
             {order.shipping_days ? ` · ${order.shipping_days} ${t("zone_days")}` : ""}
+            {addressLines(lang, order).length > 0 && (
+              <>
+                <b>{t("address_title")}</b>
+                {addressLines(lang, order).join(" · ")}
+              </>
+            )}
             <b>{t("invoice_status")}</b>
             {t(order.status)}
             <b>{t("phone")}</b>

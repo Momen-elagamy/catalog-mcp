@@ -29,3 +29,41 @@ export function initials(name: string): string {
   if (parts.length === 1) return stem(parts[0]).slice(0, 2).join("").toUpperCase();
   return (first(parts[0]) + first(parts[1])).toUpperCase();
 }
+
+/**
+ * The delivery address as the buyer entered it, in reading order for the
+ * language on screen. Empty parts are skipped, so an address without a floor or
+ * an apartment reads as a sentence rather than a row of commas.
+ */
+export function addressLines(
+  lang: Lang,
+  order: {
+    addr_governorate?: string;
+    addr_city?: string;
+    addr_area?: string;
+    addr_street?: string;
+    addr_building?: string;
+    addr_floor?: string;
+    addr_apartment?: string;
+    addr_landmark?: string;
+  },
+): string[] {
+  const v = (value?: string) => (value || "").trim();
+  const label = (ar: string, en: string) => (lang === "en" ? en : ar);
+  const lines: string[] = [];
+  const head = [v(order.addr_governorate), v(order.addr_city), v(order.addr_area)].filter(Boolean);
+  if (head.length) lines.push(head.join(lang === "en" ? ", " : "، "));
+  if (v(order.addr_street)) lines.push(v(order.addr_street));
+  const detail: string[] = [];
+  if (v(order.addr_building)) detail.push(`${label("عمارة", "Bldg")} ${v(order.addr_building)}`);
+  if (v(order.addr_floor)) detail.push(`${label("دور", "Floor")} ${v(order.addr_floor)}`);
+  if (v(order.addr_apartment)) detail.push(`${label("شقة", "Apt")} ${v(order.addr_apartment)}`);
+  if (detail.length) lines.push(detail.join(" · "));
+  if (v(order.addr_landmark)) lines.push(`${label("علامة مميزة", "Landmark")}: ${v(order.addr_landmark)}`);
+  return lines;
+}
+
+/** The same address on one line, for a compact row. */
+export function addressLine(lang: Lang, order: Parameters<typeof addressLines>[1]): string {
+  return addressLines(lang, order).join(" · ");
+}

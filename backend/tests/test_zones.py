@@ -136,8 +136,12 @@ def _order(client, zone_id=None) -> dict:
         "payment_method": "cod",
         "payment_reference": "",
         "coupon": "",
-        "items": [{"product_id": product_id, "quantity": 1}],
-    }
+        "governorate": "الدقهلية",
+        "city": "المنصورة",
+        "area": "حي المثال",
+        "street": "شارع المثال",
+        "building": "12",
+        "items": [{"product_id": product_id, "quantity": 1}]}
     if zone_id is not None:
         body["shipping_zone_id"] = zone_id
     answer = client.post("/api/public/shops/dokkan/orders", json=body)
@@ -147,8 +151,8 @@ def _order(client, zone_id=None) -> dict:
 
 def test_the_buyers_area_and_its_fee_are_on_the_order(client, auth):
     zone = _zone(client, auth, name_ar="المنصورة", name_en="Mansoura", fee=25, days_min=1, days_max=2)
-    order = _order(client, zone["id"])
     _product_id, price = _in_stock(client)
+    order = _order(client, zone["id"])
     assert order["shipping_fee"] == 25
     assert order["shipping_area_ar"] == "المنصورة"
     assert order["shipping_days"] == "1-2"

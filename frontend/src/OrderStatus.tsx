@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type OrderStatus as OrderData, type Reviewable } from "./api";
 import { currencyLabel, translator, type Lang } from "./i18n";
-import { pick } from "./text";
+import { addressLines, pick } from "./text";
 import LangSwitch from "./LangSwitch";
 import { BrandMark, MoonIcon, SunIcon } from "./icons";
 
@@ -145,6 +145,14 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
                 {currencyLabel(order.currency, lang)}
                 {order.shipping_days ? ` · ${t("delivery_days")} ${order.shipping_days}` : ""}
               </p>
+            )}
+            {addressLines(lang, order).length > 0 && (
+              <div className="addr-show">
+                <span className="addr-show-title">{t("address_title")}</span>
+                {addressLines(lang, order).map((line) => (
+                  <span className="addr-show-line" key={line}>{line}</span>
+                ))}
+              </div>
             )}
             {order.tracking_number && (
               <p className="faint small" style={{ marginBottom: 6 }}>

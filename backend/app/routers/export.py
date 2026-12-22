@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
 from app.models import Order, Product, User
+from app.notify import delivery_address_line
 
 router = APIRouter(tags=["export"])
 
@@ -94,13 +95,13 @@ def export_orders(
         header = [
             "Order", "Date", "Customer", "Phone", "Email", "Items", "Subtotal after discount",
             "Discount", "Coupon", "Shipping", "Total", "Currency", "Status", "Payment",
-            "Payment state", "Area", "Tracking", "Note",
+            "Payment state", "Area", "Address", "Tracking", "Note",
         ]
     else:
         header = [
             "الطلب", "التاريخ", "العميل", "الهاتف", "البريد", "المنتجات", "قيمة المنتجات",
             "الخصم", "الكود", "الشحن", "الإجمالي", "العملة", "الحالة", "طريقة الدفع",
-            "حالة الدفع", "المنطقة", "رقم التتبع", "ملاحظة",
+            "حالة الدفع", "المنطقة", "العنوان", "رقم التتبع", "ملاحظة",
         ]
     orders = db.scalars(
         select(Order)
@@ -130,6 +131,7 @@ def export_orders(
                 payment.get(order.payment_method, order.payment_method),
                 payment_state.get(order.payment_status, order.payment_status),
                 order.shipping_area_ar if reader == "ar" else (order.shipping_area_en or order.shipping_area_ar),
+                delivery_address_line(order),
                 order.tracking_number,
                 order.note.replace("\n", " "),
             ]

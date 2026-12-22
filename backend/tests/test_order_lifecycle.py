@@ -16,6 +16,11 @@ def _place(client, quantity=2, email="buyer@example.com"):
             "name": "Buyer",
             "phone": "01000000000",
             "email": email,
+            "governorate": "الدقهلية",
+            "city": "المنصورة",
+            "area": "حي المثال",
+            "street": "شارع المثال",
+            "building": "12",
             "items": [{"product_id": product["id"], "quantity": quantity}],
         },
     )

@@ -125,6 +125,17 @@ class OrderIn(BaseModel):
     # The language the buyer is reading in, so the confirmation is in it.
     lang: str = "ar"
     note: str = Field(default="", max_length=500)
+    # The delivery address, part by part. The first five are required: a parcel
+    # cannot be handed over without a governorate, city, area, street and
+    # building. Floor, apartment and the landmark stay optional.
+    governorate: str = Field(min_length=1, max_length=120)
+    city: str = Field(min_length=1, max_length=120)
+    area: str = Field(min_length=1, max_length=120)
+    street: str = Field(min_length=1, max_length=160)
+    building: str = Field(min_length=1, max_length=40)
+    floor: str = Field(default="", max_length=20)
+    apartment: str = Field(default="", max_length=20)
+    landmark: str = Field(default="", max_length=200)
     items: list[OrderItemIn] = Field(min_length=1)
 
 
@@ -152,6 +163,14 @@ class OrderOut(BaseModel):
     has_proof: bool = False
     shipping_area_ar: str = ""
     shipping_area_en: str = ""
+    addr_governorate: str = ""
+    addr_city: str = ""
+    addr_area: str = ""
+    addr_street: str = ""
+    addr_building: str = ""
+    addr_floor: str = ""
+    addr_apartment: str = ""
+    addr_landmark: str = ""
     shipping_fee: float = 0
     shipping_days: str = ""
     tracking_number: str = ""
@@ -210,6 +229,14 @@ class OrderStatusOut(BaseModel):
     has_proof: bool = False
     shipping_area_ar: str = ""
     shipping_area_en: str = ""
+    addr_governorate: str = ""
+    addr_city: str = ""
+    addr_area: str = ""
+    addr_street: str = ""
+    addr_building: str = ""
+    addr_floor: str = ""
+    addr_apartment: str = ""
+    addr_landmark: str = ""
     shipping_fee: float = 0
     shipping_days: str = ""
     tracking_number: str = ""

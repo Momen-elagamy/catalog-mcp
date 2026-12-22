@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Order, type Shop } from "./api";
-import { currencyLabel, translator, type Lang } from "./i18n";
+import { currencyLabel, errorText, translator, type Lang } from "./i18n";
+import { addressLines } from "./text";
 
 type Props = { shop: Shop; lang: Lang };
 
@@ -18,9 +19,26 @@ export default function Orders({ shop, lang }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [moved, setMoved] = useState<number | null>(null);
+  // A status that did not save has to say so: a tap that changes nothing and
+  // says nothing reads as a broken button.
+  const [problem, setProblem] = useState<string | null>(null);
+  // Cancelling asks for the reason inside the app, in the language on screen.
+  const [cancelFor, setCancelFor] = useState<number | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
   const seen = useRef<Set<number> | null>(null);
   const freshTimer = useRef<number | undefined>(undefined);
   const movedTimer = useRef<number | undefined>(undefined);
+  // What this screen just changed, and until when the server's older answer
+  // must not overwrite it.
+  const pending = useRef<Map<number, { status?: string; payment?: string; until: number }>>(new Map());
+  const hold = (id: number, patch: { status?: string; payment?: string }) => {
+    const current = pending.current.get(id) || {};
+    pending.current.set(id, { ...current, ...patch, until: Date.now() + 8000 });
+    window.setTimeout(() => {
+      const entry = pending.current.get(id);
+      if (entry && entry.until <= Date.now()) pending.current.delete(id);
+    }, 8200);
+  };
 
   const markMoved = (id: number) => {
     setMoved(id);
@@ -47,7 +65,17 @@ export default function Orders({ shop, lang }: Props) {
               freshTimer.current = window.setTimeout(() => setFresh(new Set()), 2800);
             }
           }
-          setOrders(rows);
+          setOrders((current) => {
+            // A status the owner just set must not flip back because a poll that
+            // started before the change answers after it.
+            const held = pending.current;
+            if (!held || held.size === 0) return rows;
+            return rows.map((row) => {
+              const kept = held.get(row.id);
+              if (!kept) return row;
+              return { ...row, status: kept.status, payment_status: kept.payment ?? row.payment_status };
+            });
+          });
         })
         .catch(() => undefined);
     pull();
@@ -66,24 +94,41 @@ export default function Orders({ shop, lang }: Props) {
   };
 
   async function setStatus(id: number, status: string) {
-    let cancel_reason: string | undefined;
     if (status === "cancelled") {
-      const answer = window.prompt(t("cancel_reason_ask")) ?? "";
-      if (answer.trim().length < 3) return;
-      cancel_reason = answer.trim();
+      setCancelReason("");
+      setCancelFor(id);
+      return;
     }
     try {
-      replace(await api.updateOrder(shop.slug, id, { status, ...(cancel_reason ? { cancel_reason } : {}) }));
-    } catch {
-      /* the next poll corrects it */
+      setProblem(null);
+      hold(id, { status });
+      replace(await api.updateOrder(shop.slug, id, { status }));
+    } catch (err) {
+      setProblem(errorText(err, lang));
+    }
+  }
+
+  async function confirmCancel() {
+    if (cancelFor === null) return;
+    const reason = cancelReason.trim();
+    if (reason.length < 3) return;
+    try {
+      setProblem(null);
+      replace(await api.updateOrder(shop.slug, cancelFor, { status: "cancelled", cancel_reason: reason }));
+      setCancelFor(null);
+      setCancelReason("");
+    } catch (err) {
+      setProblem(errorText(err, lang));
     }
   }
 
   async function setPayment(id: number, payment_status: string) {
     try {
+      setProblem(null);
+      hold(id, { payment: payment_status });
       replace(await api.updateOrder(shop.slug, id, { payment_status }));
-    } catch {
-      /* the next poll corrects it */
+    } catch (err) {
+      setProblem(errorText(err, lang));
     }
   }
 
@@ -183,6 +228,14 @@ export default function Orders({ shop, lang }: Props) {
                   <div className="ob-panel">
                     <p className="ob-what">{order.items.map((item) => `${item.quantity} × ${item.name}`).join("، ")}</p>
                     <p className="ob-phone mono">{order.buyer_phone}</p>
+                    {addressLines(lang, order).length > 0 && (
+                      <div className="addr-show">
+                        <span className="addr-show-title">{t("address_title")}</span>
+                        {addressLines(lang, order).map((line) => (
+                          <span className="addr-show-line" key={line}>{line}</span>
+                        ))}
+                      </div>
+                    )}
                     <a
                       className="btn btn-secondary btn-block ob-invoice"
                       href={`/shops/${shop.slug}/order/${order.token}/invoice`}
@@ -266,6 +319,36 @@ export default function Orders({ shop, lang }: Props) {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {problem && (
+        <p className="toast toast-error" role="alert" onClick={() => setProblem(null)}>
+          {problem}
+        </p>
+      )}
+
+      {cancelFor !== null && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-label={t("cancel_order")}>
+          <div className="dialog">
+            <h2>{t("cancel_order")}</h2>
+            <p className="muted small" style={{ marginTop: 6, lineHeight: 1.6 }}>{t("cancel_reason_hint")}</p>
+            <label className="field" style={{ marginTop: 10 }}>
+              <span className="field-label">{t("cancel_reason_label")}</span>
+              <textarea
+                className="input"
+                rows={3}
+                value={cancelReason}
+                onChange={(event) => setCancelReason(event.target.value)}
+              />
+            </label>
+            <div className="dialog-actions">
+              <button className="btn btn-secondary" onClick={() => setCancelFor(null)}>{t("cancel")}</button>
+              <button className="btn btn-danger" disabled={cancelReason.trim().length < 3} onClick={() => confirmCancel()}>
+                {t("confirm_cancel_order")}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

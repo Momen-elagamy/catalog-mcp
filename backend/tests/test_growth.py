@@ -34,6 +34,11 @@ def _order(client, product, quantity=1, coupon=""):
             "name": "مريم فتحي",
             "phone": "01099887766",
             "coupon": coupon,
+            "governorate": "الدقهلية",
+            "city": "المنصورة",
+            "area": "حي المثال",
+            "street": "شارع المثال",
+            "building": "12",
             "items": [{"product_id": product["id"], "quantity": quantity}],
         },
     )
