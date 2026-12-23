@@ -392,6 +392,7 @@ export const dict: Dict = {
   stock: { ar: "المخزون", en: "Stock" },
   publish: { ar: "النشر بالذكاء الاصطناعي", en: "Publish to AI" },
   publishing: { ar: "جارٍ النشر…", en: "Publishing…" },
+  publish_hint: { ar: "يعيد بناء الكتالوج العام الذي يقرأه المساعد.", en: "Rebuilds the public catalogue the assistant reads." },
   add_product: { ar: "أضف منتجًا", en: "Add a product" },
   nothing_yet: { ar: "لا توجد منتجات بعد", en: "Nothing in the catalogue yet" },
   nothing_yet_copy: { ar: "الصق قائمة أو ارفع ملفًا، منتج في كل سطر.", en: "Paste a list or upload a sheet, one product per line." },

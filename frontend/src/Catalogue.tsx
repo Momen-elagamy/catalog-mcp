@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Product, type ProductImage, type Shop } from "./api";
-import { CheckIcon, PlusIcon, XIcon } from "./icons";
+import { CheckIcon, PlusIcon, SendIcon, XIcon } from "./icons";
 import { Photo, productImage } from "./art";
 import { categoryLabel, counted, currencyLabel, selectionLabel, translator, type Lang, errorText } from "./i18n";
 import { pick } from "./text";
@@ -398,10 +398,13 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
           <h1 className="page-title">{t("catalogue")}</h1>
           <p className="page-sub">
             <span>
-              {loading ? "…" : `${rows.length} ${t("products")} · ${inStock} ${t("in_stock")} · ${outOfStock} ${t("out")}`}
+              {loading ? "…" : (
+                <>
+                  {`${rows.length} ${t("products")} · ${inStock} ${t("in_stock")} · ${outOfStock} ${t("out")} · `}
+                  <span className="small faint">{t("catalogue_sub")}</span>
+                </>
+              )}
             </span>
-            <span className="dot">·</span>
-            <span className="small faint">{t("catalogue_sub")}</span>
           </p>
         </div>
         <div className="page-actions">
@@ -452,7 +455,13 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
             {t("only_out")} <b>{outOfStock}</b>
           </button>
         </div>
-        <button className="btn btn-quiet catalogue-publish" onClick={publish} disabled={publishing}>
+        <button
+          className="btn btn-secondary catalogue-publish"
+          onClick={publish}
+          disabled={publishing}
+          title={t("publish_hint")}
+        >
+          <SendIcon size={14} />
           {publishLabel}
         </button>
       </div>

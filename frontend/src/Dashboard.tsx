@@ -533,10 +533,9 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
           <h1 className="page-title">{t("overview")}</h1>
           <p className="page-sub">
             <span>
-              {t("last")} {data?.window_days ?? 7} {t("days")} · {questions.toLocaleString("en-US")} {t("asked")}
+              {`${t("last")} ${data?.window_days ?? 7} ${t("days")} · ${questions.toLocaleString("en-US")} ${t("asked")} · `}
+              <span className="small faint">{t("dashboard_title")}</span>
             </span>
-            <span className="dot">·</span>
-            <span className="small faint">{t("dashboard_title")}</span>
           </p>
         </div>
         <div className="page-actions">

@@ -117,12 +117,15 @@ export default function CatalogPage({ shop, lang }: Props) {
           <h1 className="page-title">{t("ai_page")}</h1>
           <p className="page-sub">
             <span>
-              {catalog
-                ? `${catalog.product_count} ${t("products")} · ${catalog.in_stock_count} ${t("in_stock")}`
-                : "…"}
+              {catalog ? (
+                <>
+                  {`${catalog.product_count} ${t("products")} · ${catalog.in_stock_count} ${t("in_stock")} · `}
+                  <span className="small faint">{t("ai_reads")}</span>
+                </>
+              ) : (
+                "…"
+              )}
             </span>
-            <span className="dot">·</span>
-            <span className="small faint">{t("ai_reads")}</span>
           </p>
         </div>
         <div className="page-actions">

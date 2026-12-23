@@ -1081,6 +1081,25 @@ textarea.input {
   border-radius: var(--r-field);
 }
 
+/* The publish action sits in the toolbar, so it has to look like something
+   you can press rather than a caption above the table. */
+.catalogue-publish {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--ctl);
+  margin-inline-start: auto;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.catalogue-publish:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
 .searchbox input {
   font-size: 15px;
 }
@@ -1154,6 +1173,10 @@ textarea.input {
 
   .catalogue-publish {
     width: 100%;
+    justify-content: center;
+    /* the filter chips are pulled to order 2 on a phone, so the action
+       follows them instead of landing between the search box and the chips */
+    order: 3;
   }
 
   .state-seg button {
@@ -1337,7 +1360,8 @@ textarea.input {
   .catalogue-publish {
     width: 100%;
     justify-content: center;
-    min-height: 40px;
+    min-height: var(--ctl);
+    margin-inline-start: 0;
   }
 }
 
