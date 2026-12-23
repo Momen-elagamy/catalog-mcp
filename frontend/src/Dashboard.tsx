@@ -1082,7 +1082,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
         <div className="panel-head">
           <div className="panel-title">{t("shop_details")}</div>
           <button className="btn btn-quiet" onClick={() => setDetailsOpen((open) => !open)}>
-            {detailsOpen ? t("cancel") : t("shop_details")}
+            {detailsOpen ? t("cancel") : t("edit")}
           </button>
         </div>
         {detailsOpen && (

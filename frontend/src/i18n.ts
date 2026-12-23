@@ -291,6 +291,7 @@ export const dict: Dict = {
     en: "You can change or cancel this order until it ships. After that it is fixed.",
   },
   edit_order: { ar: "تعديل الطلب", en: "Change the order" },
+  edit: { ar: "تعديل", en: "Edit" },
   cancel_order: { ar: "إلغاء الطلب", en: "Cancel the order" },
   confirm_cancel_order: { ar: "تأكيد الإلغاء", en: "Confirm the cancellation" },
   cancel: { ar: "إلغاء", en: "Cancel" },
