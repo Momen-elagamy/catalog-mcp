@@ -145,7 +145,11 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
               <p className="faint small" style={{ marginBottom: 6 }}>
                 {t("shipping")}: {pick(lang, order.shipping_area_ar, order.shipping_area_en)} · {order.shipping_fee}{" "}
                 {currencyLabel(order.currency, lang)}
-                {order.shipping_days ? ` · ${t("delivery_days")} ${order.shipping_days}` : ""}
+                {order.shipping_days ? (
+                  <span className="nowrap">{lang === "ar" ? `\u00a0·\u00a0التوصيل في ${order.shipping_days} يوم` : `\u00a0·\u00a0Delivery in ${order.shipping_days} days`}</span>
+                ) : (
+                  ""
+                )}
               </p>
             )}
             {addressLines(lang, order).length > 0 && (
