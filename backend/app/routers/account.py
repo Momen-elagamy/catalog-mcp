@@ -21,10 +21,27 @@ from sqlalchemy.orm import Session
 from app import images
 from app.db import get_db
 from app.deps import get_current_user
-from app.models import Order, Shop, User, utcnow
+from app.models import (
+    Coupon,
+    Discount,
+    Order,
+    Product,
+    ProductImage,
+    Question,
+    Review,
+    Shop,
+    ShopAlert,
+    ShopBranding,
+    ShopPlan,
+    ShopSlug,
+    ShippingZone,
+    User,
+    utcnow,
+)
 from app.ratelimit import limit
 from app.schemas_accounts import (
     BuyerOrderOut,
+    CloseIn,
     MeOut,
     PasswordIn,
     ProfileIn,
@@ -132,6 +149,36 @@ def change_password(
         name=user.name,
         role=user.role,
     )
+
+
+@router.delete("", status_code=204)
+def delete_account(
+    payload: CloseIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Close this account.
+
+    The password proves it is the owner asking. An account that still runs a
+    shop keeps it: a shop with orders is a record of other people's purchases,
+    so it is never removed from here. A shop with nothing on it goes with the
+    account, which is how a mistaken signup is undone.
+    """
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="The current password is not right")
+    shop = db.scalar(select(Shop).where(Shop.owner_id == user.id))
+    if shop is not None:
+        orders = db.scalar(select(func.count()).select_from(Order).where(Order.shop_id == shop.id))
+        if orders:
+            raise HTTPException(status_code=409, detail="shop_has_orders")
+        for model in (ProductImage, Product, Question, ShippingZone, Coupon, Discount, ShopAlert, ShopBranding, ShopPlan, ShopSlug):
+            db.query(model).filter(model.shop_id == shop.id).delete(synchronize_session=False)
+        db.query(Review).filter(Review.shop_id == shop.id).delete(synchronize_session=False)
+        db.delete(shop)
+        db.flush()
+    db.delete(user)
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.post("/avatar", response_model=MeOut)

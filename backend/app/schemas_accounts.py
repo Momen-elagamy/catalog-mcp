@@ -106,6 +106,12 @@ class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
 
 
+class CloseIn(BaseModel):
+    """Closing an account asks for the password and nothing else."""
+
+    current_password: str = Field(min_length=1, max_length=200)
+
+
 class PasswordIn(BaseModel):
     """Changing a password means knowing the current one."""
 
