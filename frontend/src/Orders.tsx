@@ -73,7 +73,7 @@ export default function Orders({ shop, lang }: Props) {
             return rows.map((row) => {
               const kept = held.get(row.id);
               if (!kept) return row;
-              return { ...row, status: kept.status, payment_status: kept.payment ?? row.payment_status };
+              return { ...row, status: kept.status ?? row.status, payment_status: kept.payment ?? row.payment_status };
             });
           });
         })
@@ -146,7 +146,7 @@ export default function Orders({ shop, lang }: Props) {
   };
 
   const nextStep = (status: string): Status | null => {
-    const index = STEPS.indexOf(status as Status);
+    const index = STEPS.indexOf(status as (typeof STEPS)[number]);
     if (index < 0 || index === STEPS.length - 1) return null;
     return STEPS[index + 1];
   };

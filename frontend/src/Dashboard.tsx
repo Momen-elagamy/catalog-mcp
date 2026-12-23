@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { api, getToken, type Dashboard as DashboardData, type GroupedQuestion, type Order, type Shop, type Zone } from "./api";
+import { api, getToken, type Dashboard as DashboardData, type GroupedQuestion, type Order, type Product, type Shop, type Zone } from "./api";
 import { counted, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import { addressLine, initials, pick } from "./text";
 import { ListIcon, PlusIcon, ShopIcon, TagIcon } from "./icons";
@@ -114,6 +114,9 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
   const [planNote, setPlanNote] = useState<string | null>(null);
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoNote, setLogoNote] = useState<string | null>(null);
+  // The hero picker lists the shop's own products; the dashboard payload does
+  // not carry them, so they are read when the details panel opens.
+  const [heroProducts, setHeroProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     api
@@ -132,6 +135,22 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
       })
       .catch(() => setPlan(null));
   }, [shop.slug]);
+
+  useEffect(() => {
+    if (!detailsOpen) return;
+    let alive = true;
+    api
+      .products(shop.slug)
+      .then((rows) => {
+        if (alive) setHeroProducts(rows);
+      })
+      .catch(() => {
+        if (alive) setHeroProducts([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [detailsOpen, shop.slug]);
 
   async function sendPlanRequest() {
     setPlanBusy(true);
@@ -540,7 +559,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
           {shop.has_logo ? (
             <img src={`/shops/${shop.slug}/logo?v=${shop.logo_version ?? 0}`} alt="" />
           ) : (
-            details.badge || initials(shop.name_ar)
+            details.badge || initials(shop.name_ar || shop.name)
           )}
         </span>
         <div className="logo-panel-copy">
@@ -1209,7 +1228,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
                 onChange={(event) => setDetails({ ...details, hero_product_id: Number(event.target.value) })}
               >
                 <option value={0}>{t("hero_product_auto")}</option>
-                {(data?.products ?? []).map((product) => (
+                {heroProducts.map((product) => (
                   <option key={product.id} value={product.id}>
                     {pick(lang, product.name_ar || product.name, product.name_en)}
                   </option>

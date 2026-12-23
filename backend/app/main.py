@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
@@ -184,41 +185,47 @@ app.mount(
     ),
 )
 
+# The built app is copied in at deploy time (backend/static), so it is not in a
+# fresh checkout and never in CI. The page routes below are registered either
+# way: an old shop address still redirects without a build, and a page request
+# without one answers 404 instead of vanishing into a connection error.
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-if STATIC_DIR.is_dir():
-    from fastapi.responses import FileResponse
-
+if (STATIC_DIR / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=str(STATIC_DIR / "assets")), name="assets")
 
-    @app.get("/{path:path}", include_in_schema=False)
-    def spa(path: str) -> FileResponse:
-        """Everything that is not the API is the app: deep links like /shops/nadara work."""
-        if path.startswith(("api/", "mcp")):
-            raise HTTPException(status_code=404, detail="Not found")
-        # A shop that changed its address keeps answering on the old one.
-        if path == "shops" or path.startswith("shops/"):
-            from sqlalchemy import select as _select
 
-            from app.db import SessionLocal as _SessionLocal
-            from app.models import Shop as _Shop, ShopSlug as _ShopSlug
+@app.get("/{path:path}", include_in_schema=False)
+def spa(path: str) -> Response:
+    """Everything that is not the API is the app: deep links like /shops/nadara work."""
+    if path.startswith(("api/", "mcp")):
+        raise HTTPException(status_code=404, detail="Not found")
+    # A shop that changed its address keeps answering on the old one.
+    if path == "shops" or path.startswith("shops/"):
+        from sqlalchemy import select as _select
 
-            head, _, rest = path[len("shops/") :].partition("/") if path.startswith("shops/") else ("", "", "")
-            if head:
-                try:
-                    with _SessionLocal() as db:
-                        old = db.scalar(_select(_ShopSlug).where(_ShopSlug.slug == head))
-                        current = db.get(_Shop, old.shop_id) if old is not None else None
-                        target = current.slug if current is not None else None
-                except Exception:  # a redirect must never break the page
-                    target = None
-                if target:
-                    from fastapi.responses import RedirectResponse
+        from app.db import SessionLocal as _SessionLocal
+        from app.models import Shop as _Shop, ShopSlug as _ShopSlug
 
-                    return RedirectResponse(
-                        f"/shops/{target}" + (f"/{rest}" if rest else ""), status_code=307
-                    )
-        candidate = STATIC_DIR / path
-        if path and candidate.is_file():
-            return FileResponse(candidate)
-        return FileResponse(STATIC_DIR / "index.html")
+        head, _, rest = path[len("shops/") :].partition("/") if path.startswith("shops/") else ("", "", "")
+        if head:
+            try:
+                with _SessionLocal() as db:
+                    old = db.scalar(_select(_ShopSlug).where(_ShopSlug.slug == head))
+                    current = db.get(_Shop, old.shop_id) if old is not None else None
+                    target = current.slug if current is not None else None
+            except Exception:  # a redirect must never break the page
+                target = None
+            if target:
+                return RedirectResponse(
+                    f"/shops/{target}" + (f"/{rest}" if rest else ""), status_code=307
+                )
+    if not STATIC_DIR.is_dir():
+        raise HTTPException(status_code=404, detail="Not found")
+    candidate = STATIC_DIR / path
+    if path and candidate.is_file():
+        return FileResponse(candidate)
+    index = STATIC_DIR / "index.html"
+    if not index.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(index)
 

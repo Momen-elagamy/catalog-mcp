@@ -190,9 +190,6 @@ export type PublicShop = {
   tagline_ar?: string;
   tagline_en?: string;
   hero_product_id?: number | null;
-  tagline?: string;
-  tagline_ar?: string;
-  tagline_en?: string;
   logo?: string;
   zones?: Zone[];
   /** The discount window running right now, if any. */
@@ -233,6 +230,9 @@ export type Discount = {
 export type OrderStatus = {
   id: number;
   status: string;
+  /** The buyer's own name and phone: the invoice they print carries them. */
+  buyer_name: string;
+  buyer_phone: string;
   cancel_reason?: string;
   cancelled_by?: string;
   total: number;
@@ -241,6 +241,7 @@ export type OrderStatus = {
   shop_name_en: string;
   payment_method: string;
   payment_status: string;
+  payment_reference?: string;
   demo?: boolean;
   has_proof: boolean;
   shipping_area_ar: string;
@@ -544,6 +545,7 @@ export const api = {
       payment_method?: string;
       payment_reference?: string;
       shipping_zone_id?: number | null;
+      coupon?: string;
       items: { product_id: number; quantity: number }[];
     },
   ) =>
@@ -552,7 +554,14 @@ export const api = {
   updateOrder: (
     slug: string,
     id: number,
-    patch: { status?: string; payment_status?: string; tracking_number?: string; carrier?: string },
+    patch: {
+      status?: string;
+      payment_status?: string;
+      tracking_number?: string;
+      carrier?: string;
+      /** Required by the server when the new status is "cancelled". */
+      cancel_reason?: string;
+    },
   ) => request<Order>(`/api/shops/${slug}/orders/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   adminOverview: () => request<AdminOverview>("/api/admin/overview"),
   setUserDisabled: (id: number, disabled: boolean) =>
@@ -561,7 +570,7 @@ export const api = {
       body: JSON.stringify({ disabled }),
     }),
   shop: (slug: string) => request<Shop>(`/api/shops/${slug}`),
-  updateShop: (slug: string, payload: Partial<Shop> & { new_slug?: string }) =>
+  updateShop: (slug: string, payload: Partial<Shop> & { tagline?: string; new_slug?: string }) =>
     request<Shop>(`/api/shops/${slug}`, { method: "PATCH", body: JSON.stringify(payload) }),
   uploadShopLogo: (slug: string, file: File) => {
     const form = new FormData();
@@ -577,17 +586,23 @@ export const api = {
   deleteProduct: (slug: string, id: number) =>
     request<void>(`/api/shops/${slug}/products/${id}`, { method: "DELETE" }),
   importText: (slug: string, text: string) =>
-    request<{ created: number; updated: number; products: Product[] }>(`/api/shops/${slug}/products/import-text`, {
-      method: "POST",
-      body: JSON.stringify({ text }),
-    }),
+    request<{ created: number; updated: number; products: Product[]; no_price: string[] }>(
+      `/api/shops/${slug}/products/import-text`,
+      {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      },
+    ),
   importFile: (slug: string, file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return request<{ created: number; updated: number; products: Product[] }>(`/api/shops/${slug}/products/import`, {
-      method: "POST",
-      body: form,
-    });
+    return request<{ created: number; updated: number; products: Product[]; no_price: string[] }>(
+      `/api/shops/${slug}/products/import`,
+      {
+        method: "POST",
+        body: form,
+      },
+    );
   },
   uploadProductImage: (slug: string, id: number, file: File) => {
     const form = new FormData();

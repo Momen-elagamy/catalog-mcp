@@ -175,8 +175,10 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
                           event.target.value = "";
                           if (!file) return;
                           try {
-                            const updated = await api.uploadProof(slug, token, file);
-                            setOrder(updated);
+                            await api.uploadProof(slug, token, file);
+                            // The proof upload answers with the order itself; the
+                            // page needs the status shape, so read it back.
+                            setOrder(await api.orderStatus(slug, token));
                           } catch {
                             /* the poll will show the current state */
                           }
@@ -302,7 +304,9 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
                         setBusy(true);
                         try {
                           const updated = await api.editOrder(slug, token, {
-                            items: draft.filter((row) => row.id > 0),
+                            items: draft
+                              .filter((row) => row.id > 0)
+                              .map((row) => ({ product_id: row.id, quantity: row.quantity })),
                           });
                           setOrder(updated);
                           setDraft(null);

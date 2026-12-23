@@ -13,10 +13,18 @@ PNG = (
 
 @pytest.fixture()
 def shop_reset(client, auth):
-    """Every test here starts and ends on the seeded shop, so nothing leaks."""
+    """Every test here starts and ends on the seeded shop, so nothing leaks.
+
+    The shop is found through the owner's own list, not assumed to be on
+    "dokkan": a test that renamed it and failed part-way would otherwise leave
+    the rest of the session patching an address that no longer answers.
+    """
+
     def reset():
-        client.patch(
-            "/api/shops/dokkan",
+        shops = client.get("/api/shops", headers=auth).json()
+        slug = next((shop["slug"] for shop in shops if shop["slug"] == "dokkan"), shops[0]["slug"] if shops else "dokkan")
+        patched = client.patch(
+            f"/api/shops/{slug}",
             headers=auth,
             json={
                 "name": SHOP["name_ar"],
@@ -33,7 +41,9 @@ def shop_reset(client, auth):
                 "new_slug": "dokkan",
             },
         )
-        client.delete("/api/shops/dokkan/logo", headers=auth)
+        # Whatever the patch answered with is the address the logo lives on now.
+        current = patched.json()["slug"] if patched.status_code == 200 else slug
+        client.delete(f"/api/shops/{current}/logo", headers=auth)
 
     reset()
     yield

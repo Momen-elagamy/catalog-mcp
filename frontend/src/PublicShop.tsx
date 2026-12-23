@@ -432,10 +432,11 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                       onChange={async (event) => {
                         const file = event.target.files?.[0];
                         event.target.value = "";
-                        if (!file) return;
+                        const orderToken = placed?.token;
+                        if (!file || !orderToken) return;
                         setProofBusy(true);
                         try {
-                          const updated = await api.uploadProof(shop.slug, placed.token, file);
+                          const updated = await api.uploadProof(shop.slug, orderToken, file);
                           setPlaced(updated);
                           setProofNote(t("proof_sent"));
                         } catch (err) {
