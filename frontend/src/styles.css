@@ -2396,6 +2396,40 @@ ol {
   margin-top: 14px;
 }
 
+/* The demo login, written on the page: every demo here opens with the same
+   account, and the visitor should not have to guess it. */
+.auth-demo {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.auth-demo-title {
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.auth-demo-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+}
+
+.auth-demo-row b {
+  font-family: var(--mono);
+  font-weight: 500;
+  color: var(--text);
+  direction: ltr;
+}
+
 .auth-hint {
   margin-top: 8px;
   font-size: 11.5px;

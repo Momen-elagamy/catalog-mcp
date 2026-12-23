@@ -222,6 +222,18 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
               </button>
             </form>
 
+            <div className="auth-demo">
+              <p className="auth-demo-title">{lang === "ar" ? "حساب تجريبي" : "Demo account"}</p>
+              <p className="auth-demo-row">
+                <span>{t("email")}</span>
+                <b>demo@catalog.dev</b>
+              </p>
+              <p className="auth-demo-row">
+                <span>{t("password")}</span>
+                <b>demo1234</b>
+              </p>
+            </div>
+
             <div className="auth-or" aria-hidden="true">
               <span>{t("or")}</span>
             </div>
