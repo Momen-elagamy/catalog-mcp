@@ -23,7 +23,7 @@ export default function Share({ shop, lang }: Props) {
 
   useEffect(() => {
     if (!canvas.current) return;
-    QRCode.toCanvas(canvas.current, url, { width: 208, margin: 1, color: { dark: "#2f6bff", light: "#ffffff" } }).catch(
+    QRCode.toCanvas(canvas.current, url, { width: 208, margin: 1, color: { dark: "#111111", light: "#ffffff" } }).catch(
       () => setError(lang === "ar" ? "تعذّر رسم رمز QR" : "Could not draw the QR code"),
     );
   }, [url]);

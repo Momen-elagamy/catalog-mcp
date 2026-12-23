@@ -1542,3 +1542,52 @@ textarea.input {
     justify-content: center;
   }
 }
+
+/* The ink strip is ink in both themes, so the lockup on it is the reverse
+   one: the ink lockup disappears into the strip. */
+.ink-strip .brand-lockup-wrap .lockup-ink {
+  display: none;
+}
+.ink-strip .brand-lockup-wrap .lockup-reverse {
+  display: inline-block;
+}
+
+/* The reverse rule above out-ranks the plain script switch, so repeat it here:
+   one script on the strip, in the language the page is in. */
+[dir="rtl"] .ink-strip .brand-lockup-wrap .brand-lockup-en,
+[dir="ltr"] .ink-strip .brand-lockup-wrap .brand-lockup-ar {
+  display: none;
+}
+
+/* A path the app does not know. */
+.not-found {
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 28px 22px;
+  text-align: center;
+}
+.not-found-code {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
+  margin: 0 0 6px;
+}
+.not-found h1 {
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+.not-found .faint {
+  margin: 0 auto 20px;
+  max-width: 38ch;
+  line-height: 1.7;
+}
+.not-found .btn {
+  min-height: var(--ctl);
+}
+
+/* The strip is ink in both themes. In dark mode it sits a step above the page
+   ground so the edge still reads, and the lockup stays the reverse one. */
+[data-theme="dark"] .ink-strip {
+  --mark-bg: #1d1814;
+  --mark-ink: #f4ede3;
+}

@@ -6,6 +6,7 @@ import { initials, pick } from "./text";
 import { BrandMark, ChartIcon, CodeIcon, GridIcon, ListIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon, UserIcon } from "./icons";
 import AccountSettings from "./Account";
 import Auth from "./Auth";
+import NotFound from "./NotFound";
 import Invoice from "./Invoice";
 import Catalogue from "./Catalogue";
 import CatalogPage from "./CatalogPage";
@@ -304,6 +305,20 @@ export default function App() {
     return (
       <PublicShop
         slug={decodeURIComponent(publicMatch[1])}
+        lang={lang}
+        onLang={chooseLang}
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+      />
+    );
+  }
+
+  // Anything else is a path the app does not know: say so, do not fall through
+  // to the landing page as if the link had worked.
+  const pathname = window.location.pathname;
+  if (pathname !== "/" && pathname !== "") {
+    return (
+      <NotFound
         lang={lang}
         onLang={chooseLang}
         theme={theme}

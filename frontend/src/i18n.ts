@@ -292,6 +292,12 @@ export const dict: Dict = {
   },
   edit_order: { ar: "تعديل الطلب", en: "Change the order" },
   edit: { ar: "تعديل", en: "Edit" },
+  not_found_title: { ar: "الصفحة غير موجودة", en: "Page not found" },
+  not_found_body: {
+    ar: "الرابط الذي فتحته لا يقابل صفحة في دكان. تأكد من العنوان، أو ابدأ من الصفحة الرئيسية.",
+    en: "That link does not match a page in Dokkan. Check the address, or start again from the home page.",
+  },
+  not_found_home: { ar: "إلى الصفحة الرئيسية", en: "Back to the home page" },
   cancel_order: { ar: "إلغاء الطلب", en: "Cancel the order" },
   confirm_cancel_order: { ar: "تأكيد الإلغاء", en: "Confirm the cancellation" },
   cancel: { ar: "إلغاء", en: "Cancel" },

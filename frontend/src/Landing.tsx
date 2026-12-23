@@ -31,7 +31,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
     QRCode.toCanvas(qr.current, `${window.location.origin}/shops/dokkan`, {
       width: 132,
       margin: 0,
-      color: { dark: "#1f5a45", light: "#ffffff" },
+      color: { dark: "#111111", light: "#ffffff" },
     }).catch(() => undefined);
   }, []);
 
