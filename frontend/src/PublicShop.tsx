@@ -67,6 +67,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   const t = translator(lang);
   const [shop, setShop] = useState<ShopData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
   const [cart, setCart] = useState<Line[]>([]);
@@ -172,7 +173,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
         setShop(data);
         setError(null);
       })
-      .catch((err) => setError(errorText(err, lang)));
+      .catch((err) => {
+        setError(errorText(err, lang));
+        setMissing((err as { status?: number }).status === 404);
+      });
   }, [slug]);
 
   const visible = useMemo(() => {
@@ -296,8 +300,35 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   if (!shop) {
     return (
       <div className="shop-page">
+        <header className="ink-strip">
+          <a className="strip-brand" href="/" aria-label={t("brand")}>
+            <BrandMark size={18} />
+          </a>
+          <span className="strip-title">{missing ? t("shop_not_found_title") : t("error_title")}</span>
+          <div className="strip-right">
+            <LangSwitch lang={lang} onChange={onLang} />
+            <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
+              {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+            </button>
+          </div>
+        </header>
         <div className="shop-shell">
-          <p className="muted small">{error ?? "…"}</p>
+          <section className="panel not-found">
+            {missing ? (
+              <>
+                <h1>{t("shop_not_found_title")}</h1>
+                <p className="faint">{t("shop_not_found_body")}</p>
+              </>
+            ) : (
+              <>
+                <h1>{t("error_title")}</h1>
+                <p className="faint">{error ?? t("error_retry")}</p>
+              </>
+            )}
+            <a className="btn btn-primary" href="/">
+              {t("not_found_home")}
+            </a>
+          </section>
         </div>
       </div>
     );

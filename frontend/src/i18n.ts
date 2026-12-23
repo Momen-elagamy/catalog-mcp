@@ -293,6 +293,13 @@ export const dict: Dict = {
   edit_order: { ar: "تعديل الطلب", en: "Change the order" },
   edit: { ar: "تعديل", en: "Edit" },
   not_found_title: { ar: "الصفحة غير موجودة", en: "Page not found" },
+  error_title: { ar: "تعذّر فتح المتجر", en: "The shop could not open" },
+  error_retry: { ar: "حاول تحديث الصفحة بعد قليل.", en: "Try refreshing the page in a moment." },
+  shop_not_found_title: { ar: "المتجر غير موجود", en: "Shop not found" },
+  shop_not_found_body: {
+    ar: "لا يوجد متجر بهذا الرابط. ربما تغيّر اسمه أو أُغلق. تحقق من الرابط الذي وصلك.",
+    en: "No shop lives at that link. Its name may have changed, or it may have closed. Check the link you were given.",
+  },
   not_found_body: {
     ar: "الرابط الذي فتحته لا يقابل صفحة في دكان. تأكد من العنوان، أو ابدأ من الصفحة الرئيسية.",
     en: "That link does not match a page in Dokkan. Check the address, or start again from the home page.",

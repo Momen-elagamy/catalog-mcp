@@ -135,7 +135,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     } catch {
       /* keep the status text */
     }
-    throw new Error(detail);
+    const failure = new Error(detail) as Error & { status?: number };
+    failure.status = response.status;
+    throw failure;
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
