@@ -51,7 +51,17 @@ export function addressLines(
   const v = (value?: string) => (value || "").trim();
   const label = (ar: string, en: string) => (lang === "en" ? en : ar);
   const lines: string[] = [];
-  const head = [v(order.addr_governorate), v(order.addr_city), v(order.addr_area)].filter(Boolean);
+  // A buyer in a district named after its city (المنصورة في الدقهلية) would
+  // otherwise read the same word twice in one line.
+  const seen = new Set<string>();
+  const head = [v(order.addr_governorate), v(order.addr_city), v(order.addr_area)]
+    .filter(Boolean)
+    .filter((part) => {
+      const key = part.replace(/\s+/g, " ").toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   if (head.length) lines.push(head.join(lang === "en" ? ", " : "، "));
   if (v(order.addr_street)) lines.push(v(order.addr_street));
   const detail: string[] = [];

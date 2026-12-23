@@ -78,7 +78,7 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
   }
 
   return (
-    <div className={`invoice-page${slip ? " is-slip" : ""}`} dir="rtl">
+    <div className={`invoice-page${slip ? " is-slip" : ""}`} dir={lang === "ar" ? "rtl" : "ltr"}>
       <div className="invoice-actions no-print">
         <button className="btn btn-primary" onClick={() => window.print()}>
           {t("invoice_print")}
@@ -174,7 +174,7 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
             {addressLines(lang, order).length > 0 && (
               <>
                 <b>{t("address_title")}</b>
-                {addressLines(lang, order).join(" · ")}
+                {addressLines(lang, order).join("\u00a0·\u00a0")}
               </>
             )}
             <b>{t("invoice_status")}</b>
