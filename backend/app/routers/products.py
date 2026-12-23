@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app import billing
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
+from app import images
 from app.ingest import parse_rows
 from app.models import Product, ProductImage, User
 from app.schemas import ImportIn, ImportOut, ProductImageOut, ProductIn, ProductOut, ProductPatch
@@ -218,7 +219,8 @@ async def upload_image(
     content = await file.read()
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="That image is larger than 3 MB")
-    content_type = (file.content_type or "").lower()
+    # The type is read from the bytes, not taken from the browser's claim.
+    content_type = images.sniff(content)
     if content_type not in IMAGE_TYPES:
         raise HTTPException(status_code=415, detail="Upload a JPEG, PNG, WebP or GIF image")
     product.image_data = content
@@ -290,7 +292,7 @@ async def add_images(
         content = await upload.read()
         if len(content) > MAX_IMAGE_BYTES:
             raise HTTPException(status_code=413, detail="That image is larger than 3 MB")
-        content_type = (upload.content_type or "").lower()
+        content_type = images.sniff(content)
         if content_type not in IMAGE_TYPES:
             raise HTTPException(status_code=415, detail="Upload a JPEG, PNG, WebP or GIF image")
         db.add(

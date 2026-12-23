@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app import images
 from app.cache import build_catalog
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
@@ -114,13 +115,12 @@ async def upload_logo(
     """The store logo. Stored in the row, so it survives a serverless deploy."""
     shop = get_owned_shop(slug, db, user)
     content = await file.read()
-    content_type = (file.content_type or "").lower()
-    if content_type not in LOGO_TYPES:
-        raise HTTPException(status_code=415, detail="logo_bad_type")
-    if not content:
-        raise HTTPException(status_code=415, detail="logo_bad_type")
     if len(content) > MAX_LOGO_BYTES:
         raise HTTPException(status_code=413, detail="logo_too_large")
+    # The type comes from the bytes, not from what the browser called it.
+    content_type = images.sniff(content)
+    if content_type not in LOGO_TYPES:
+        raise HTTPException(status_code=415, detail="logo_bad_type")
     branding = _branding(db, shop)
     branding.logo_data = content
     branding.logo_type = content_type
