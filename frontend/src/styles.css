@@ -10614,3 +10614,21 @@ button.google-signin,
   background: var(--mark-ink);
   color: var(--mark-bg);
 }
+
+/* The brand strip is ink in both themes: the lockup, the labels and the
+   controls read the same in light and dark, instead of flipping to a light
+   bar with a white lockup on it. */
+.shell .topbar,
+.shop-page.is-b .shop-head {
+  --mark-bg: #171310;
+  --mark-ink: #fffdfa;
+  --mark-dot: #d9784f;
+  background: #171310;
+}
+
+.shell .topbar .crumbs,
+.shell .topbar .crumbs b,
+.shell .topbar .account-name,
+.shop-page.is-b .shop-lockup-name {
+  color: #fffdfa;
+}

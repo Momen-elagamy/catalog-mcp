@@ -56,10 +56,62 @@
       @media (prefers-reduced-motion: reduce) {
         #root:empty::after { animation: none; opacity: 0.3; }
       }
+      /* If the bundle never boots - a stale cached page pointing at a bundle a
+         deploy replaced, or a script the browser refused - the page says so
+         and offers a reload, instead of resting on a blank screen. */
+      #root:empty .boot-error {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 12px;
+        text-align: center;
+        font: 600 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: #f4ede3;
+        background: #100f0d;
+        padding: 24px;
+      }
+      html[data-theme="light"] #root:empty .boot-error,
+      html:not([data-theme="dark"]) #root:empty .boot-error {
+        color: #111111;
+        background: #e8e8e8;
+      }
+      #root:empty .boot-error a {
+        color: inherit;
+        text-decoration: underline;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // A page that cannot boot says so, in the reader's language, and offers
+      // the one action that fixes it.
+      window.addEventListener("load", function () {
+        window.setTimeout(function () {
+          var root = document.getElementById("root");
+          if (!root || root.firstElementChild) return;
+          var box = document.createElement("div");
+          box.className = "boot-error";
+          var line = document.createElement("p");
+          line.textContent =
+            document.documentElement.lang === "en"
+              ? "This page did not load."
+              : "الصفحة ما اتحمّلتش.";
+          var again = document.createElement("a");
+          again.href = window.location.href;
+          again.textContent =
+            document.documentElement.lang === "en" ? "Try again" : "إعادة المحاولة";
+          box.appendChild(line);
+          box.appendChild(again);
+          root.appendChild(box);
+        }, 8000);
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
