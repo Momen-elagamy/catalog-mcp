@@ -191,6 +191,11 @@
   overflow-wrap: anywhere;
 }
 
+/* A range and its unit stay together, and a separator never starts a line. */
+.nowrap {
+  white-space: nowrap;
+}
+
 /* ---------- payment beside the total ---------- */
 
 .inv-bottom {

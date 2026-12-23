@@ -166,11 +166,15 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
                 : order.payment_method === "vodafone_cash"
                   ? t("pay_vodafone")
                   : t("pay_cod")}
-            {" · "}
+            {"\u00a0·\u00a0"}
             {order.payment_status === "paid" ? t("paid") : t("unpaid")}
             <b>{t("invoice_delivery_area")}</b>
             {pick(lang, order.shipping_area_ar, order.shipping_area_en) || t("invoice_pickup")}
-            {order.shipping_days ? ` · ${order.shipping_days} ${t("zone_days")}` : ""}
+            {order.shipping_days ? (
+              <span className="nowrap">{`\u00a0·\u00a0${order.shipping_days}\u00a0${t("zone_days")}`}</span>
+            ) : (
+              ""
+            )}
             {addressLines(lang, order).length > 0 && (
               <>
                 <b>{t("address_title")}</b>
