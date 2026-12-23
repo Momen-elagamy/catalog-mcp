@@ -357,6 +357,46 @@ textarea.input {
 }
 
 /* ------------------------------------------------------------
+   Inline notices: errors and confirmations sit in the flow,
+   never floating over the thing that caused them
+   ------------------------------------------------------------ */
+
+.toast.toast {
+  position: static;
+  inset: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+  box-shadow: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.toast.toast .toast-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+}
+
+.toast.toast-error {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.toast.toast-ok {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+/* ------------------------------------------------------------
    Focus and motion, the same everywhere
    ------------------------------------------------------------ */
 

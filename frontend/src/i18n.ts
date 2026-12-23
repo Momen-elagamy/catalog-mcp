@@ -1035,7 +1035,11 @@ export function errorText(err: unknown, lang: Lang): string {
   const raw = err instanceof Error ? err.message : "";
   const known = raw ? API_MESSAGES[raw.trim()] ?? API_MESSAGES_EXTRA[raw.trim()] : undefined;
   if (known) return known[lang];
-  if (!raw) return lang === "ar" ? "تعذّر إتمام العملية. حاول مرة أخرى." : "Something went wrong. Try again.";
-  if (lang === "ar" && /[A-Za-z]{3,}/.test(raw)) return "تعذّر إتمام العملية. حاول مرة أخرى.";
+  const generic = lang === "ar" ? "تعذّر إتمام العملية. حاول مرة أخرى." : "Something went wrong. Try again.";
+  if (!raw) return generic;
+  // Technical strings (parse errors, fetch failures, browser exceptions) are never
+  // shown to people in either language; they only confuse.
+  if (/<|Unexpected token|JSON|TypeError|NetworkError|Failed to fetch|not valid|undefined is not|Cannot read/i.test(raw)) return generic;
+  if (lang === "ar" && /[A-Za-z]{3,}/.test(raw)) return generic;
   return raw;
 }
