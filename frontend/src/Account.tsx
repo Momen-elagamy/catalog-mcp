@@ -117,7 +117,7 @@ export default function Account({ account, lang, onUpdated, onSignOut, onBack }:
     setPasswordError(null);
     setPasswordNote(null);
     if (next.length < 8) {
-      setPasswordError(ar ? "كلمة المرور الجديدة ٨ أحرف على الأقل." : "The new password needs at least 8 characters.");
+      setPasswordError(ar ? "كلمة المرور الجديدة 8 أحرف على الأقل." : "The new password needs at least 8 characters.");
       return;
     }
     if (next !== again) {
@@ -194,7 +194,7 @@ export default function Account({ account, lang, onUpdated, onSignOut, onBack }:
           )}
         </div>
         <p className="account-hint">
-          {ar ? "صورة JPEG أو PNG أو WebP، حتى ٣ ميجابايت." : "A JPEG, PNG or WebP image, up to 3 MB."}
+          {ar ? "صورة JPEG أو PNG أو WebP، حتى 3 ميجابايت." : "A JPEG, PNG or WebP image, up to 3 MB."}
         </p>
         {photoNote && <p className="toast toast-ok">{photoNote}</p>}
       </section>
@@ -243,7 +243,7 @@ export default function Account({ account, lang, onUpdated, onSignOut, onBack }:
             value={next}
             onChange={setNext}
             autoComplete="new-password"
-            hint={ar ? "٨ أحرف على الأقل." : "At least 8 characters."}
+            hint={ar ? "8 أحرف على الأقل." : "At least 8 characters."}
             showLabel={ar ? "إظهار كلمة المرور" : "Show password"}
             hideLabel={ar ? "إخفاء كلمة المرور" : "Hide password"}
           />

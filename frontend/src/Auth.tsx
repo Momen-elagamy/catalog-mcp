@@ -326,7 +326,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 value={password}
                 onChange={setPassword}
                 autoComplete="new-password"
-                hint={lang === "ar" ? "٨ أحرف على الأقل." : "At least 8 characters."}
+                hint={lang === "ar" ? "8 أحرف على الأقل." : "At least 8 characters."}
                 showLabel={lang === "ar" ? "إظهار كلمة المرور" : "Show password"}
                 hideLabel={lang === "ar" ? "إخفاء كلمة المرور" : "Hide password"}
               />

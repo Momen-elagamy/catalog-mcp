@@ -12,7 +12,7 @@ const COPY: Record<Kind, Record<Lang, { title: string; lede: string; updated: st
     ar: {
       title: "الخصوصية",
       lede: "«دكان» يعطي المتجر صفحة وكتالوجًا، ويستقبل طلباته، ويرد على أسئلة المشترين. هذه الصفحة تقول ما نحفظه، وما لا نفعله به.",
-      updated: "آخر تحديث: ديسمبر ٢٠٢٦",
+      updated: "آخر تحديث: ديسمبر 2026",
       sections: [
         {
           title: "ما نحفظه",
@@ -90,7 +90,7 @@ const COPY: Record<Kind, Record<Lang, { title: string; lede: string; updated: st
     ar: {
       title: "الشروط",
       lede: "هذه هي الشروط التي يعمل بها «دكان» بين المنصة والمتجر والمشتري، مكتوبة بلا حشو.",
-      updated: "آخر تحديث: ديسمبر ٢٠٢٦",
+      updated: "آخر تحديث: ديسمبر 2026",
       sections: [
         {
           title: "الخدمة",
