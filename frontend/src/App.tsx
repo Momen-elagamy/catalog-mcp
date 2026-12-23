@@ -477,7 +477,7 @@ export default function App() {
                 {account.has_avatar ? (
                   <AvatarFace />
                 ) : (
-                  initials(account.name || pick(lang, shop.name_ar || shop.name, shop.name_en))
+                  initials(account.name || account.email)
                 )}
               </span>
               <span className="account-name">{account.name || (account.role === "admin" ? t("admin") : t("owner"))}</span>
