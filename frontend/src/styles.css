@@ -9452,3 +9452,1165 @@ button.google-signin,
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------
+   The buyer's first screen, rebuilt against one discipline:
+   a named user and job, one primary action per screen, one
+   token set, 44px targets, AA contrast on every label. Scoped
+   to .shop-page so the merchant panel keeps its own scale.
+   ------------------------------------------------------------ */
+.shop-page {
+  /* One token set for this page. Every colour, height, radius and gap in the
+     rules below reads from here, so a change lands in one place. */
+  --shop-control: 44px;
+  --shop-radius: 18px;
+  --shop-gap: 10px;
+  --shop-meta: var(--text-2);            /* 8.4:1 on --surface */
+  --shop-on-ink: rgba(255, 255, 255, 0.86);
+  --shop-on-ink-strong: #ffffff;
+}
+
+/* Header: the cart is the one filled control; the rest is a quiet utility row. */
+.shop-page .shop-head-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px;
+}
+
+.shop-page .shop-head-util {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.shop-page .shop-meta-line {
+  color: var(--shop-meta);
+  font-size: 12.5px;
+}
+
+.shop-page .cart-button {
+  height: var(--shop-control);
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: var(--fs-14);
+}
+
+.shop-page .head-auth {
+  height: var(--shop-control);
+  padding: 0 12px;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.shop-page .head-auth:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.shop-page .icon-button {
+  width: var(--shop-control);
+  height: var(--shop-control);
+  border-radius: 999px;
+  color: var(--text-2);
+}
+
+.shop-page .lang-switch button {
+  min-height: var(--shop-control);
+  min-width: 44px;
+  font-size: 12px;
+}
+
+/* Hero: one promise line, one primary action, one secondary. */
+.shop-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 1.7;
+  color: var(--shop-on-ink);
+}
+
+.shop-hero-facts li + li::before {
+  content: "·";
+  margin-inline-end: 10px;
+  opacity: 0.6;
+}
+
+.shop-hero-cta {
+  height: 48px;
+  padding: 0 30px;
+  font-size: var(--fs-16);
+  font-weight: 650;
+}
+
+.shop-hero-wa {
+  height: var(--shop-control);
+  padding: 0 20px;
+  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.32);
+  background: transparent;
+  color: var(--shop-on-ink-strong);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.shop-hero-wa:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: var(--shop-on-ink-strong);
+}
+
+/* Products: the search field is the only thing on the page that looks like search. */
+.shop-page .shop-toolbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.shop-page .searchbox {
+  height: var(--shop-control);
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--text-2);
+}
+
+.shop-page .searchbox input {
+  font-size: 16px; /* under 16px, iOS zooms the page when the field is focused */
+}
+
+.shop-page .filters {
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+}
+
+.shop-page .filter {
+  height: var(--shop-control);
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.shop-page .filter b {
+  color: var(--text-2);
+}
+
+.shop-page .filter.on {
+  background: var(--surface);
+  border-color: var(--text);
+  color: var(--text);
+  font-weight: 650;
+  box-shadow: var(--shadow);
+}
+
+/* The assistant: a named strip, not a second search box. */
+.shop-page .ask-card {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--shop-radius);
+  padding: 8px;
+  margin: 0 0 16px;
+}
+
+.shop-page .ask-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-page .ask-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.shop-page .ask-row .input {
+  height: var(--shop-control);
+  min-width: 0;
+  background: var(--surface);
+}
+
+.shop-page .ask-row .btn {
+  height: var(--shop-control);
+  padding: 0 16px;
+  border-radius: 12px;
+}
+
+/* Cards: a shelf tag a thumb can hit. */
+.shop-page .product-cat,
+.shop-page .hero-card-cat,
+.shop-page .hero-card-price .cur {
+  color: var(--shop-meta);
+}
+
+.shop-page .product-add,
+.shop-page .hero-card-add {
+  height: var(--shop-control);
+  min-width: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: var(--fs-13);
+}
+
+.shop-page .product-name {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.shop-page .product-desc {
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+
+/* Footer: the demo channel lives here, off the buyer's first screen. */
+.shop-page .shop-foot {
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.shop-page .shop-foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-page .shop-foot-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--shop-control);
+  padding: 0 4px;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.shop-page .shop-foot-demo:hover {
+  color: var(--text);
+}
+
+/* Focus: every control on this page shows where the keyboard is. */
+.shop-page :where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.shop-page .shop-hero :where(a, button):focus-visible {
+  outline-color: var(--shop-on-ink-strong);
+}
+
+@media (max-width: 820px) {
+  /* The hero's product cards become full-width shelf rows: nothing is clipped
+     and each add button gets a thumb-sized target. */
+  .shop-page .shop-hero {
+    min-height: 0;
+    padding-bottom: 12px;
+    border-radius: 26px;
+  }
+
+  .shop-page .hero-cards {
+    position: static;
+    inset: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 14px 14px;
+  }
+
+  .shop-page .hero-card {
+    max-width: none;
+    padding: 10px 12px;
+  }
+
+  .shop-page .shop-hero-cta {
+    flex: 1 1 auto;
+  }
+}
+
+@media (min-width: 821px) {
+  .shop-page .shop-toolbar {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shop-page .searchbox {
+    flex: 1 1 auto;
+  }
+}
+
+/* Corrections after the first render at 390px: the featured card must read as
+   one row (photo, name, price, add), the utility row belongs at the reading
+   start, and the promise line stays on one line. */
+.shop-page .lang-switch {
+  padding: 0;
+}
+
+.shop-page .shop-head-util {
+  justify-content: flex-start;
+}
+
+.shop-page .hero-card {
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.shop-page .hero-card-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.shop-page .hero-card-body {
+  min-width: 0;
+}
+
+.shop-page .hero-card-foot {
+  margin-top: 6px;
+}
+
+.shop-page .shop-hero-facts {
+  flex-wrap: nowrap;
+  gap: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .shop-page .shop-hero-facts {
+    font-size: 12.5px;
+  }
+}
+
+/* Final trim: the header and the featured rows give back the height the
+   promise line saved, so the first product row starts above the fold. */
+.shop-page .shop-head-inner {
+  padding: 8px 16px;
+  gap: 6px 12px;
+}
+
+.shop-page .hero-card {
+  padding: 8px 12px;
+}
+
+.shop-page .hero-card-thumb {
+  width: 48px;
+  height: 48px;
+}
+
+/* The first product row starts just above the fold, so the page never opens on
+   an empty band: the hero's own padding gives back the last few pixels. */
+@media (max-width: 820px) {
+  .shop-page .shop-hero {
+    margin: 2px 0 12px;
+  }
+
+  .shop-page .shop-hero-copy {
+    padding: 20px 18px 6px;
+    gap: 10px;
+  }
+
+  .shop-page .hero-cards {
+    padding: 2px 12px 10px;
+  }
+
+  /* The mark's watermark only reads on the wide panel; on a phone it sits
+     behind the product rows as a grey smudge. */
+  .shop-page .hero-watermark {
+    display: none;
+  }
+
+  .shop-page .ask-card {
+    margin-bottom: 12px;
+  }
+
+  .shop-page .shop-toolbar {
+    margin-bottom: 8px;
+  }
+}
+
+/* Wide screens keep the header on one line, the way it reads today: brand at
+   the reading start, the utility controls, then the cart at the far end. */
+@media (min-width: 821px) {
+  .shop-page .shop-head-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 20px;
+  }
+
+  .shop-page .shop-brand {
+    order: 1;
+  }
+
+  .shop-page .shop-head-util {
+    order: 2;
+    display: flex;
+    gap: 8px;
+  }
+
+  .shop-page .shop-head-actions {
+    order: 3;
+  }
+}
+
+/* The card's add button keeps the thumb-sized height the grid rule below the
+   fold tried to shrink, and the search field fills its own 44px box. */
+.shop-page .product-card .product-add {
+  height: var(--shop-control);
+  padding: 0 16px;
+}
+
+.shop-page .searchbox input {
+  height: 100%;
+}
+
+/* ------------------------------------------------------------
+   Direction B — the shelf. A shop people already use every day
+   rather than a landing page: no hero, photography first, the
+   catalogue straight away, the cart always in reach, and the
+   assistant folded down to a pill. Same tokens, same 44px
+   targets, same one-search rule as direction A.
+   ------------------------------------------------------------ */
+.shop-page.is-b {
+  --shop-control: 44px;
+  padding-bottom: 0;
+}
+
+/* One line of header, so the goods start higher. */
+.shop-page.is-b .shop-head-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+}
+
+.shop-page.is-b .shop-meta-line {
+  display: none;
+}
+
+.shop-page.is-b .shop-lockup-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.shop-page.is-b .shop-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shop-page.is-b .icon-button {
+  width: var(--shop-control);
+  height: var(--shop-control);
+  border-radius: 999px;
+}
+
+.shop-page.is-b .lang-switch button {
+  min-width: var(--shop-control);
+  min-height: var(--shop-control);
+  font-size: 12px;
+}
+
+.b-cart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--shop-control);
+  height: var(--shop-control);
+  margin-inline-start: 4px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--surface);
+}
+
+.b-cart-count {
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 0;
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+/* The shop, said in three lines and no more. */
+.shop-page.is-b .shop-shell {
+  padding: 0 16px 104px;
+}
+
+.b-intro {
+  padding: 12px 0 8px;
+}
+
+.b-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.b-tagline {
+  margin: 2px 0 0;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+
+.b-promise {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+/* Search stays in reach while the goods scroll under it. */
+.b-searchbar {
+  position: sticky;
+  top: 55px;
+  z-index: 15;
+  padding: 6px 0 8px;
+  background: var(--bg);
+}
+
+.b-searchbar .searchbox {
+  height: var(--shop-control);
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--text-2);
+}
+
+.b-searchbar .searchbox input {
+  height: 100%;
+  font-size: 16px;
+}
+
+.b-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.b-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.b-chip {
+  flex: none;
+  height: var(--shop-control);
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.b-chip.on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+
+/* A's front-page blocks step aside in B. */
+.shop-page.is-b .shop-hero,
+.shop-page.is-b .shop-toolbar,
+.shop-page.is-b .ask-card {
+  display: none;
+}
+
+/* The goods: photograph first, no card, no frame. */
+.shop-page.is-b .product-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 12px;
+}
+
+.shop-page.is-b .product-card {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.shop-page.is-b .product-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: transparent;
+}
+
+.shop-page.is-b .product-photo-button {
+  display: block;
+  width: 100%;
+}
+
+.shop-page.is-b .product-photo {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+}
+
+.shop-page.is-b .product-cat,
+.shop-page.is-b .product-desc,
+.shop-page.is-b .rating-line {
+  display: none;
+}
+
+.shop-page.is-b .product-body {
+  padding: 0;
+}
+
+.shop-page.is-b .product-name {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.shop-page.is-b .product-foot {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+}
+
+.shop-page.is-b .product-price b {
+  font-size: 15px;
+}
+
+.shop-page.is-b .product-add {
+  width: var(--shop-control);
+  min-width: var(--shop-control);
+  height: var(--shop-control);
+  padding: 0;
+  border-radius: 50%;
+  gap: 0;
+  font-size: 0;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+
+.shop-page.is-b .product-add:hover:not(:disabled) {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+
+/* The assistant is a pill until it is wanted. */
+.b-assist {
+  position: fixed;
+  inset-block-end: 92px;
+  inset-inline-start: 16px;
+  z-index: 25;
+  height: var(--shop-control);
+  padding: 0 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-13);
+  font-weight: 650;
+  box-shadow: 0 10px 26px rgba(23, 19, 16, 0.14);
+}
+
+.b-ask {
+  position: fixed;
+  inset-block-end: 92px;
+  inset-inline: 12px;
+  z-index: 26;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(23, 19, 16, 0.18);
+}
+
+.b-ask .input {
+  flex: 1 1 140px;
+  min-width: 0;
+  height: var(--shop-control);
+}
+
+.b-ask .btn {
+  height: var(--shop-control);
+  border-radius: 12px;
+}
+
+.b-ask .b-ask-close {
+  width: var(--shop-control);
+  height: var(--shop-control);
+}
+
+.b-ask-answer {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* The cart is always in reach, and says what it holds. */
+.b-cartbar {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: 30;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.b-cartbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--fs-14);
+  font-weight: 650;
+}
+
+.b-cartbar-btn:disabled {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.b-cartbar-btn b {
+  font-family: var(--mono);
+  font-size: var(--fs-14);
+}
+
+.b-intro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.b-intro-row .b-promise {
+  margin: 0;
+}
+
+/* The way into an account, quiet but still a full thumb. */
+.b-account {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--shop-control);
+  padding-inline-start: 8px;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 821px) {
+  /* Wide screens: the shelf reads across, and the header cart is enough. */
+  .shop-page.is-b .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .shop-page.is-b .b-cartbar {
+    display: none;
+  }
+
+  .shop-page.is-b .shop-shell {
+    padding-bottom: 40px;
+  }
+}
+
+.b-account {
+  padding: 0 10px;
+  margin-inline-start: 4px;
+}
+
+/* The B header never wraps: the shop, then the controls, on one line. */
+.shop-page.is-b .shop-head-inner {
+  flex-wrap: nowrap;
+  row-gap: 0;
+}
+
+.shop-page.is-b .shop-brand {
+  flex: 0 0 auto;
+}
+
+/* The search sticks exactly under the 59px header, with no sliver between. */
+.shop-page.is-b .b-searchbar {
+  top: 59px;
+}
+
+/* ------------------------------------------------------------
+   The merged direction on the merchant panel and the checkout
+   sheet: the ink brand strip on top, content straight after it,
+   the numbers before the settings, one primary action, 44px
+   controls. Scoped to the merchant shell and the shop page.
+   ------------------------------------------------------------ */
+
+/* The brand strip: the identity's ink, on both themes. */
+.shell .topbar {
+  background: var(--mark-bg);
+  border-bottom: 0;
+  color: var(--mark-ink);
+  height: 56px;
+  padding: 0 12px;
+  gap: 8px;
+}
+
+.shell .topbar .crumbs,
+.shell .topbar .crumbs b {
+  color: var(--mark-ink);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.shell .topbar .crumb-sep {
+  color: rgba(255, 253, 250, 0.45);
+}
+
+.shell .topbar .icon-button {
+  width: var(--shop-control);
+  height: var(--shop-control);
+  color: var(--mark-ink);
+}
+
+.shell .topbar .icon-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--mark-ink);
+}
+
+.shell .topbar .avatar {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--mark-ink);
+}
+
+.shell .topbar .account-name {
+  color: var(--mark-ink);
+}
+
+.shell .topbar .lang-switch {
+  background: rgba(255, 255, 255, 0.14);
+  padding: 0;
+}
+
+.shell .topbar .lang-switch button {
+  min-width: var(--shop-control);
+  min-height: 36px;
+  color: rgba(255, 253, 250, 0.72);
+}
+
+.shell .topbar .lang-switch button[aria-pressed="true"] {
+  background: var(--mark-ink);
+  color: var(--mark-bg);
+}
+
+@media (max-width: 820px) {
+  /* Content first: the title, then the numbers, then the way in. */
+  .shell .page {
+    padding: 12px 12px 88px;
+  }
+
+  .shell .page-head {
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .shell .page-title {
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+
+  .shell .page-sub {
+    font-size: 12.5px;
+  }
+
+  .shell .live-pill {
+    min-height: 32px;
+  }
+
+  .shell .statstrip {
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .shell .stat {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .shell .stat-label {
+    font-size: 12px;
+  }
+
+  .shell .stat-value {
+    font-size: 26px;
+    margin-top: 4px;
+  }
+
+  .shell .shortcuts {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .shell .shortcut {
+    min-height: 68px;
+    border-radius: 14px;
+    padding: 10px 6px;
+  }
+
+  .shell .shortcut-icon {
+    width: var(--shop-control);
+    height: var(--shop-control);
+  }
+
+  .shell .panel {
+    border-radius: 14px;
+    margin-top: 12px;
+  }
+
+  .shell .tabbar-item {
+    min-height: 52px;
+  }
+}
+
+/* The checkout sheet: a strip, grouped fields, the total always in reach. */
+@media (max-width: 820px) {
+  .shop-page .overlay {
+    padding: 0;
+    align-items: end;
+  }
+
+  .shop-page .cart-dialog {
+    width: 100%;
+    max-width: none;
+    height: 92vh;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
+  }
+
+  .shop-page .cart-head {
+    flex: none;
+    min-height: 56px;
+    padding: 6px 8px 6px 14px;
+    background: var(--mark-bg);
+    color: var(--mark-ink);
+  }
+
+  .shop-page .cart-head h2 {
+    color: var(--mark-ink);
+    font-size: var(--fs-16);
+  }
+
+  .shop-page .cart-head .icon-button {
+    width: var(--shop-control);
+    height: var(--shop-control);
+    color: var(--mark-ink);
+  }
+
+  .shop-page .cart-head .icon-button:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--mark-ink);
+  }
+
+  .shop-page .checkout {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 12px 14px 0;
+  }
+
+  .shop-page .checkout .field-label {
+    font-size: var(--fs-13);
+    color: var(--text-2);
+  }
+
+  .shop-page .checkout .input {
+    height: var(--shop-control);
+    font-size: 16px;
+  }
+
+  .shop-page .checkout .addr-block {
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+
+  .shop-page .checkout .pay-option {
+    min-height: var(--shop-control);
+  }
+
+  .shop-page .checkout .cart-foot {
+    position: sticky;
+    bottom: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px -14px 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .shop-page .checkout .cart-foot .cart-total {
+    order: 1;
+    flex: 1 1 100%;
+    font-size: var(--fs-13);
+  }
+
+  .shop-page .checkout .cart-foot .cart-total b {
+    font-size: var(--fs-20);
+  }
+
+  .shop-page .checkout .cart-foot .btn-quiet {
+    order: 2;
+    height: var(--shop-control);
+    padding: 0 16px;
+  }
+
+  .shop-page .checkout .cart-foot .btn-primary {
+    order: 3;
+    flex: 1 1 auto;
+    height: 48px;
+    font-size: var(--fs-16);
+  }
+}
+
+@media (max-width: 820px) {
+  /* On a phone the strip carries the mark and the shop, and the page title
+     right under it says which section this is. */
+  .shell .topbar .crumbs > span:last-child,
+  .shell .topbar .crumb-sep {
+    display: none;
+  }
+
+  .shell .topbar .crumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .shell .topbar .crumbs b {
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* On the ink strip the lockup and the shop name switch to the reverse mark. */
+.shell .topbar .lockup-ink {
+  display: none;
+}
+
+/* The reverse lockup, but still one script at a time: the language rule at
+   5878 keeps the other one hidden. */
+.shell .topbar .brand-lockup.lockup-reverse {
+  display: none;
+}
+
+[dir="rtl"] .shell .topbar .brand-lockup-ar.lockup-reverse,
+[dir="ltr"] .shell .topbar .brand-lockup-en.lockup-reverse {
+  display: inline-block;
+}
+
+.shell .topbar .crumbs b,
+.shell .topbar .crumbs span,
+.shell .topbar .crumbs a {
+  color: var(--mark-ink);
+}
+
+/* The merged direction: the shelf, with the ink brand strip on top so the
+   shop still has Dokkan's identity the moment it opens. */
+.shop-page.is-b .shop-head {
+  background: var(--mark-bg);
+  border-bottom: 0;
+}
+
+.shop-page.is-b .shop-lockup .lockup-ink {
+  display: none;
+}
+
+.shop-page.is-b .shop-lockup .lockup-reverse {
+  display: inline-block;
+}
+
+.shop-page.is-b .shop-lockup-name {
+  color: var(--mark-ink);
+}
+
+.shop-page.is-b .shop-head .icon-button {
+  color: var(--mark-ink);
+}
+
+.shop-page.is-b .shop-head .icon-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--mark-ink);
+}
+
+.shop-page.is-b .shop-head .lang-switch {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.shop-page.is-b .shop-head .lang-switch button {
+  color: rgba(255, 253, 250, 0.72);
+}
+
+.shop-page.is-b .shop-head .lang-switch button[aria-pressed="true"] {
+  background: var(--mark-ink);
+  color: var(--mark-bg);
+}
+
+.shop-page.is-b .b-cart {
+  background: var(--mark-ink);
+  color: var(--mark-bg);
+}

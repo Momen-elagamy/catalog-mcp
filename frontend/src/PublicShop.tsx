@@ -3,7 +3,7 @@ import { api, getToken, type CouponCheck, type Order, type PublicShop as ShopDat
 import { Photo } from "./art";
 import { applyLang, categoryLabel, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import LangSwitch from "./LangSwitch";
-import { BrandMark, CheckIcon, MoonIcon, PlusIcon, SunIcon, UserIcon, XIcon } from "./icons";
+import { BagIcon, BrandMark, CheckIcon, MoonIcon, PlusIcon, SunIcon, UserIcon, XIcon } from "./icons";
 import { useReveal } from "./reveal";
 import { addressLines, initials, pick } from "./text";
 
@@ -71,6 +71,16 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
   const [cart, setCart] = useState<Line[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  // Two directions for this page, picked by the link. The default (a) is the
+  // shop's own front page; b is the shelf, for a buyer who came to look at
+  // goods: photography first, the catalogue straight away, a cart always in
+  // reach and the assistant folded down to a pill.
+  const [layout] = useState(() =>
+    new URLSearchParams(window.location.search).get("layout") === "a" ? "a" : "b"
+  );
+  const shelf = layout === "b";
+  const [category, setCategory] = useState("all");
+  const [askOpen, setAskOpen] = useState(false);
   // A shop owner may open their own shop page: then the header offers the way
   // back into the dashboard instead of a sign-in they already have.
   const [signedIn] = useState(() => Boolean(getToken()));
@@ -172,9 +182,22 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
       const label = `${product.name_ar || product.name} ${product.name_en || ""} ${product.category_ar || product.category} ${product.category_en || ""}`;
       const hit = !needle || label.toLowerCase().includes(needle);
       const stock = filter === "all" || (filter === "in" ? product.stock > 0 : product.stock <= 0);
-      return hit && stock;
+      const shelfHit =
+        category === "all" ||
+        pick(lang, product.category_ar || product.category, product.category_en) === category;
+      return hit && stock && shelfHit;
     });
-  }, [shop, query, filter]);
+  }, [shop, query, filter, category, lang]);
+
+  // The shelves of the catalogue, in the order the shop listed its products.
+  const categories = useMemo(() => {
+    const seen: string[] = [];
+    (shop?.products ?? []).forEach((product) => {
+      const label = pick(lang, product.category_ar || product.category, product.category_en);
+      if (label && !seen.includes(label)) seen.push(label);
+    });
+    return seen;
+  }, [shop, lang]);
 
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
@@ -298,6 +321,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
     shop.products.find((product) => product.image && product.stock > 0) ??
     shop.products.find((product) => product.image) ??
     null;
+  // The delivery line a buyer reads first: where, how long, how it is paid.
+  const zoneNames = (shop.zones ?? []).map((zone) => pick(lang, zone.name_ar, zone.name_en)).filter(Boolean);
+  const firstZone = (shop.zones ?? [])[0];
+  const deliveryFact = zoneNames.length
+    ? zoneNames.join(` ${t("and")} `)
+    : pick(lang, shop.city_ar || shop.city, shop.city_en);
+  const deliveryWindow = firstZone ? `${firstZone.days_min}–${firstZone.days_max} ${t("zone_days")}` : "";
+  const paymentFact = payOptions.some((option) => option.value === "cod") ? t("pay_cod") : "";
   const heroPicks = featured
     ? [
         featured,
@@ -309,7 +340,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
 
 
   return (
-    <div className="shop-page" dir={lang === "ar" ? "rtl" : "ltr"}>
+    <div className={"shop-page" + (shelf ? " is-b" : "")} dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="shop-head">
         <div className="shop-head-inner">
           <div className="shop-brand">
@@ -338,16 +369,34 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 .join(" · ")}
             </span>
           </div>
+          {shelf ? (
+            /* The shelf header is one line: the shop, then the controls, then
+               the cart, which stays filled because it is the way back to what
+               the buyer picked. */
+            <div className="shop-head-actions">
+              <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
+                {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+              </button>
+              <LangSwitch lang={lang} onChange={onLang} />
+              <button
+                className={"b-cart" + (pulse ? " is-bumped" : "")}
+                onClick={() => setCartOpen(true)}
+                aria-label={t("cart")}
+              >
+                <BagIcon size={19} />
+                {count > 0 && (
+                  <span className="b-cart-count" key={count}>
+                    {count}
+                  </span>
+                )}
+              </button>
+            </div>
+          ) : (
+          <>
+          {/* The cart is the one filled control in the header, because adding
+              a product is what this page is for. Sign-in, theme and language
+              keep their place on a second, quieter line. */}
           <div className="shop-head-actions">
-            <a className="head-auth" href={signedIn ? "/" : "/?signin=1"}>
-              <UserIcon size={15} />
-              <span className="head-auth-long">
-                {signedIn ? t("head_account") : t("head_sign_in")}
-              </span>
-              <span className="head-auth-short">
-                {signedIn ? t("head_account_short") : t("head_sign_in_short")}
-              </span>
-            </a>
             <button
               className={`btn btn-primary cart-button${pulse ? " is-bumped" : ""}`}
               onClick={() => setCartOpen(true)}
@@ -359,11 +408,24 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 </span>
               )}
             </button>
+          </div>
+          <div className="shop-head-util">
+            <a className="head-auth" href={signedIn ? "/" : "/?signin=1"}>
+              <UserIcon size={15} />
+              <span className="head-auth-long">
+                {signedIn ? t("head_account") : t("head_sign_in")}
+              </span>
+              <span className="head-auth-short">
+                {signedIn ? t("head_account_short") : t("head_sign_in_short")}
+              </span>
+            </a>
             <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
               {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
             <LangSwitch lang={lang} onChange={onLang} />
           </div>
+          </>
+          )}
         </div>
       </header>
 
@@ -473,6 +535,56 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
           </section>
         ) : (
           <>
+            {shelf && (
+              <>
+                <section className="b-intro">
+                  <h1 className="b-name">{pick(lang, shop.name_ar || shop.name, shop.name_en)}</h1>
+                  <p className="b-tagline">
+                    {pick(lang, shop.tagline_ar || shop.tagline, shop.tagline_en) || t("shop_eyebrow_neutral")}
+                  </p>
+                  <div className="b-intro-row">
+                    <p className="b-promise">
+                      {[deliveryFact, deliveryWindow, paymentFact].filter(Boolean).join(" · ")}
+                    </p>
+                    <a className="b-account" href={signedIn ? "/" : "/?signin=1"}>
+                      {signedIn ? t("head_account_short") : t("head_sign_in_short")}
+                    </a>
+                  </div>
+                </section>
+                <div className="b-searchbar">
+                  <label className="searchbox">
+                    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                      <path d="M20 20l-4-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                    </svg>
+                    <input
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder={t("search_products")}
+                      type="search"
+                    />
+                  </label>
+                </div>
+                <div className="b-chips" role="group" aria-label={t("filter_products")}>
+                  <button
+                    className={"b-chip" + (category === "all" ? " on" : "")}
+                    onClick={() => setCategory("all")}
+                  >
+                    {t("all")}
+                  </button>
+                  {categories.map((name) => (
+                    <button
+                      key={name}
+                      className={"b-chip" + (category === name ? " on" : "")}
+                      onClick={() => setCategory(name)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
             <section className={"shop-hero" + (heroPicks.length ? "" : " is-bare")} data-reveal>
               <div className="shop-hero-copy" data-reveal>
                 {/* The eyebrow is the shop's own line when it wrote one; the
@@ -498,9 +610,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 <h1 className="shop-hero-title" dir="auto">
                   {pick(lang, shop.name_ar || shop.name, shop.name_en)}
                 </h1>
-                {pick(lang, shop.policy, shop.policy_en) && (
-                  <p className="shop-hero-sub">{pick(lang, shop.policy, shop.policy_en)}</p>
-                )}
+                {/* What a stranger checks before shopping, one line, every
+                    value from the shop's own record. The full policy stays
+                    further down instead of filling the first screen. */}
+                <ul className="shop-hero-facts">
+                  <li>{deliveryFact}</li>
+                  {deliveryWindow && <li>{deliveryWindow}</li>}
+                  {paymentFact && <li>{paymentFact}</li>}
+                </ul>
                 <div className="shop-hero-actions">
                   {!isEmptyShop && (
                     <a className="btn btn-primary shop-hero-cta" href="#products">
@@ -508,14 +625,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                     </a>
                   )}
                   {wa && (
-                    <a className="shop-hero-link" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">
+                    <a className="btn shop-hero-wa" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">
                       {t("contact_shop")}
                     </a>
                   )}
-                  <a className="shop-hero-link shop-hero-demo" href={`/shops/${slug}/whatsapp`}>
-                    {t("wa_demo_link")}
-                    <span className="chip chip-demo">{t("demo_chip")}</span>
-                  </a>
                 </div>
               </div>
               <div className="shop-hero-art" aria-hidden="true">
@@ -564,27 +677,6 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
               )}
             </section>
 
-            {!isEmptyShop && (
-            <section className="ask-card" data-reveal>
-              <label className="ask-label">{t("ask_shop")}</label>
-              <div className="ask-row">
-                <input
-                  className="input"
-                  value={question}
-                  onChange={(event) => setQuestion(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") ask();
-                  }}
-                  placeholder={lang === "ar" ? "مثال: عندك صن بلوك؟" : "Do you have sunscreen?"}
-                />
-                <button className="btn btn-primary" onClick={ask} disabled={asking}>
-                  {asking ? "…" : t("ask")}
-                </button>
-              </div>
-              {answer && <p className="ask-answer">{answer}</p>}
-            </section>
-            )}
-
             {isEmptyShop && (
               <section className="shop-empty" data-reveal>
                 <span className="shop-empty-mark" aria-hidden="true">
@@ -628,6 +720,31 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 </button>
               </div>
             </div>
+
+            {/* The assistant sits under the products toolbar as a strip, so the
+                page has one search field that looks like search and the AI is
+                a named, secondary way in rather than a second search box. */}
+            {!isEmptyShop && (
+            <section className="ask-card" data-reveal>
+              <div className="ask-row">
+                <span className="ask-badge">{t("assistant")}</span>
+                <input
+                  className="input"
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") ask();
+                  }}
+                  placeholder={lang === "ar" ? "عندك صن بلوك؟" : "Do you have sunscreen?"}
+                  aria-label={t("ask_shop")}
+                />
+                <button className="btn btn-secondary" onClick={ask} disabled={asking}>
+                  {asking ? "…" : t("ask")}
+                </button>
+              </div>
+              {answer && <p className="ask-answer">{answer}</p>}
+            </section>
+            )}
 
             {visible.length === 0 ? (
               <p className="empty-filter">
@@ -735,7 +852,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
         <div className="overlay" role="dialog" aria-modal="true" aria-label={t("cart")}>
           <div className="dialog cart-dialog">
             <div className="cart-head">
-              <h2>{checkout ? t("your_name") : t("cart")}</h2>
+              <h2>{checkout ? t("checkout_title") : t("cart")}</h2>
               <button className="icon-button" onClick={() => setCartOpen(false)} aria-label={t("close")}>
                 <XIcon size={14} />
               </button>
@@ -1109,9 +1226,57 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
         </section>
       )}
 
+      {shelf && !placed && (
+        <>
+          {askOpen ? (
+            <div className="b-ask" role="dialog" aria-label={t("assistant")}>
+              <input
+                className="input"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") ask();
+                }}
+                placeholder={lang === "ar" ? "عندك صن بلوك؟" : "Do you have sunscreen?"}
+                aria-label={t("ask_shop")}
+                autoFocus
+              />
+              <button className="btn btn-primary b-ask-send" onClick={ask} disabled={asking}>
+                {asking ? "…" : t("ask")}
+              </button>
+              <button className="icon-button b-ask-close" onClick={() => setAskOpen(false)} aria-label={t("close")}>
+                <XIcon size={15} />
+              </button>
+              {answer && <p className="ask-answer b-ask-answer">{answer}</p>}
+            </div>
+          ) : (
+            <button className="b-assist" onClick={() => setAskOpen(true)}>
+              {t("assistant")}
+            </button>
+          )}
+          <div className="b-cartbar">
+            <button className="b-cartbar-btn" onClick={() => setCartOpen(true)} disabled={count === 0}>
+              <span>
+                {t("cart")}
+                {count > 0 ? ` · ${count}` : ""}
+              </span>
+              <b>
+                {total} {currencyLabel(shop.currency, lang)}
+              </b>
+            </button>
+          </div>
+        </>
+      )}
+
       <footer className="shop-foot">
-        <span className="shop-foot-text">{t("shop_powered")}</span>
-        <BrandMark size={17} />
+        <span className="shop-foot-brand">
+          <span className="shop-foot-text">{t("shop_powered")}</span>
+          <BrandMark size={17} />
+        </span>
+        <a className="shop-foot-demo" href={`/shops/${slug}/whatsapp`}>
+          {t("wa_demo_link")}
+          <span className="chip chip-demo">{t("demo_chip")}</span>
+        </a>
       </footer>
     </div>
   );

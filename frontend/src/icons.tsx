@@ -129,6 +129,16 @@ export function SendIcon({ size = 18 }: IconProps) {
   );
 }
 
+/** A shopping bag: the way back to what the buyer picked. */
+export function BagIcon({ size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M6.2 8h11.6l-.9 12H7.1L6.2 8z" />
+      <path d="M9.2 8V6.2a2.8 2.8 0 0 1 5.6 0V8" />
+    </svg>
+  );
+}
+
 export function XIcon({ size = 16 }: IconProps) {
   return (
     <svg {...base(size)}>
