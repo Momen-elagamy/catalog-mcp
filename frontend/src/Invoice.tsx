@@ -168,7 +168,7 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
                   : t("pay_cod")}
             {" · "}
             {order.payment_status === "paid" ? t("paid") : t("unpaid")}
-            <b>{t("shipping")}</b>
+            <b>{t("invoice_delivery_area")}</b>
             {pick(lang, order.shipping_area_ar, order.shipping_area_en) || t("invoice_pickup")}
             {order.shipping_days ? ` · ${order.shipping_days} ${t("zone_days")}` : ""}
             {addressLines(lang, order).length > 0 && (
@@ -179,7 +179,7 @@ export default function Invoice({ slug, token, lang }: { slug: string; token: st
             )}
             <b>{t("invoice_status")}</b>
             {t(order.status)}
-            <b>{t("phone")}</b>
+            <b>{t("invoice_customer_phone")}</b>
             <span className="num" dir="ltr">
               {order.buyer_phone}
             </span>

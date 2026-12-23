@@ -784,6 +784,8 @@ export const dict: Dict = {
   invoice_line: { ar: "الإجمالي", en: "Line" },
   invoice_subtotal: { ar: "المنتجات", en: "Items" },
   invoice_shipping: { ar: "التوصيل", en: "Delivery" },
+  invoice_delivery_area: { ar: "منطقة التوصيل", en: "Delivery area" },
+  invoice_customer_phone: { ar: "هاتف العميل", en: "Customer phone" },
   invoice_total: { ar: "الإجمالي المستحق", en: "Total due" },
   invoice_status: { ar: "حالة الطلب", en: "Order status" },
   invoice_pickup: { ar: "استلام من المتجر", en: "Pickup at the shop" },

@@ -178,6 +178,17 @@
   font-weight: 700;
 }
 
+/* Money never breaks across lines: the product name wraps instead, so a
+   reader can still add the column up on a phone. */
+.inv-lines th.num,
+.inv-lines td.num {
+  white-space: nowrap;
+}
+
+.inv-lines td:first-child {
+  overflow-wrap: anywhere;
+}
+
 /* ---------- payment beside the total ---------- */
 
 .inv-bottom {
