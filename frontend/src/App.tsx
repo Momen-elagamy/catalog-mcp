@@ -127,6 +127,18 @@ export default function App() {
     }
   }, []);
 
+  // The admin console is for admins only. A shop owner who opens /admin, or
+  // whose role changes under them, lands on their own dashboard instead of a
+  // screen whose every request would come back forbidden.
+  useEffect(() => {
+    if (!account || account.role === "admin") return;
+    if (tab !== "admin") return;
+    setTab("dashboard");
+    if (/^\/admin/.test(window.location.pathname)) {
+      window.history.replaceState({}, "", "/");
+    }
+  }, [account, tab]);
+
   const [authError, setAuthError] = useState<string | null>(null);
 
   // A sign-in link from a public shop page lands here and opens the panel, and
@@ -503,7 +515,7 @@ export default function App() {
               onSignOut={signOut}
             />
           )}
-          {tab === "admin" && <Admin lang={lang} />}
+          {tab === "admin" && account.role === "admin" && <Admin lang={lang} />}
         </main>
       </div>
 

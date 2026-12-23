@@ -63,7 +63,7 @@ function JsonView({ data }: { data: unknown }) {
 export default function CatalogPage({ shop, lang }: Props) {
   const t = translator(lang);
   const [catalog, setCatalog] = useState<CatalogPayload | null>(null);
-  const [question, setQuestion] = useState("Do you have sunscreen SPF 50?");
+  const [question, setQuestion] = useState(lang === "ar" ? "بكام تونر ماء الورد 200 مل؟" : "Do you have sunscreen SPF 50?");
   const [answer, setAnswer] = useState<{ text: string; result: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const [copied, setCopied] = useState<"catalog" | "mcp" | null>(null);
@@ -158,7 +158,7 @@ export default function CatalogPage({ shop, lang }: Props) {
                 JSON
               </button>
               <button aria-pressed={view === "text"} onClick={() => setView("text")}>
-                Text
+                {lang === "ar" ? "نص" : "Text"}
               </button>
             </div>
           </div>
@@ -185,7 +185,7 @@ export default function CatalogPage({ shop, lang }: Props) {
               </p>
               <p>{pick(lang, catalog.shop.policy, catalog.shop.policy_en)}</p>
               <p>
-                last updated: {new Date(catalog.generated_at).toLocaleString()} · {catalog.product_count} products ·{" "}
+                last updated: {new Date(catalog.generated_at).toLocaleString("en-US")} · {catalog.product_count} products ·{" "}
                 {catalog.in_stock_count} in stock
               </p>
               {catalog.products.map((product) => (

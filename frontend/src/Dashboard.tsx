@@ -533,7 +533,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
           <h1 className="page-title">{t("overview")}</h1>
           <p className="page-sub">
             <span>
-              {t("last")} {data?.window_days ?? 7} {t("days")} · {questions.toLocaleString()} {t("asked")}
+              {t("last")} {data?.window_days ?? 7} {t("days")} · {questions.toLocaleString("en-US")} {t("asked")}
             </span>
             <span className="dot">·</span>
             <span className="small faint">{t("dashboard_title")}</span>
@@ -558,7 +558,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
       <section className="statstrip" data-reveal>
         <div className="stat">
           <span className="stat-label">{t("questions_answered")}</span>
-          <span className="stat-value">{shown.toLocaleString()}</span>
+          <span className="stat-value">{shown.toLocaleString("en-US")}</span>
         </div>
         <div className="stat">
           <span className="stat-label">{t("answer_rate")}</span>
@@ -566,11 +566,11 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
         </div>
         <div className="stat">
           <span className="stat-label">{t("not_stocked")}</span>
-          <span className="stat-value">{shownNoMatch.toLocaleString()}</span>
+          <span className="stat-value">{shownNoMatch.toLocaleString("en-US")}</span>
         </div>
         <div className="stat">
           <span className="stat-label">{t("ran_out")}</span>
-          <span className="stat-value">{shownOut.toLocaleString()}</span>
+          <span className="stat-value">{shownOut.toLocaleString("en-US")}</span>
         </div>
       </section>
 
@@ -580,9 +580,9 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
         <span className="dist-seg is-c" style={{ width: barsIn ? `${outShare}%` : "0%" }} />
       </div>
       <p className="dist-legend">
-        <span><i className="dot-a" /> {t("answered")} {answered.toLocaleString()}</span>
-        <span><i className="dot-b" /> {t("not_stocked")} {(totals?.no_match ?? 0).toLocaleString()}</span>
-        <span><i className="dot-c" /> {t("ran_out")} {(totals?.out_of_stock ?? 0).toLocaleString()}</span>
+        <span><i className="dot-a" /> {t("answered")} {answered.toLocaleString("en-US")}</span>
+        <span><i className="dot-b" /> {t("not_stocked")} {(totals?.no_match ?? 0).toLocaleString("en-US")}</span>
+        <span><i className="dot-c" /> {t("ran_out")} {(totals?.out_of_stock ?? 0).toLocaleString("en-US")}</span>
       </p>
 
       <div className="shortcuts" aria-label={t("shortcuts")}>
@@ -662,7 +662,7 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
         <div className="panel-head">
           <div className="panel-title">{t("activity")}</div>
           <span className="panel-label">
-            {questions.toLocaleString()} {t("asked")} · {data?.window_days ?? 7} {t("days")}
+            {questions.toLocaleString("en-US")} {t("asked")} · {data?.window_days ?? 7} {t("days")}
           </span>
         </div>
         <div className="segmented" role="group" aria-label={t("activity")}>

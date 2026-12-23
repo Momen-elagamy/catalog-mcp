@@ -1337,3 +1337,140 @@ textarea.input {
     max-height: 92vh;
   }
 }
+
+/* The WhatsApp page is a page, not a centred grid: the strip spans it. */
+.wa-page {
+  display: block;
+}
+
+.wa-page .ink-strip {
+  width: 100%;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.wa-page .ink-strip .strip-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.wa-page .ink-strip .chip-demo {
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .wa-page .ink-strip .chip-demo {
+    display: none;
+  }
+
+  .wa-page .ink-strip .wa-back {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
+
+/* Narrow screens: the strip keeps the way back and the two switches only. */
+@media (max-width: 620px) {
+  .wa-page .ink-strip {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .wa-page .ink-strip .strip-title,
+  .wa-page .ink-strip .chip-demo {
+    display: none;
+  }
+
+  .wa-page .ink-strip > svg,
+  .wa-page .ink-strip > .brand,
+  .wa-page .ink-strip > .brand-mark {
+    flex: none;
+  }
+
+  .wa-page .ink-strip .strip-right {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .wa-page .ink-strip .wa-back {
+    padding: 0 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .wa-page .ink-strip .strip-right .lang-switch button,
+  .wa-page .ink-strip .strip-right .seg button {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+}
+
+/* The WhatsApp page is a 470px chat column; its strip belongs to the page. */
+.wa-page .ink-strip {
+  width: 100vw;
+  box-sizing: border-box;
+  margin-inline: calc(50% - 50vw);
+  margin-block: -16px 18px;
+  padding-inline: 14px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+/* At phone width the strip carries the way back and the switches, nothing else. */
+@media (max-width: 620px) {
+  .wa-page .ink-strip {
+    justify-content: space-between;
+    padding-inline: 14px;
+  }
+
+  .wa-page .ink-strip > svg,
+  .wa-page .ink-strip .brand,
+  .wa-page .ink-strip .brand-mark,
+  .wa-page .ink-strip .brand-lockup-wrap {
+    display: none;
+  }
+
+  .wa-page .ink-strip .strip-right {
+    margin-inline-start: 0;
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+}
+
+/* Desktop: the working column stops growing, so a wide screen reads as a
+   layout rather than a stretched phone. */
+@media (min-width: 1100px) {
+  .page {
+    max-width: 1180px;
+    margin-inline: auto;
+  }
+
+  .statstrip {
+    gap: 14px;
+  }
+
+  .statstrip .stat {
+    min-height: 104px;
+  }
+}
+
+/* The invoice is paper. In dark mode the desk around it dims and the sheet
+   stays a sheet, so the printed colours still mean what they mean. */
+[data-theme="dark"] .invoice-page {
+  background: #14120f;
+}
+
+[data-theme="dark"] .invoice-page .invoice {
+  background: #f6f3ee;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark"] .invoice-page .invoice-actions .btn-secondary {
+  background: #211e1a;
+  color: #f2efe9;
+  border-color: #3a3632;
+}
