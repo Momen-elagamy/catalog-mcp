@@ -164,9 +164,11 @@ export default function Account({ account, lang, onUpdated, onSignOut, onBack }:
           </span>
           <div className="account-id">
             <p className="account-name">{name || account.email}</p>
-            <p className="account-email mono" dir="ltr">
-              {account.email}
-            </p>
+            {name && (
+              <p className="account-email mono" dir="ltr">
+                {account.email}
+              </p>
+            )}
             <span className={`chip ${account.is_verified ? "chip-good" : "chip-mute"}`}>
               {account.is_verified ? (ar ? "بريد مُتحقَّق" : "Verified email") : ar ? "بريد غير مُتحقَّق" : "Email not verified"}
             </span>
