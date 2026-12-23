@@ -19,6 +19,7 @@ from app.models import (
     OrderItem,
     OrderNotice,
     Product,
+    Review,
     ShippingZone,
     Shop,
     User,
@@ -564,6 +565,30 @@ def update_order(
     db.commit()
     db.refresh(order)
     return _out(order)
+
+
+@router.delete("/shops/{slug}/orders/{order_id}", status_code=204)
+def delete_order(
+    slug: str,
+    order_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Remove an order the shop no longer wants on record.
+
+    A buyer's name, phone and address live on this row, so a shop owner needs a
+    way to take it down. The lines, events, coupon use, notice and any review go
+    with it; stock is not touched, because cancelling already returned it.
+    """
+    shop = get_owned_shop(slug, db, user)
+    order = db.get(Order, order_id)
+    if order is None or order.shop_id != shop.id:
+        raise HTTPException(status_code=404, detail="No such order")
+    for model in (OrderEvent, OrderItem, OrderCoupon, OrderNotice, Review):
+        db.query(model).filter(model.order_id == order.id).delete(synchronize_session=False)
+    db.delete(order)
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.post("/public/shops/{slug}/orders/{token}/proof", response_model=OrderOut)
