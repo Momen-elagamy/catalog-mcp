@@ -316,7 +316,7 @@ export default function App() {
   // Anything else is a path the app does not know: say so, do not fall through
   // to the landing page as if the link had worked.
   const pathname = window.location.pathname;
-  if (pathname !== "/" && pathname !== "") {
+  if (pathname !== "/" && pathname !== "" && !/^\/admin(\/.*)?\/?$/.test(pathname)) {
     return (
       <NotFound
         lang={lang}
