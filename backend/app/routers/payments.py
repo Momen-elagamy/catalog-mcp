@@ -1,5 +1,8 @@
 """What the checkout may offer, and the provider's confirmation callback."""
 
+import logging
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -7,6 +10,8 @@ from sqlalchemy.orm import Session
 from app import payments
 from app.db import get_db
 from app.models import Order, Shop
+
+log = logging.getLogger("catalog.payments")
 
 router = APIRouter(tags=["payments"])
 
@@ -49,6 +54,22 @@ async def paymob_webhook(request: Request, db: Session = Depends(get_db)) -> dic
     if not paid:
         order.payment_status = "failed"
     elif order.payment_status != "paid":
+        # The callback has to describe this order's money: a valid signature over
+        # a different amount is a payment for something else.
+        paid_cents = obj.get("amount_cents")
+        expected = int(Decimal(order.total) * 100)
+        try:
+            matches_amount = int(paid_cents) == expected
+        except (TypeError, ValueError):
+            matches_amount = False
+        if not matches_amount:
+            log.warning(
+                "paymob callback for order %s said %s cents, order total is %s",
+                order.id,
+                paid_cents,
+                expected,
+            )
+            return {"ok": True, "ignored": "amount_mismatch"}
         # A repeated callback must not push a paid order back through the states.
         order.payment_status = "paid"
         order.payment_reference = str(obj.get("id", ""))[:80] or order.payment_reference

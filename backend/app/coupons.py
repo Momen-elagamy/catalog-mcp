@@ -7,6 +7,7 @@ applies and what it takes off: the buyer's screen shows the answer it is given.
 
 from __future__ import annotations
 
+import secrets
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -92,10 +93,14 @@ def resolve(db: Session, shop_id: int, code: str | None, subtotal: Decimal) -> t
 
 
 def new_code(db: Session, shop_id: int) -> str:
-    """A short readable code, checked against the shop's own codes."""
+    """A short readable code, drawn at random and checked against the shop's own.
+
+    The candidate must not be derivable: a code that is the same in every shop
+    is a code anyone can try.
+    """
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     for _ in range(20):
-        candidate = "".join(alphabet[(i * 7 + len(alphabet)) % len(alphabet)] for i in range(6))
+        candidate = "".join(secrets.choice(alphabet) for _ in range(6))
         if db.scalar(select(func.count(Coupon.id)).where(Coupon.shop_id == shop_id, Coupon.code == candidate)) == 0:
             return candidate
     return ""

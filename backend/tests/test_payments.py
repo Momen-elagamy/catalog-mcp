@@ -119,9 +119,11 @@ def _seen(client, auth, order_id: int) -> dict:
     return next(order for order in orders if order["id"] == order_id)
 
 
-def _callback(order_id: int, success: bool, transaction_id: int = 5550001) -> dict:
+def _callback(
+    order_id: int, success: bool, transaction_id: int = 5550001, amount_cents: int = 20000
+) -> dict:
     obj = {
-        "amount_cents": "20000",
+        "amount_cents": str(amount_cents),
         "created_at": "2026-12-21T00:00:00.000000",
         "currency": "EGP",
         "error_occured": "false",
@@ -178,7 +180,9 @@ def test_paying_sends_the_buyer_to_the_iframe_with_our_order_id(client, stub_pay
 def test_a_signed_callback_marks_the_order_paid(client, stub_paymob, auth):
     order = _order(client)
     client.post(f"/api/public/shops/dokkan/orders/{order['token']}/pay")
-    payload = _callback(order["id"], success=True)
+    # The provider signs the amount it took: it has to be this order's total.
+    cents = int(round(order["total"] * 100))
+    payload = _callback(order["id"], success=True, amount_cents=cents)
     answer = client.post(f"/api/payments/paymob/webhook?hmac={payload['hmac']}", json={"obj": payload["obj"]})
     assert answer.status_code == 200, answer.text
 
@@ -186,6 +190,23 @@ def test_a_signed_callback_marks_the_order_paid(client, stub_paymob, auth):
     assert seen["payment_status"] == "paid"
     assert seen["payment_reference"] == "5550001"
     assert seen["status"] == "preparing"
+
+
+def test_a_callback_for_another_amount_does_not_pay_the_order(client, stub_paymob, auth):
+    """A signature proves who sent it, not that it paid this order."""
+    order = _order(client)
+    cents = int(round(order["total"] * 100)) - 100
+    payload = _callback(order["id"], success=True, amount_cents=cents)
+    answer = client.post(f"/api/payments/paymob/webhook?hmac={payload['hmac']}", json={"obj": payload["obj"]})
+    assert answer.status_code == 200
+    assert answer.json().get("ignored") == "amount_mismatch"
+    seen = _seen(client, auth, order["id"])
+    assert seen["payment_status"] != "paid"
+    # Give the stock back: the suite shares one catalogue.
+    client.post(
+        f"/api/public/shops/dokkan/orders/{order['token']}/cancel",
+        json={"reason": "test cleanup"},
+    )
 
 
 def test_a_callback_with_a_wrong_signature_is_refused(client, stub_paymob, auth):
