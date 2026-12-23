@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, getToken, setToken, type Account, type Shop, type TokenAccount } from "./api";
+import { api, avatarUrl, getToken, setToken, type Account, type Shop, type TokenAccount } from "./api";
 import { applyTheme, readTheme, storedTheme, systemTheme, type Theme } from "./theme";
 import { applyLang, currencyLabel, storeLang, storedLang, translator, type Lang, errorText } from "./i18n";
 import { initials, pick } from "./text";
-import { BrandMark, ChartIcon, CodeIcon, GridIcon, ListIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon } from "./icons";
+import { BrandMark, ChartIcon, CodeIcon, GridIcon, ListIcon, LogOutIcon, MoonIcon, PulseIcon, ShieldIcon, SunIcon, UserIcon } from "./icons";
+import AccountSettings from "./Account";
 import Auth from "./Auth";
 import Invoice from "./Invoice";
 import Catalogue from "./Catalogue";
@@ -21,7 +22,29 @@ import Landing from "./Landing";
 import LangSwitch from "./LangSwitch";
 import { Legal } from "./Legal";
 
-type Tab = "dashboard" | "orders" | "reports" | "catalogue" | "page" | "admin";
+type Tab = "dashboard" | "orders" | "reports" | "catalogue" | "page" | "admin" | "account";
+
+/** The account's photo in the strip, fetched with its own token. */
+function AvatarFace() {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    let made: string | null = null;
+    avatarUrl().then((next) => {
+      if (!live) {
+        if (next) URL.revokeObjectURL(next);
+        return;
+      }
+      made = next;
+      setUrl(next);
+    });
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, []);
+  return url ? <img className="avatar-img" src={url} alt="" /> : null;
+}
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(readTheme);
@@ -303,6 +326,7 @@ export default function App() {
         onLang={chooseLang}
         onSignOut={signOut}
         themeButton={themeButton}
+        onAccount={(next) => setAccount(next)}
       />
     );
   }
@@ -317,6 +341,12 @@ export default function App() {
   if (account?.role === "admin") {
     tabs.push({ key: "admin", label: t("admin"), short: t("admin"), icon: ShieldIcon });
   }
+  const accountTab: { key: Tab; label: string; short: string; icon: (p: { size?: number }) => JSX.Element } = {
+    key: "account",
+    label: lang === "ar" ? "الحساب" : "Account",
+    short: lang === "ar" ? "الحساب" : "Account",
+    icon: UserIcon,
+  };
 
   if (!shop || !account) {
     return (
@@ -330,7 +360,7 @@ export default function App() {
     );
   }
 
-  const active = tabs.find((item) => item.key === tab) ?? tabs[0];
+  const active = tabs.find((item) => item.key === tab) ?? (tab === "account" ? accountTab : tabs[0]);
 
   return (
     <div className="shell">
@@ -380,7 +410,16 @@ export default function App() {
           <a className="btn btn-secondary btn-block" href={`/shops/${shop.slug}`} target="_blank" rel="noreferrer">
             {lang === "ar" ? "صفحة المتجر" : "Public page"}
           </a>
-          <button className="btn btn-secondary btn-block" onClick={signOut}>
+          <button
+            className="btn btn-secondary btn-block"
+            onClick={() => {
+              setTab("account");
+              setSwap((n) => n + 1);
+            }}
+          >
+            <UserIcon size={14} /> {accountTab.label}
+          </button>
+          <button className="btn btn-quiet btn-block" onClick={signOut}>
             <LogOutIcon size={14} /> {t("sign_out")}
           </button>
         </div>
@@ -398,16 +437,33 @@ export default function App() {
           </div>
           <div className="topbar-right">
             <button
-              className="account"
+              className={`account${tab === "account" ? " is-on" : ""}`}
+              onClick={() => {
+                setTab("account");
+                setSwap((n) => n + 1);
+              }}
+              title={lang === "ar" ? "إعدادات الحساب" : "Account settings"}
+              aria-label={lang === "ar" ? "إعدادات الحساب" : "Account settings"}
+              aria-current={tab === "account" ? "page" : undefined}
+            >
+              <span className="avatar">
+                {account.has_avatar ? (
+                  <AvatarFace />
+                ) : (
+                  initials(account.name || pick(lang, shop.name_ar || shop.name, shop.name_en))
+                )}
+              </span>
+              <span className="account-name">{account.name || (account.role === "admin" ? t("admin") : t("owner"))}</span>
+            </button>
+            <button
+              className="icon-button topbar-signout"
               onClick={() => {
                 if (window.confirm(t("sign_out_confirm"))) signOut();
               }}
+              aria-label={t("sign_out")}
               title={t("sign_out")}
             >
-              <span className="avatar">
-                {initials(account.name || pick(lang, shop.name_ar || shop.name, shop.name_en))}
-              </span>
-              <span className="account-name">{account.role === "admin" ? t("admin") : t("owner")}</span>
+              <LogOutIcon size={16} />
             </button>
             {themeButton}
             {langSwitch}
@@ -437,6 +493,14 @@ export default function App() {
                 setTab(next);
                 setSwap((n) => n + 1);
               }}
+            />
+          )}
+          {tab === "account" && (
+            <AccountSettings
+              account={account}
+              lang={lang}
+              onUpdated={(next) => setAccount(next)}
+              onSignOut={signOut}
             />
           )}
           {tab === "admin" && <Admin lang={lang} />}

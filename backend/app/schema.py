@@ -33,6 +33,9 @@ _STATEMENTS = (
         "token_version",
         (
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data BYTEA",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_type VARCHAR(60) NOT NULL DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_updated_at TIMESTAMPTZ",
         ),
     ),
     (

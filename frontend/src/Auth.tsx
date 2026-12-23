@@ -3,6 +3,7 @@ import { api, setToken, type TokenAccount } from "./api";
 import { apiMessage, applyLang, storeLang, storedLang, translator, type Lang } from "./i18n";
 import { BrandMark } from "./icons";
 import LangSwitch from "./LangSwitch";
+import PasswordField from "./PasswordField";
 
 /** Google's own four-colour G, inline so nothing is fetched from a third
  *  party and no icon font has to load before the button reads right. */
@@ -154,18 +155,29 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
   }
 
   return (
-    <div className="auth">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <BrandMark size={22} />
-          <span className="brand-name">
-            {t("brand")}
-          </span>
-          <span className="auth-theme">
-            <LangSwitch lang={lang} onChange={chooseLang} />
-            {themeButton}
-          </span>
+    <div className="auth-screen">
+      <header className="ink-strip">
+        <BrandMark size={18} />
+          <div className="strip-right">
+          <LangSwitch lang={lang} onChange={chooseLang} />
+          {themeButton}
         </div>
+      </header>
+
+      <main className="auth-main">
+      <div className="auth-card">
+        {mode === "signin" && (
+          <>
+            <h1 className="auth-title">
+              {lang === "ar" ? "محلك، مقروء لكل مساعد ذكي." : "Your shop, readable by every AI assistant."}
+            </h1>
+            <p className="auth-sub">
+              {lang === "ar"
+                ? "كتالوج واحد: صفحة يقرأها الناس، وملف يقرأه كل مساعد ذكي، وسجل بكل ما يسأل عنه المشتري."
+                : "One catalogue: a page people read, a machine file any assistant can query, and a record of what buyers ask for."}
+            </p>
+          </>
+        )}
 
         {(mode === "signin" || mode === "signup") && (
           <div className="auth-tabs" role="group" aria-label={t("sign_in")}>
@@ -198,23 +210,19 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
 
         {mode === "signin" && (
           <>
-            <h1 className="auth-title">
-              {lang === "ar" ? "محلك، مقروء لكل مساعد ذكي." : "Your shop, readable by every AI assistant."}
-            </h1>
-            <p className="auth-sub">
-              {lang === "ar"
-                ? "كتالوج واحد: صفحة يقرأها الناس، وملف يقرأه كل مساعد ذكي، وسجل بكل ما يسأل عنه المشتري."
-                : "One catalogue: a page people read, a machine file any assistant can query, and a record of what buyers ask for."}
-            </p>
             <form className="form" onSubmit={submitSignIn}>
               <label className="field">
                 <span className="field-label">{t("email")}</span>
                 <input className="input" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" inputMode="email" />
               </label>
-              <label className="field">
-                <span className="field-label">{t("password")}</span>
-                <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
-              </label>
+              <PasswordField
+                label={t("password")}
+                value={password}
+                onChange={setPassword}
+                autoComplete="current-password"
+                showLabel={lang === "ar" ? "إظهار كلمة المرور" : "Show password"}
+                hideLabel={lang === "ar" ? "إخفاء كلمة المرور" : "Hide password"}
+              />
               {errorText && <p className="toast toast-error">{errorText}</p>}
               {notice && <p className="toast toast-ok">{notice}</p>}
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
@@ -232,6 +240,17 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 <span>{t("password")}</span>
                 <b>demo1234</b>
               </p>
+              <button
+                type="button"
+                className="btn btn-secondary btn-block auth-demo-fill"
+                onClick={() => {
+                  setEmail("demo@catalog.dev");
+                  setPassword("demo1234");
+                  setError(null);
+                }}
+              >
+                {lang === "ar" ? "املأ بيانات الحساب التجريبي" : "Fill in the demo account"}
+              </button>
             </div>
 
             <div className="auth-or" aria-hidden="true">
@@ -261,6 +280,12 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
 
         {mode === "signup" && (
           <>
+            <h1 className="auth-title">{lang === "ar" ? "أنشئ حسابك." : "Create your account."}</h1>
+            <p className="auth-sub">
+              {lang === "ar"
+                ? "حساب للمتجر يفتح كتالوجًا وصفحة، أو حساب مشترٍ يتابع طلباته في مكان واحد."
+                : "A shop account opens a catalogue and a page; a buyer account follows its orders in one place."}
+            </p>
             <div className="auth-types" role="group" aria-label={t("account_type_label")}>
               <button
                 type="button"
@@ -296,10 +321,15 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 <span className="field-label">{t("email")}</span>
                 <input className="input" value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
               </label>
-              <label className="field">
-                <span className="field-label">{t("password")}</span>
-                <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
-              </label>
+              <PasswordField
+                label={t("password")}
+                value={password}
+                onChange={setPassword}
+                autoComplete="new-password"
+                hint={lang === "ar" ? "٨ أحرف على الأقل." : "At least 8 characters."}
+                showLabel={lang === "ar" ? "إظهار كلمة المرور" : "Show password"}
+                hideLabel={lang === "ar" ? "إخفاء كلمة المرور" : "Hide password"}
+              />
               {errorText && <p className="toast toast-error">{errorText}</p>}
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
                 {busy ? "…" : t("sign_up")}
@@ -318,10 +348,14 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
                 <input className="input code-input" value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" />
               </label>
               {mode === "reset" && (
-                <label className="field">
-                  <span className="field-label">{t("password")}</span>
-                  <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
-                </label>
+                <PasswordField
+                  label={t("password")}
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="new-password"
+                  showLabel={lang === "ar" ? "إظهار كلمة المرور" : "Show password"}
+                  hideLabel={lang === "ar" ? "إخفاء كلمة المرور" : "Hide password"}
+                />
               )}
               {errorText && <p className="toast toast-error">{errorText}</p>}
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy || code.trim().length < 4}>
@@ -372,6 +406,7 @@ export default function Auth({ onSignedIn, initialError, themeButton }: Props) {
         )}
 
       </div>
+      </main>
     </div>
   );
 }

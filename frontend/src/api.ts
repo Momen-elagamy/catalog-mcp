@@ -148,6 +148,9 @@ export type Account = {
   role: "owner" | "admin" | "buyer";
   is_verified: boolean;
   shop_slug: string | null;
+  /** The photo this account uploaded, if any. */
+  has_avatar?: boolean;
+  avatar_updated_at?: string | null;
 };
 
 export type TokenAccount = {
@@ -419,6 +422,22 @@ export async function downloadFile(path: string, fallbackName: string): Promise<
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+/** The signed-in account's photo as a local object URL.
+ *
+ *  The photo is behind the account's own token, so it is fetched with the
+ *  Authorization header and handed to the page as a blob URL: an <img src>
+ *  cannot carry the header, and a public URL would be somebody else's photo to
+ *  guess at.
+ */
+export async function avatarUrl(): Promise<string | null> {
+  const token = getToken();
+  if (!token) return null;
+  const response = await fetch("/api/account/avatar", { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) return null;
+  const blob = await response.blob();
+  return URL.createObjectURL(blob);
+}
+
 export const api = {
   login: (email: string, password: string) =>
     request<TokenAccount>("/api/auth/token", {
@@ -445,7 +464,21 @@ export const api = {
       body: JSON.stringify({ email, code, password }),
     }),
   me: () => request<Account>("/api/auth/me"),
+  account: () => request<Account>("/api/account"),
   accountOrders: () => request<BuyerOrder[]>("/api/account/orders"),
+  updateProfile: (name: string) =>
+    request<Account>("/api/account", { method: "PATCH", body: JSON.stringify({ name }) }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<TokenAccount>("/api/account/password", {
+      method: "POST",
+      body: JSON.stringify({ current_password, new_password }),
+    }),
+  uploadAvatar: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<Account>("/api/account/avatar", { method: "POST", body });
+  },
+  removeAvatar: () => request<Account>("/api/account/avatar", { method: "DELETE" }),
   googleStart: () => request<{ configured: boolean; url: string | null }>("/api/auth/google/start"),
   stats: () => request<{ shops: number; products: number; orders: number; answers: number }>(`/api/public/stats`),
   publicShop: (slug: string) => request<PublicShop>(`/api/public/shops/${slug}`),

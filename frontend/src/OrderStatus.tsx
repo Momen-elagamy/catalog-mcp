@@ -29,6 +29,7 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
   const [reviewable, setReviewable] = useState<Reviewable[]>([]);
   const [reviewDraft, setReviewDraft] = useState<Record<number, { rating: number; body: string }>>({});
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [proofBusy, setProofBusy] = useState(false);
   const [reviewNote, setReviewNote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,11 +75,12 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
 
   return (
     <div className="track-page">
-      <header className="buyer-head">
-        <a className="buyer-brand" href="/" aria-label={t("brand")}>
-          <BrandMark size={20} />
+      <header className="ink-strip">
+        <a className="strip-brand" href="/" aria-label={t("brand")}>
+          <BrandMark size={18} />
         </a>
-        <div className="shop-head-actions">
+          <span className="strip-title">{t("order_status")}</span>
+        <div className="strip-right">
           <LangSwitch lang={lang} onChange={onLang} />
           <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
             {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
@@ -89,7 +91,7 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
       <div className="shop-shell">
       <section className="panel track-panel">
         <div className="track-invoice no-print">
-          <a className="btn btn-secondary btn-block" href={`/shops/${slug}/order/${token}/invoice`}>
+          <a className="btn btn-secondary" href={`/shops/${slug}/order/${token}/invoice`}>
             {t("invoice_open")}
           </a>
         </div>
@@ -163,27 +165,35 @@ export default function OrderStatusPage({ slug, token, lang, onLang, theme, onTo
               order.payment_status !== "paid" && (
                 <div className="proof-box">
                   {order.has_proof ? (
-                    <p className="faint small">{t("proof_sent")}</p>
+                    <p className="proof-note is-ok">{t("proof_sent")}</p>
                   ) : (
                     <>
-                      <p className="faint small">{t("upload_proof")}</p>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={async (event) => {
-                          const file = event.target.files?.[0];
-                          event.target.value = "";
-                          if (!file) return;
-                          try {
-                            await api.uploadProof(slug, token, file);
-                            // The proof upload answers with the order itself; the
-                            // page needs the status shape, so read it back.
-                            setOrder(await api.orderStatus(slug, token));
-                          } catch {
-                            /* the poll will show the current state */
-                          }
-                        }}
-                      />
+                      <p className="proof-note">{t("upload_proof")}</p>
+                      <label className="btn btn-primary proof-pick">
+                        {proofBusy ? "…" : lang === "ar" ? "ارفع صورة التحويل" : "Upload the transfer proof"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          hidden
+                          disabled={proofBusy}
+                          onChange={async (event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            if (!file) return;
+                            setProofBusy(true);
+                            try {
+                              await api.uploadProof(slug, token, file);
+                              // The proof upload answers with the order itself; the
+                              // page needs the status shape, so read it back.
+                              setOrder(await api.orderStatus(slug, token));
+                            } catch {
+                              /* the poll will show the current state */
+                            } finally {
+                              setProofBusy(false);
+                            }
+                          }}
+                        />
+                      </label>
                     </>
                   )}
                 </div>

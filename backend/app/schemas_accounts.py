@@ -95,6 +95,22 @@ class MeOut(BaseModel):
     role: str
     is_verified: bool
     shop_slug: str | None = None
+    # The photo the account uploaded, if any, and when it last changed.
+    has_avatar: bool = False
+    avatar_updated_at: datetime | None = None
+
+
+class ProfileIn(BaseModel):
+    """The one thing an account can change about itself besides its password."""
+
+    name: str = Field(min_length=1, max_length=120)
+
+
+class PasswordIn(BaseModel):
+    """Changing a password means knowing the current one."""
+
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
 
 
 class BuyerOrderOut(BaseModel):

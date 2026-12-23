@@ -160,11 +160,35 @@ export default function Orders({ shop, lang }: Props) {
     return base;
   }, [orders]);
 
+  const [pulling, setPulling] = useState(false);
+  async function refresh() {
+    setPulling(true);
+    try {
+      setOrders(await api.orders(shop.slug));
+    } catch {
+      /* the poll will catch up */
+    } finally {
+      setPulling(false);
+    }
+  }
+
   const rows = (orders ?? []).filter((order) => filter === "all" || order.status === filter);
   const currency = currencyLabel(shop.currency, lang);
 
   return (
     <section className="orderbook" aria-label={t("orders")}>
+      <header className="page-head">
+        <div>
+          <h1>{t("orders")}</h1>
+          <p className="lede">{t("orders_lede")}</p>
+        </div>
+        <div className="page-actions">
+          <button className="btn btn-secondary" onClick={refresh} disabled={pulling} aria-live="polite">
+            {pulling ? "…" : t("refresh")}
+          </button>
+        </div>
+      </header>
+
       <div className="ob-filters" role="group" aria-label={t("orders")}>
         {FILTERS.map((key) => (
           <button
@@ -182,7 +206,14 @@ export default function Orders({ shop, lang }: Props) {
       {orders === null ? (
         <p className="muted small">{t("loading")}</p>
       ) : rows.length === 0 ? (
-        <p className="empty ob-empty">{t("no_orders")}</p>
+        <div className="empty-state">
+          <span className="empty-mark" aria-hidden="true">▤</span>
+          <p className="empty-title">{t("no_orders")}</p>
+          <p className="empty-copy">{t("orders_empty_copy")}</p>
+          <a className="btn btn-primary" href={`/shops/${shop.slug}`} target="_blank" rel="noreferrer">
+            {t("open_shop_page")}
+          </a>
+        </div>
       ) : (
         <div className="ob-list">
           {rows.map((order) => {

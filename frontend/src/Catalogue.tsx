@@ -405,7 +405,9 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
           </p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-secondary" onClick={() => setPasteOpen(true)}>
+          {/* The catalogue's one job: get the shop's list in. Pasting is the
+              shortest way there, so it is the filled button. */}
+          <button className="btn btn-primary" onClick={() => setPasteOpen(true)}>
             {lang === "ar" ? "لصق قائمة" : "Paste list"}
           </button>
           <button className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
@@ -422,14 +424,8 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
               event.target.value = "";
             }}
           />
-          <button className="btn btn-primary" onClick={publish} disabled={publishing}>
-            {publishLabel}
-          </button>
         </div>
       </div>
-
-      <Discounts shop={shop} lang={lang} />
-      <Coupons shop={shop} lang={lang} />
 
       <div className="toolbar">
         <label className="searchbox">
@@ -456,6 +452,9 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
             {t("only_out")} <b>{outOfStock}</b>
           </button>
         </div>
+        <button className="btn btn-quiet catalogue-publish" onClick={publish} disabled={publishing}>
+          {publishLabel}
+        </button>
       </div>
 
       {selected.length > 0 && (
@@ -789,6 +788,9 @@ export default function Catalogue({ shop, lang, onPublished, onChanged }: Props)
           </div>
         )}
       </section>
+
+      <Discounts shop={shop} lang={lang} />
+      <Coupons shop={shop} lang={lang} />
 
       {notice && (
         <p className="toast toast-ok" role="status">

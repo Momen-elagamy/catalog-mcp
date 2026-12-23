@@ -29,9 +29,18 @@ class User(Base):
     # at the next request instead of living out its full lifetime.
     token_version: Mapped[int] = mapped_column(Integer, default=0)
     google_sub: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # The account's own photo, kept in the row the same way a product's photo
+    # is, with the type the bytes proved rather than the one the browser sent.
+    avatar_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    avatar_type: Mapped[str] = mapped_column(String(60), default="")
+    avatar_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     shops: Mapped[list["Shop"]] = relationship(back_populates="owner")
+
+    @property
+    def has_avatar(self) -> bool:
+        return bool(self.avatar_data)
 
 
 class RateHit(Base):

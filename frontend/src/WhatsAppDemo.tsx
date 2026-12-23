@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type PublicShop as ShopData } from "./api";
 import { currencyLabel, errorText, translator, type Lang } from "./i18n";
-import { MoonIcon, SendIcon, SunIcon } from "./icons";
+import { BrandMark, MoonIcon, SendIcon, SunIcon } from "./icons";
 import LangSwitch from "./LangSwitch";
 import { initials, pick } from "./text";
 
@@ -108,24 +108,20 @@ export default function WhatsAppDemo({ slug, lang, onLang, theme, onToggleTheme 
 
   return (
     <div className="wa-page">
-      <header className="wa-top">
-        <a className="wa-back" href={`/shops/${slug}`}>
-          {t("wa_demo_back")}
-        </a>
-        <div className="wa-top-right">
+      <header className="ink-strip">
+        <BrandMark size={18} />
+        <span className="strip-title">{t("wa_demo_title")}</span>
+        <span className="chip chip-demo">{t("demo_chip")}</span>
+        <div className="strip-right">
+          <a className="btn btn-quiet wa-back" href={`/shops/${slug}`}>
+            {t("wa_demo_back")}
+          </a>
           <button className="icon-button" onClick={onToggleTheme} aria-label={t("theme")}>
             {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
           </button>
           <LangSwitch lang={lang} onChange={onLang} />
         </div>
       </header>
-
-      <div className="wa-head">
-        <p className="wa-title">
-          {t("wa_demo_title")}
-          <span className="chip chip-demo">{t("demo_chip")}</span>
-        </p>
-      </div>
 
       <p className="wa-banner">{t("wa_demo_banner")}</p>
 
