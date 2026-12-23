@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.events import hub
 from app.models import Shop, User
-from app.security import decode_token
+from app.security import decode_claims
 
 router = APIRouter(tags=["live"])
 
@@ -22,12 +22,15 @@ async def dashboard_socket(websocket: WebSocket, slug: str, token: str = "") -> 
         # Serverless deployment: the dashboard polls /api/shops/{slug}/dashboard.
         await websocket.close(code=4003)
         return
-    email = decode_token(token) if token else None
+    claims = decode_claims(token) if token else None
+    email = claims.get("sub") if claims else None
     db = SessionLocal()
     try:
         shop = db.scalar(select(Shop).where(Shop.slug == slug))
         user = db.scalar(select(User).where(User.email == email)) if email else None
-        if shop is None or user is None or shop.owner_id != user.id:
+        if user is not None and int(claims.get("ver", 0) or 0) != int(user.token_version or 0):
+            user = None
+        if shop is None or user is None or user.is_disabled or shop.owner_id != user.id:
             await websocket.close(code=4401)
             return
     finally:

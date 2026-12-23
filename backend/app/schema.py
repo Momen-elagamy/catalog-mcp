@@ -16,44 +16,72 @@ from app.models import Question
 
 log = logging.getLogger(__name__)
 
+# table -> (column the check looks for, statements that add it)
 _STATEMENTS = (
-    "ALTER TABLE questions ADD COLUMN IF NOT EXISTS query_norm VARCHAR(400) NOT NULL DEFAULT ''",
-    "ALTER TABLE questions ADD COLUMN IF NOT EXISTS ai_label VARCHAR(120) NOT NULL DEFAULT ''",
-    "ALTER TABLE questions ADD COLUMN IF NOT EXISTS ai_confidence DOUBLE PRECISION",
-    "CREATE INDEX IF NOT EXISTS ix_questions_query_norm ON questions (query_norm)",
+    (
+        "questions",
+        "query_norm",
+        (
+            "ALTER TABLE questions ADD COLUMN IF NOT EXISTS query_norm VARCHAR(400) NOT NULL DEFAULT ''",
+            "ALTER TABLE questions ADD COLUMN IF NOT EXISTS ai_label VARCHAR(120) NOT NULL DEFAULT ''",
+            "ALTER TABLE questions ADD COLUMN IF NOT EXISTS ai_confidence DOUBLE PRECISION",
+            "CREATE INDEX IF NOT EXISTS ix_questions_query_norm ON questions (query_norm)",
+        ),
+    ),
+    (
+        "users",
+        "token_version",
+        (
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0",
+        ),
+    ),
+    (
+        "orders",
+        "buyer_user_id",
+        (
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_user_id INTEGER",
+            "CREATE INDEX IF NOT EXISTS ix_orders_buyer_user_id ON orders (buyer_user_id)",
+        ),
+    ),
 )
 
 
-def _missing_columns() -> set[str]:
+def _present_columns() -> dict[str, set[str]]:
     with engine.connect() as conn:
         rows = conn.execute(
             text(
-                "SELECT column_name FROM information_schema.columns "
-                "WHERE table_name = 'questions'"
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_name IN ('questions', 'users', 'orders')"
             )
         ).all()
-    return {row[0] for row in rows}
+    found: dict[str, set[str]] = {}
+    for table, column in rows:
+        found.setdefault(table, set()).add(column)
+    return found
 
 
 def ensure_columns() -> None:
     """Add the columns where the database is older than the model.
 
-    One cheap read decides it: a cold start must not pay for four DDL round
-    trips against a database across the network, every single time.
+    One cheap read decides it: a cold start must not pay for a DDL round trip
+    against a database across the network, every single time.
     """
     try:
-        present = _missing_columns()
+        present = _present_columns()
     except Exception as error:
         log.debug("schema check skipped: %s", error)
         return
-    if not present or {"query_norm", "ai_label", "ai_confidence"} <= present:
+    if not present:
         return
-    for statement in _STATEMENTS:
-        try:
-            with engine.begin() as conn:
-                conn.execute(text(statement))
-        except Exception as error:  # a dialect that cannot spell IF NOT EXISTS
-            log.debug("schema step skipped: %s", error)
+    for table, column, statements in _STATEMENTS:
+        if column in present.get(table, set()):
+            continue
+        for statement in statements:
+            try:
+                with engine.begin() as conn:
+                    conn.execute(text(statement))
+            except Exception as error:  # a dialect that cannot spell IF NOT EXISTS
+                log.debug("schema step skipped: %s", error)
 
 
 def backfill(limit: int = 500) -> int:

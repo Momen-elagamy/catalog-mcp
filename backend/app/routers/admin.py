@@ -74,5 +74,8 @@ def set_disabled(
     if user.id == admin.id:
         raise HTTPException(status_code=400, detail="You cannot switch off your own account")
     user.is_disabled = bool(payload.get("disabled", True))
+    if user.is_disabled:
+        # Every session the account still holds ends here.
+        user.token_version = int(user.token_version or 0) + 1
     db.commit()
     return {"id": user.id, "email": user.email, "disabled": user.is_disabled}
