@@ -141,7 +141,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
                 <i />
                 <i />
               </span>
-              <img src="/shots/dashboard.png" alt={t("shot_dash")} />
+              <img src={lang === "en" ? "/shots/dashboard-en.png" : "/shots/dashboard.png"} alt={t("shot_dash")} />
             </div>
           </div>
           <div className="d-feature-copy">
@@ -175,7 +175,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
             <div className="phone-frame phone-frame-sm">
               <span className="phone-island" aria-hidden="true" />
               <div className="phone-screen">
-                <img src="/shots/order.png" alt={t("shot_order")} />
+                <img src={lang === "en" ? "/shots/order-en.png" : "/shots/order.png"} alt={t("shot_order")} />
               </div>
             </div>
           </div>
