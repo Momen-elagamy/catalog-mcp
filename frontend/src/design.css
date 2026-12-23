@@ -1303,3 +1303,37 @@ textarea.input {
 [dir="rtl"] .track-scooter {
   transform: translate(50%, -50%);
 }
+
+/* The cart sheet fills a phone edge to edge, so its own content carries the
+   side padding the sheet no longer does. */
+@media (max-width: 820px) {
+  .shop-page .cart-dialog > .cart-list,
+  .shop-page .cart-dialog > .cart-foot,
+  .shop-page .cart-dialog > .cart-empty,
+  .shop-page .cart-dialog > p {
+    padding-inline: 14px;
+  }
+
+  .shop-page .cart-dialog > .cart-foot {
+    margin-inline: 0;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shop-page .cart-list li {
+    min-height: 56px;
+  }
+
+  .shop-page .cart-qty button {
+    width: var(--ctl);
+    height: var(--ctl);
+  }
+}
+
+/* A sheet holds what it has: the cart with one line is a short sheet, not a
+   screen of empty white under it. */
+@media (max-width: 820px) {
+  .shop-page .cart-dialog {
+    height: auto;
+    max-height: 92vh;
+  }
+}
