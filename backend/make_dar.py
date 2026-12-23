@@ -4,6 +4,8 @@ The old database held this shop and its owner; that database is unreachable, so
 the shop is recreated here with the same catalogue and photographs, and its own
 owner login. Idempotent: running it twice leaves one shop.
 """
+import os
+import secrets
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -13,7 +15,7 @@ from app.models import Product, ProductImage, ShippingZone, Shop, ShopBranding, 
 from app.security import hash_password
 
 OWNER_EMAIL = "launch.check@example.com"
-OWNER_PASSWORD = "LaunchCheck2026!"
+OWNER_PASSWORD = os.environ.get("DEMO_OWNER_PASSWORD") or secrets.token_urlsafe(18)
 SLUG = "dar-el-enaya"
 
 TAGLINE_AR = "عناية بالبشرة · روتين يومي بسيط"
