@@ -74,3 +74,83 @@ def test_no_code_in_the_response_when_debug_is_off(client, monkeypatch):
     get_settings.cache_clear()
     monkeypatch.setenv("OTP_DEBUG", "true")
     get_settings.cache_clear()
+
+
+def test_the_sign_in_budget_runs_out(client, monkeypatch):
+    """A wordlist against one address stops at the tenth try, not the millionth."""
+    monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
+    get_settings.cache_clear()
+    codes = []
+    for attempt in range(12):
+        codes.append(
+            client.post(
+                "/api/auth/token",
+                json={"email": "budget@example.com", "password": f"wrong-{attempt}"},
+                headers={"x-forwarded-for": "203.0.113.77"},
+            ).status_code
+        )
+    assert codes[-1] == 429
+    assert codes[0] == 401
+    # A different address is not punished for it.
+    other = client.post(
+        "/api/auth/token",
+        json={"email": "budget@example.com", "password": "wrong-again"},
+        headers={"x-forwarded-for": "203.0.113.78"},
+    )
+    assert other.status_code == 401
+    get_settings.cache_clear()
+    monkeypatch.setenv("RATE_LIMIT_ENABLED", "false")
+    get_settings.cache_clear()
+
+
+def test_an_unverified_address_does_not_open_someone_elses_orders(client):
+    """A typed address is a claim; only the account that placed the order sees it."""
+    claimed = client.post(
+        "/api/auth/signup",
+        json={
+            "email": "claims@example.com",
+            "name": "Claims",
+            "password": "Passw0rd!23",
+            "account_type": "buyer",
+        },
+    ).json()
+    assert claimed["access_token"]
+    assert claimed["role"] == "buyer"
+
+    # Whatever the other tests have already sold, this one buys what is left.
+    catalogue = client.get("/api/public/shops/dokkan").json()["products"]
+    pick = max(catalogue, key=lambda row: row["stock"])["id"]
+    body = {
+        "name": "Guest",
+        "phone": "01099887766",
+        "email": "claims@example.com",
+        "lang": "ar",
+        "note": "",
+        "payment_method": "cod",
+        "payment_reference": "",
+        "coupon": "",
+        "governorate": "الدقهلية",
+        "city": "المنصورة",
+        "area": "حي المثال",
+        "street": "شارع المثال",
+        "building": "12",
+        "items": [{"product_id": pick, "quantity": 1}],
+    }
+    guest = client.post("/api/public/shops/dokkan/orders", json=body)
+    assert guest.status_code == 200, guest.text
+
+    headers = {"Authorization": f"Bearer {claimed['access_token']}"}
+    # The address was typed by a stranger, not proven by this account.
+    assert client.get("/api/account/orders", headers=headers).json() == []
+
+    # Signed in, the same person's own order is bound to the account id.
+    mine = client.post("/api/public/shops/dokkan/orders", headers=headers, json=body)
+    assert mine.status_code == 200, mine.text
+    listed = client.get("/api/account/orders", headers=headers).json()
+    assert [row["id"] for row in listed] == [mine.json()["id"]]
+
+    # Give the stock back: the suite shares one catalogue.
+    for token in (guest.json()["token"], mine.json()["token"]):
+        client.post(
+            f"/api/public/shops/dokkan/orders/{token}/cancel", json={"reason": "test cleanup"}
+        )

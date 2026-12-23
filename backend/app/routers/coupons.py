@@ -5,11 +5,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import coupons as rules
+from app.ratelimit import limit as rate_limit
 from app.cart import priced_lines
 from app.db import get_db
 from app.deps import get_current_user, get_owned_shop
@@ -127,8 +128,10 @@ def delete_coupon(
 
 
 @router.post("/public/shops/{slug}/coupon", response_model=CouponCheckOut)
-def check_coupon(slug: str, payload: CouponCheckIn, db: Session = Depends(get_db)) -> CouponCheckOut:
+def check_coupon(slug: str, payload: CouponCheckIn, request: Request, db: Session = Depends(get_db)) -> CouponCheckOut:
     """What this code would take off this cart, worked out here, not on the screen."""
+    # A short code is guessable if it can be tried without cost.
+    rate_limit(request, "coupon-check", 30, 600)
     shop = _shop(db, slug)
     subtotal, _lines = priced_lines(db, shop, payload.items)
     coupon, discount, reason = rules.resolve(db, shop.id, payload.code, subtotal)

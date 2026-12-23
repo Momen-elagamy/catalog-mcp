@@ -1,6 +1,6 @@
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from app.db import get_db
 from app.events import hub
 from app.matching import normalize, search
 from app import question_ai
+from app.ratelimit import limit as rate_limit
 from app.models import Product, ProductImage, Question, Shop
 from app.schemas import AskIn, AskOut
 
@@ -106,8 +107,9 @@ def shop_logo(slug: str, db: Session = Depends(get_db)) -> Response:
 
 
 @router.post("/shops/{slug}/ask", response_model=AskOut)
-async def ask(slug: str, payload: AskIn, db: Session = Depends(get_db)) -> AskOut:
+async def ask(slug: str, payload: AskIn, request: Request, db: Session = Depends(get_db)) -> AskOut:
     """Demo chat: the same matching the MCP tools use, answered in one sentence."""
+    rate_limit(request, "ask", 60, 3600)
     shop = _shop_or_404(db, slug)
     products = list(
         db.scalars(select(Product).where(Product.shop_id == shop.id, Product.active.is_(True))).all()

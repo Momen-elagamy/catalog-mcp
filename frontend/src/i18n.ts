@@ -1002,6 +1002,10 @@ const API_MESSAGES_EXTRA: Record<string, { ar: string; en: string }> = {
     en: "That file is not a supported image. Upload a common image format.",
   },
   logo_too_large: { ar: "حجم الصورة أكبر من ٢ ميجابايت.", en: "That image is larger than 2 MB." },
+  too_many_requests: {
+    ar: "محاولات كتير في وقت قصير. استنى شوية وجرب تاني.",
+    en: "Too many tries in a short time. Wait a little and try again.",
+  },
 };
 
 export function apiMessage(message: string, lang: Lang): string {

@@ -24,10 +24,29 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(16), default="owner")
     is_verified: Mapped[bool] = mapped_column(default=False)
     is_disabled: Mapped[bool] = mapped_column(default=False)
+    # Raised whenever the account's password changes or it is switched off. A
+    # token carries the value it was issued with, so every older session dies
+    # at the next request instead of living out its full lifetime.
+    token_version: Mapped[int] = mapped_column(Integer, default=0)
     google_sub: Mapped[str | None] = mapped_column(String(120), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     shops: Mapped[list["Shop"]] = relationship(back_populates="owner")
+
+
+class RateHit(Base):
+    """One allowed request, kept so the next one can be counted.
+
+    The counter lives in the database because a serverless deployment runs
+    several instances and a cold start forgets anything in memory. Rows are
+    pruned as they age out of their window.
+    """
+
+    __tablename__ = "rate_hits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(200), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
 class OtpCode(Base):
@@ -91,6 +110,10 @@ class Order(Base):
     buyer_phone: Mapped[str] = mapped_column(String(40))
     # Where the order confirmation goes. Empty when the buyer did not leave one.
     buyer_email: Mapped[str] = mapped_column(String(255), default="")
+    # The signed-in account that placed the order, when there was one. This is
+    # what a buyer's own order list is keyed on: an address typed at checkout is
+    # a claim, an account id is proof.
+    buyer_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     note: Mapped[str] = mapped_column(Text, default="")
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     # new | preparing | out_for_delivery | delivered | cancelled

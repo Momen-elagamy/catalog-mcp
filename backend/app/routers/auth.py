@@ -24,6 +24,7 @@ from app.db import get_db
 from app.deps import get_current_user
 from app.models import OtpCode, Shop, User
 from app.otp import generate_code, hash_code, matches, send_code
+from app.ratelimit import limit as rate_limit
 from app.schemas import LoginIn
 from app.schemas_accounts import (
     CodeSentOut,
@@ -126,7 +127,7 @@ def _issue(db: Session, user: User) -> TokenAccountOut:
     # A buyer's account owns no shop, so none is made for it.
     shop = None if user.role == "buyer" else _shop_for(db, user)
     return TokenAccountOut(
-        access_token=create_access_token(user.email),
+        access_token=create_access_token(user.email, user.token_version),
         shop_slug=shop.slug if shop else "",
         email=user.email,
         name=user.name,
@@ -177,13 +178,32 @@ def _check(db: Session, email: str, code: str, purpose: str) -> OtpCode:
     return row
 
 
+def _sent_shape() -> CodeSentOut:
+    """The same answer whatever is true of the address.
+
+    "We sent a code" is the only reply the code endpoints give: whether an
+    address has an account is not something a stranger gets to ask.
+    """
+    settings = get_settings()
+    ready = email_delivery_ready()
+    return CodeSentOut(
+        provider=(settings.otp_provider or "console") if ready else "none",
+        expires_in=settings.otp_ttl_minutes * 60,
+        email_delivery=ready,
+    )
+
+
 @router.post("/signup", response_model=SignupOut)
-def signup(payload: SignupIn, db: Session = Depends(get_db)) -> CodeSentOut:
+def signup(payload: SignupIn, request: Request, db: Session = Depends(get_db)) -> CodeSentOut:
+    rate_limit(request, "signup", 10, 3600)
     email = payload.email.strip().lower()
-    if db.scalar(select(User).where(User.email == email)) is not None:
+    settings = get_settings()
+    existing = db.scalar(select(User).where(User.email == email))
+    if existing is not None:
+        if email_delivery_ready():
+            # Indistinguishable from a real sign-up: a code is "sent" either way.
+            return _sent_shape()
         raise HTTPException(status_code=409, detail="That email already has an account. Sign in instead.")
-    # No role is granted here. The address is only a claim until a code sent to
-    # it comes back, so elevation waits for verify().
     # No role is granted here: an address is a claim, and admin is set by hand
     # on the row. Nothing typed at sign-up can raise an account's privileges.
     is_buyer = payload.account_type == "buyer"
@@ -209,11 +229,13 @@ def signup(payload: SignupIn, db: Session = Depends(get_db)) -> CodeSentOut:
 
 
 @router.post("/verify", response_model=TokenAccountOut)
-def verify(payload: VerifyIn, db: Session = Depends(get_db)) -> TokenAccountOut:
+def verify(payload: VerifyIn, request: Request, db: Session = Depends(get_db)) -> TokenAccountOut:
+    rate_limit(request, "verify", 20, 600)
     email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
-        raise HTTPException(status_code=404, detail="No account with that email")
+        # Same answer as an address with no code outstanding.
+        raise HTTPException(status_code=400, detail="No code was sent to that address")
     _check(db, email, payload.code, "verify")
     user.is_verified = True
     db.commit()
@@ -222,18 +244,22 @@ def verify(payload: VerifyIn, db: Session = Depends(get_db)) -> TokenAccountOut:
 
 
 @router.post("/resend", response_model=CodeSentOut)
-def resend(payload: EmailIn, db: Session = Depends(get_db)) -> CodeSentOut:
+def resend(payload: EmailIn, request: Request, db: Session = Depends(get_db)) -> CodeSentOut:
+    rate_limit(request, "resend", 5, 3600)
     email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
-    if user is None:
-        raise HTTPException(status_code=404, detail="No account with that email")
-    if user.is_verified:
-        raise HTTPException(status_code=400, detail="That account is already verified")
+    if user is None or user.is_verified or not email_delivery_ready():
+        return _sent_shape()
     return _send(db, email, "verify")
 
 
 @router.post("/token", response_model=TokenAccountOut)
-def login(payload: LoginIn, db: Session = Depends(get_db)) -> TokenAccountOut:
+def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)) -> TokenAccountOut:
+    # Two budgets: one per address and email, so a stranger cannot walk a known
+    # address through a wordlist, and one per address alone, which also covers
+    # somebody spraying many accounts from one place.
+    rate_limit(request, "login", 10, 600, key=payload.email)
+    rate_limit(request, "login-ip", 40, 600)
     email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(payload.password, user.password_hash):
@@ -247,27 +273,33 @@ def login(payload: LoginIn, db: Session = Depends(get_db)) -> TokenAccountOut:
 
 
 @router.post("/forgot", response_model=CodeSentOut)
-def forgot(payload: EmailIn, db: Session = Depends(get_db)) -> CodeSentOut:
+def forgot(payload: EmailIn, request: Request, db: Session = Depends(get_db)) -> CodeSentOut:
+    rate_limit(request, "forgot", 5, 3600)
     email = payload.email.strip().lower()
-    if db.scalar(select(User).where(User.email == email)) is None:
-        raise HTTPException(status_code=404, detail="No account with that email")
     if not email_delivery_ready():
+        # Said to everybody, before the address is even looked at.
         raise HTTPException(
             status_code=503,
             detail="Email delivery is not configured on this site yet, so password reset is unavailable. Ask the site owner.",
         )
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        return _sent_shape()
     return _send(db, email, "reset")
 
 
 @router.post("/reset", response_model=TokenAccountOut)
-def reset(payload: ResetIn, db: Session = Depends(get_db)) -> TokenAccountOut:
+def reset(payload: ResetIn, request: Request, db: Session = Depends(get_db)) -> TokenAccountOut:
+    rate_limit(request, "reset", 10, 600)
     email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
-        raise HTTPException(status_code=404, detail="No account with that email")
+        raise HTTPException(status_code=400, detail="No code was sent to that address")
     _check(db, email, payload.code, "reset")
     user.password_hash = hash_password(payload.password)
     user.is_verified = True
+    # A new password ends every session that was opened with the old one.
+    user.token_version = int(user.token_version or 0) + 1
     db.commit()
     db.refresh(user)
     return _issue(db, user)

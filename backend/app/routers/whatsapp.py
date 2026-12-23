@@ -11,7 +11,9 @@ from sqlalchemy.orm import Session
 from app import whatsapp
 from app.config import get_settings
 from app.db import get_db
-from app.models import Order, Shop
+from app.deps import get_current_user, get_owned_shop
+from app.models import Order, Shop, User
+from app.ratelimit import limit as rate_limit
 
 router = APIRouter(prefix="/api/whatsapp", tags=["whatsapp"])
 
@@ -57,15 +59,22 @@ async def inbound(request: Request, db: Session = Depends(get_db)) -> dict:
 
 
 @router.get("/status")
-def status(db: Session = Depends(get_db)) -> dict:
+def status(
+    slug: str = Query(default=""),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
     """What the owner screen shows: is this shop wired to a number yet, and what is missing.
 
     The checklist is the real path from the free test number to a live business
     number on Meta's platform. `owner` items need his business documents or his
     account; `config` items are set on this server and can be done for him.
+
+    Owner-only: the verify token used to be readable by anyone who asked, and
+    the answer described whichever shop happened to be first in the database.
     """
     settings = get_settings()
-    shop = db.query(Shop).first()
+    shop = get_owned_shop(slug, db, user) if slug else db.scalar(select(Shop).where(Shop.owner_id == user.id))
     shop_number_set = bool(shop and shop.whatsapp_phone_id)
     token_set = bool(settings.whatsapp_token)
     cloud = whatsapp.provider() == "cloud"
@@ -115,6 +124,7 @@ def demo_message(
     out through the Cloud API. Any order it creates is a real row in the shop's
     order list, flagged as a demo so neither side mistakes it for a sale.
     """
+    rate_limit(request, "wa-demo", 60, 3600)
     shop = db.scalar(select(Shop).where(Shop.slug == slug))
     if shop is None:
         raise HTTPException(status_code=404, detail="Shop not found")

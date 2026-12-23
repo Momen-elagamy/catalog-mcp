@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import coupons as coupon_rules
 from app.db import get_db
 from app.discounts import active_discount, sale_price
-from app.deps import get_current_user, get_owned_shop
+from app.deps import get_current_user, get_optional_user, get_owned_shop
 from app.models import (
     Order,
     OrderCoupon,
@@ -24,6 +24,8 @@ from app.models import (
     User,
 )
 from app import notify
+from app import images
+from app.ratelimit import limit as rate_limit
 from app.routers.reviews import ratings_for
 from app import mail, payments
 from app.schemas_accounts import (
@@ -384,8 +386,15 @@ def public_shop(slug: str, db: Session = Depends(get_db)) -> PublicShopOut:
 
 @router.post("/public/shops/{slug}/orders", response_model=OrderOut)
 def place_order(
-    slug: str, payload: OrderIn, request: Request, db: Session = Depends(get_db)
+    slug: str,
+    payload: OrderIn,
+    request: Request,
+    buyer: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
 ) -> OrderOut:
+    # A buyer may order without an account. The budget is what stops one address
+    # filling a shop's order list with junk.
+    rate_limit(request, "order", 20, 3600)
     shop = _shop(db, slug)
     products = {
         p.id: p
@@ -415,6 +424,9 @@ def place_order(
         buyer_name=payload.name.strip(),
         buyer_phone=payload.phone.strip(),
         buyer_email=(payload.email or "").strip()[:255],
+        # Set when the person ordering is signed in: their own order list reads
+        # this, never an address typed into a form.
+        buyer_user_id=buyer.id if buyer is not None else None,
         note=payload.note.strip(),
         shipping_area_ar=zone.name_ar if zone else "",
         shipping_area_en=zone.name_en if zone else "",
@@ -564,11 +576,11 @@ async def upload_proof(slug: str, token: str, file: UploadFile = File(...), db: 
     content = await file.read()
     if len(content) > 4 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="That image is larger than 4 MB")
-    content_type = (file.content_type or "").lower()
-    if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+    kind = images.sniff(content)
+    if kind not in {images.JPEG, images.PNG, images.WEBP}:
         raise HTTPException(status_code=415, detail="Upload a JPEG, PNG or WebP image")
     order.payment_proof = content
-    order.payment_proof_type = content_type
+    order.payment_proof_type = kind
     order.payment_status = "awaiting_confirmation"
     db.commit()
     db.refresh(order)

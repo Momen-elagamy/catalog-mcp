@@ -11,10 +11,19 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 60 * 24
+    # Twelve hours. A stolen token used to be good for a whole day; the account's
+    # token_version is what actually ends a session early.
+    access_token_minutes: int = 60 * 12
+    # The API map (/docs, /openapi.json). Off unless a deployment asks for it.
+    api_docs: bool = False
+    # Sign-in, sign-up and the public write endpoints have a budget per address.
+    # The test suite turns it off and proves it works in one dedicated test.
+    rate_limit_enabled: bool = True
     demo_email: str = "demo@catalog.dev"
     demo_password: str = "demo1234"
-    cors_origins: str = "*"
+    # Any origin may call the API only when this is "*"; the default is the
+    # deployment's own address, so a foreign page cannot read its answers.
+    cors_origins: str = "https://catalog-mcp-xi.vercel.app"
     celery_broker_url: str = ""
     celery_result_backend: str = ""
     celery_eager: bool = False
