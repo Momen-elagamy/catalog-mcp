@@ -110,11 +110,11 @@ export default function Discounts({ shop, lang }: Props) {
         </label>
         <label className="field">
           <span className="field-label">{t("discount_from")}</span>
-          <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input className="input" type="date" lang={lang} value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <label className="field">
           <span className="field-label">{t("discount_to")}</span>
-          <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input className="input" type="date" lang={lang} value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
         <label className="field">
           <span className="field-label">{t("discount_label")}</span>

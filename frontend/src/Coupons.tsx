@@ -180,7 +180,7 @@ export default function Coupons({ shop, lang }: Props) {
           </label>
           <label className="field">
             <span className="field-label">{t("coupon_expires")}</span>
-            <input className="input" type="date" value={expires} onChange={(event) => setExpires(event.target.value)} />
+            <input className="input" type="date" lang={lang} value={expires} onChange={(event) => setExpires(event.target.value)} />
           </label>
           <div className="field field-wide">
             <button className="btn btn-primary" type="submit" disabled={busy}>
