@@ -357,6 +357,17 @@ textarea.input {
 }
 
 /* ------------------------------------------------------------
+   The topbar chip drops its label on a phone; the account card
+   keeps the person's name, so the card still says whose it is
+   ------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .account-card .account-name {
+    display: block;
+  }
+}
+
+/* ------------------------------------------------------------
    Inline notices: errors and confirmations sit in the flow,
    never floating over the thing that caused them
    ------------------------------------------------------------ */
