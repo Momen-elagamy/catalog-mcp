@@ -1474,3 +1474,44 @@ textarea.input {
   color: #f2efe9;
   border-color: #3a3632;
 }
+
+/* Phones: the strip fits by letting the title give way, never by shrinking a
+   target below 44px. */
+@media (max-width: 620px) {
+  .ink-strip {
+    gap: 6px;
+  }
+
+  .ink-strip .brand-lockup-wrap {
+    max-width: 92px;
+    overflow: hidden;
+  }
+
+  .ink-strip .brand-lockup-wrap img {
+    height: 16px;
+    max-width: 100%;
+    width: auto;
+  }
+
+  /* The page name lives in the heading below; the strip keeps the brand and
+     the controls, so nothing has to shrink below its target. */
+  .ink-strip .strip-title {
+    display: none;
+  }
+
+  .ink-strip > svg,
+  .ink-strip .brand-lockup-wrap,
+  .ink-strip .icon-button,
+  .ink-strip .lang-switch,
+  .ink-strip .strip-right {
+    flex: none;
+  }
+}
+
+/* The buyer home strip at phone width: the greeting carries the name, so the
+   lockup steps aside and nothing overlaps. */
+@media (max-width: 620px) {
+  .buyer-page .ink-strip .brand-lockup-wrap {
+    display: none;
+  }
+}
