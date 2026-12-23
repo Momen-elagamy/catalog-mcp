@@ -1515,3 +1515,30 @@ textarea.input {
     display: none;
   }
 }
+
+/* With the brand and title gone on a phone, the buyer strip's controls sit at
+   the start of the row rather than floating at the far end. */
+@media (max-width: 620px) {
+  .buyer-page .ink-strip .strip-right {
+    margin-inline-start: 0;
+  }
+}
+
+/* Share panel: the QR and its column do not fit side by side on a phone,
+   so the panel stacks and the QR keeps its 148px size. */
+@media (max-width: 620px) {
+  .share-grid {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .share-grid .share-qr {
+    width: 148px;
+    height: 148px;
+    align-self: center;
+  }
+  .share-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
