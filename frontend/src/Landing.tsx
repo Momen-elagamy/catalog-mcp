@@ -96,7 +96,7 @@ export default function Landing({ lang, onLang, themeButton, onStart, onSignIn, 
             <div className="phone-frame">
               <span className="phone-island" aria-hidden="true" />
               <div className="phone-screen">
-                <img src="/shots/shop.png" alt={t("shot_shop")} />
+                <img src={lang === "en" ? "/shots/shop-en.png" : "/shots/shop-ar.png"} alt={t("shot_shop")} />
               </div>
             </div>
           </div>
