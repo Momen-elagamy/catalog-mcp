@@ -49,7 +49,7 @@ def test_running_window_cuts_the_public_price_and_the_order(client, auth):
 
     order = client.post(
         "/api/public/shops/dokkan/orders",
-        json={"name": "Buyer", "phone": "01000000000", "governorate": "الدقهلية", "city": "المنصورة", "area": "حي المثال", "street": "شارع المثال", "building": "12", "items": [{"product_id": entry["id"], "quantity": 2}]},
+        json={"name": "Buyer", "phone": "01000000000", "governorate": "الدقهلية", "city": "المنصورة", "area": "حي المثال", "street": "شارع المثال", "building": "1", "items": [{"product_id": entry["id"], "quantity": 2}]},
     )
     assert order.status_code == 200, order.text
     assert round(order.json()["total"], 2) == round(base * 0.75 * 2, 2)
@@ -74,7 +74,7 @@ def test_ended_window_gives_the_price_back(client, auth):
 
     order = client.post(
         "/api/public/shops/dokkan/orders",
-        json={"name": "Buyer", "phone": "01000000000", "governorate": "الدقهلية", "city": "المنصورة", "area": "حي المثال", "street": "شارع المثال", "building": "12", "items": [{"product_id": entry["id"], "quantity": 1}]},
+        json={"name": "Buyer", "phone": "01000000000", "governorate": "الدقهلية", "city": "المنصورة", "area": "حي المثال", "street": "شارع المثال", "building": "1", "items": [{"product_id": entry["id"], "quantity": 1}]},
     )
     assert order.status_code == 200, order.text
     assert order.json()["total"] == base

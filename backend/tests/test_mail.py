@@ -27,7 +27,7 @@ def _order(client, email="buyer@example.com", lang="ar"):
         "city": "المنصورة",
         "area": "حي المثال",
         "street": "شارع المثال",
-        "building": "12",
+        "building": "1",
         "items": [{"product_id": product["id"], "quantity": 1}],
     }
     response = client.post("/api/public/shops/dokkan/orders", json=payload)

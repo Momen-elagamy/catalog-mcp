@@ -107,7 +107,7 @@ def _order(client) -> dict:
             "city": "المنصورة",
             "area": "حي المثال",
             "street": "شارع المثال",
-            "building": "12",
+            "building": "1",
             "items": [{"product_id": 1, "quantity": 1}]},
     )
     assert placed.status_code == 200, placed.text
@@ -269,7 +269,7 @@ def test_the_demo_card_marks_the_order_paid_and_says_it_is_a_demo(client, auth):
             "city": "المنصورة",
             "area": "حي المثال",
             "street": "شارع المثال",
-            "building": "12",
+            "building": "1",
             "items": [{"product_id": product["id"], "quantity": 1}],
         },
     )

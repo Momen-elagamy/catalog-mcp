@@ -140,7 +140,7 @@ def _order(client, zone_id=None) -> dict:
         "city": "المنصورة",
         "area": "حي المثال",
         "street": "شارع المثال",
-        "building": "12",
+        "building": "1",
         "items": [{"product_id": product_id, "quantity": 1}]}
     if zone_id is not None:
         body["shipping_zone_id"] = zone_id

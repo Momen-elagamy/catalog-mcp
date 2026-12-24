@@ -2,7 +2,7 @@
 
 A shop catalogue that AI assistants can actually read.
 
-Small shops in Egypt sell through Facebook posts and WhatsApp, where products, prices and stock exist only as screenshots and messages. When a customer asks an assistant "who has sunscreen SPF 50 in Mansoura?", that shop cannot appear in the answer, because there is nothing machine-readable to read.
+Small shops in Egypt sell through Facebook posts and WhatsApp, where products, prices and stock exist only as screenshots and messages. When a customer asks an assistant "who has sunscreen SPF 50 in Cairo?", that shop cannot appear in the answer, because there is nothing machine-readable to read.
 
 Catalog MCP takes the catalogue a shop already keeps, publishes it as a live JSON page, exposes the same catalogue as an MCP server, and gives the owner a dashboard of what buyers actually asked.
 

@@ -133,7 +133,7 @@ def test_an_unverified_address_does_not_open_someone_elses_orders(client):
         "city": "المنصورة",
         "area": "حي المثال",
         "street": "شارع المثال",
-        "building": "12",
+        "building": "1",
         "items": [{"product_id": pick, "quantity": 1}],
     }
     guest = client.post("/api/public/shops/dokkan/orders", json=body)

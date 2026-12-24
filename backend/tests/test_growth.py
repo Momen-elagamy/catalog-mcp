@@ -38,7 +38,7 @@ def _order(client, product, quantity=1, coupon=""):
             "city": "المنصورة",
             "area": "حي المثال",
             "street": "شارع المثال",
-            "building": "12",
+            "building": "1",
             "items": [{"product_id": product["id"], "quantity": quantity}],
         },
     )

@@ -25,7 +25,7 @@ FULL = {
     "city": "المنصورة",
     "area": "حي المثال",
     "street": "شارع المثال",
-    "building": "12",
+    "building": "1",
     "floor": "3",
     "apartment": "7",
     "landmark": "بجوار صيدلية النور",
@@ -62,7 +62,7 @@ def test_the_address_is_kept_and_shown_on_every_side(client):
     assert body["addr_city"] == "المنصورة"
     assert body["addr_area"] == "حي المثال"
     assert body["addr_street"] == "شارع المثال"
-    assert body["addr_building"] == "12"
+    assert body["addr_building"] == "1"
     assert body["addr_floor"] == "3"
     assert body["addr_apartment"] == "7"
     assert body["addr_landmark"] == "بجوار صيدلية النور"
@@ -77,4 +77,4 @@ def test_floor_and_landmark_can_be_left_out(client):
     body = client.get(f"/api/public/shops/dokkan/orders/{token}").json()
     assert body["addr_floor"] == ""
     assert body["addr_landmark"] == ""
-    assert body["addr_building"] == "12"
+    assert body["addr_building"] == "1"
