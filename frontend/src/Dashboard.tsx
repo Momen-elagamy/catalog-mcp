@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { api, getToken, type Dashboard as DashboardData, type GroupedQuestion, type Order, type Product, type Shop, type Zone } from "./api";
-import { counted, currencyLabel, translator, type Lang, errorText } from "./i18n";
+import { currencyLabel, timeAgoLabel, translator, type Lang, errorText } from "./i18n";
 import { addressLine, initials, pick } from "./text";
 import { ListIcon, PlusIcon, ShopIcon, TagIcon } from "./icons";
 import { useReveal } from "./reveal";
@@ -71,9 +71,9 @@ function timeLabel(iso: string, lang: Lang) {
   const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
   const t = translator(lang);
   if (seconds < 45) return t("just_now");
-  if (seconds < 3600) return counted(t("minutes_ago"), Math.round(seconds / 60));
-  if (seconds < 86400) return counted(t("hours_ago"), Math.round(seconds / 3600));
-  return counted(t("days_ago"), Math.round(seconds / 86400));
+  if (seconds < 3600) return timeAgoLabel(Math.round(seconds / 60), "minute", lang);
+  if (seconds < 86400) return timeAgoLabel(Math.round(seconds / 3600), "hour", lang);
+  return timeAgoLabel(Math.round(seconds / 86400), "day", lang);
 }
 
 export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Props) {
@@ -317,6 +317,8 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   // Which grouped row is open, so the owner can read the wordings behind a count.
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  // Which row of the week's demand list is open, for the same reason.
+  const [openDemand, setOpenDemand] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refreshTimer = useRef<number | undefined>(undefined);
   const seen = useRef<Set<string>>(new Set());
@@ -442,6 +444,9 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
   const noMatchShare = questions > 0 ? ((totals?.no_match ?? 0) / questions) * 100 : 0;
   const outShare = questions > 0 ? ((totals?.out_of_stock ?? 0) / questions) * 100 : 0;
   const topMax = data?.top_questions.reduce((max, item) => Math.max(max, item.count), 0) ?? 0;
+  const demand = data?.demand;
+  const demandRows = demand?.rows ?? [];
+  const demandMax = demandRows.reduce((max, row) => Math.max(max, row.count), 0);
   const shown = useCountUp(answered);
   const shownQuestions = useCountUp(questions);
   const shownRate = useCountUp(Math.round(answeredShare));
@@ -656,6 +661,76 @@ export default function Dashboard({ shop, lang, onShopUpdated, onOpenTab }: Prop
           </ul>
         </section>
       )}
+
+      {/* The week's demand as one ranked list: what buyers asked for and the shop
+          could not give them, most asked first, with their own wording underneath.
+          This is the list an owner stocks from, or reads before changing the
+          delivery policy. */}
+      <section className="panel demand-week" data-reveal>
+        <div className="panel-head">
+          <div className="panel-title">{t("demand_week_title")}</div>
+          <span className="panel-label">
+            {`${(demand?.asks ?? 0).toLocaleString("en-US")} ${t("demand_week_asks")} · ${demand?.window_days ?? data?.window_days ?? 7} ${t("days")}`}
+          </span>
+        </div>
+        <p className="demand-lede">{t("demand_week_lede")}</p>
+        <ol className="demand-list">
+          {demandRows.length === 0 && <li className="empty">{t("demand_week_empty")}</li>}
+          {demandRows.map((row) => {
+            const open = openDemand === row.key;
+            const label = row.product_id ? pick(lang, row.name_ar || row.label, row.name_en) : row.label;
+            return (
+              <li key={row.key} className={"demand-row" + (open ? " is-open" : "")}>
+                <button
+                  className="demand-head"
+                  onClick={() => setOpenDemand(open ? null : row.key)}
+                  aria-expanded={open}
+                  aria-label={`${row.rank} ${label}`}
+                >
+                  <span className="demand-rank">{row.rank}</span>
+                  <span className="list-text" dir="auto" title={label}>
+                    {label}
+                  </span>
+                  <span className="demand-bar" aria-hidden="true">
+                    <span
+                      style={{
+                        width: `${demandMax > 0 ? Math.max(12, (row.count / demandMax) * 100) : 0}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="count-badge">{row.count}</span>
+                  <span className={row.kind === "out_of_stock" ? "chip chip-out" : "chip chip-accent"}>
+                    {row.kind === "out_of_stock" ? t("demand_restock") : t("demand_add_item")}
+                  </span>
+                  <svg className="group-caret" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+                    <path
+                      d="M6 9l6 6 6-6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+                {open && (
+                  <ul className="demand-wordings">
+                    <li className="demand-wordings-head">{t("demand_wordings")}</li>
+                    {row.wordings.map((wording) => (
+                      <li key={wording.query}>
+                        <span className="list-text" dir="auto" title={wording.query}>
+                          {wording.query}
+                        </span>
+                        <span className="group-meta">{timeLabel(wording.created_at, lang)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
       <section className="panel activity" data-reveal>
         <div className="panel-head">

@@ -222,6 +222,25 @@ export const dict: Dict = {
   latest_questions: { ar: "أحدث الأسئلة", en: "Latest questions" },
   not_in_catalogue: { ar: "غير موجود في الكتالوج", en: "Not in catalogue" },
   ran_out_panel: { ar: "نفد من المخزون", en: "Ran out" },
+  // The week's demand, as one ranked list: what buyers asked for and the shop
+  // could not give them.
+  demand_week_title: { ar: "الطلب الأسبوعي", en: "This week's demand" },
+  demand_week_lede: {
+    ar: "ما سأل عنه المشترون ولم يجده المتجر، مرتبًا حسب عدد الأسئلة. من هذه القائمة تعرف ما تضيفه إلى الكتالوج وما تعيد توريده.",
+    en: "What buyers asked for and the shop could not give them, ranked by how many asked. This is the list to stock from.",
+  },
+  demand_week_asks: { ar: "سؤال بلا إجابة", en: "unanswered asks" },
+  demand_week_empty: {
+    ar: "لم يبقَ سؤال بلا إجابة هذا الأسبوع.",
+    en: "Nothing went unanswered this week.",
+  },
+  demand_add_item: { ar: "أضفه إلى الكتالوج", en: "Add to catalogue" },
+  demand_restock: { ar: "أعد توريده", en: "Restock" },
+  demand_wordings: { ar: "كما كتبها المشترون", en: "As buyers wrote it" },
+  demand_rank: { ar: "الترتيب", en: "Rank" },
+  // The assistant offering the nearest thing the shop does have.
+  alt_suggested: { ar: "بديل متوفر", en: "In stock instead" },
+  alt_add: { ar: "أضف البديل", en: "Add the alternative" },
   where_landed: { ar: "أين ذهبت الأسئلة", en: "Where the questions landed" },
   view_all: { ar: "عرض الكل", en: "View all" },
   state_in: { ar: "متوفر", en: "In stock" },
@@ -966,6 +985,24 @@ export function translator(lang: Lang) {
 /** Fill {n} in a counted phrase. */
 export function counted(template: string, n: number): string {
   return template.replace("{n}", String(n));
+}
+
+/** How long ago, in the words a person uses. Arabic counts one, two, a few and
+ *  many differently, so "قبل 4 ساعة" (what a template does) never ships. */
+const AGO_FORMS: Record<"minute" | "hour" | "day", { ar: [string, string, string, string]; en: string }> = {
+  minute: { ar: ["دقيقة", "دقيقتين", "دقائق", "دقيقةً"], en: "m" },
+  hour: { ar: ["ساعة", "ساعتين", "ساعات", "ساعةً"], en: "h" },
+  day: { ar: ["يوم", "يومين", "أيام", "يومًا"], en: "d" },
+};
+
+export function timeAgoLabel(count: number, unit: "minute" | "hour" | "day", lang: Lang): string {
+  const forms = AGO_FORMS[unit];
+  if (lang === "en") return `${count}${forms.en} ago`;
+  const [one, two, few, many] = forms.ar;
+  if (count <= 1) return `قبل ${one}`;
+  if (count === 2) return `قبل ${two}`;
+  if (count <= 10) return `قبل ${count} ${few}`;
+  return `قبل ${count} ${many}`;
 }
 
 /** The API answers in English; these are the ones a person actually sees. */

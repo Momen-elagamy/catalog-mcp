@@ -13,6 +13,10 @@ from app.models import Product, Question, User
 
 router = APIRouter(tags=["dashboard"])
 
+# The two outcomes where the shop had nothing to give the buyer. Those are the
+# demand signals; an answered question needs no list to act on.
+DEMAND_RESULTS = ("no_match", "out_of_stock")
+
 
 @router.get("/shops/{slug}/dashboard")
 def dashboard(
@@ -88,6 +92,44 @@ def dashboard(
         public(item) for item in ordered if all(result == "no_match" for result in item["results"])
     ][:8]
 
+    # The week's demand as one ranked list: what buyers asked for and the shop
+    # could not give them, ordered by how many asked. One row per product however
+    # many ways it was asked, with the wordings kept underneath so the owner reads
+    # what people actually typed. This is the list to stock from.
+    catalog = {
+        product.id: product
+        for product in db.scalars(select(Product).where(Product.shop_id == shop.id)).all()
+    }
+    demand: dict[str, dict] = {}
+    for question in window:  # newest first, so the first wording of a row is the latest
+        if question.result not in DEMAND_RESULTS:
+            continue
+        key = question_ai.group_key(question)
+        row = demand.get(key)
+        if row is None:
+            product = catalog.get(question.product_id) if question.product_id else None
+            row = demand[key] = {
+                "key": key,
+                "label": product.name_ar if product else (question.ai_label or question.query.strip()),
+                "name_ar": product.name_ar if product else "",
+                "name_en": (product.name_en or "") if product else "",
+                "product_id": product.id if product else None,
+                "count": 0,
+                "kind": "not_stocked",
+                "last_asked": question.created_at,
+                "wordings": [],
+            }
+        row["count"] += 1
+        if question.result == "out_of_stock":
+            row["kind"] = "out_of_stock"
+        wording = question.query.strip()
+        if wording and wording not in {item["query"] for item in row["wordings"]}:
+            row["wordings"].append({"query": wording, "created_at": question.created_at})
+    ranked_demand = sorted(demand.values(), key=lambda row: (-row["count"], row["label"]))
+    for position, row in enumerate(ranked_demand, start=1):
+        row["rank"] = position
+        row["wordings"] = row["wordings"][:4]
+
     out_of_stock = list(
         db.scalars(
             select(Product)
@@ -110,6 +152,13 @@ def dashboard(
         "totals": totals,
         "top_questions": top_questions,
         "not_in_catalog": not_in_catalog,
+        "demand": {
+            "window_days": days,
+            "asks": sum(1 for question in window if question.result in DEMAND_RESULTS),
+            "out_of_stock": sum(1 for row in ranked_demand if row["kind"] == "out_of_stock"),
+            "not_stocked": sum(1 for row in ranked_demand if row["kind"] == "not_stocked"),
+            "rows": ranked_demand[:8],
+        },
         "ran_out": [
             {
                 "id": p.id,

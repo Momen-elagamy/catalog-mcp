@@ -5,7 +5,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.answers import answer as build_answer, is_policy_question, policy_answer
+from app.answers import (
+    answer as build_answer,
+    is_policy_question,
+    pick_alternative,
+    policy_answer,
+)
 from app.cache import read_catalog, write_catalog
 from app.db import get_db
 from app.events import hub
@@ -124,8 +129,11 @@ async def ask(slug: str, payload: AskIn, request: Request, db: Session = Depends
 
         window = active_discount(db, shop.id)
         text, result = build_answer(
-            shop, matches, payload.question, lang, window.percent if window else 0
+            shop, matches, payload.question, lang, window.percent if window else 0, catalog=products
         )
+    # The suggestion the buyer was given, so the page can show the product itself
+    # and not only a sentence about it.
+    suggestion = pick_alternative(products, matches) if result == "out_of_stock" else None
     question = Question(
         shop_id=shop.id,
         query=payload.question[:400],
@@ -154,6 +162,21 @@ async def ask(slug: str, payload: AskIn, request: Request, db: Session = Depends
     return AskOut(
         answer=text,
         result=result,
+        alternative=(
+            {
+                "id": suggestion.id,
+                "name_ar": suggestion.name_ar,
+                "name_en": suggestion.name_en,
+                "price": float(suggestion.price),
+                "currency": shop.currency,
+                "category_ar": suggestion.category_ar,
+                "category_en": suggestion.category_en,
+                "has_image": suggestion.has_image,
+                "stock": suggestion.stock,
+            }
+            if suggestion is not None
+            else None
+        ),
         matched=[
             {
                 "name": p.name_ar,

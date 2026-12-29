@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Order, type Shop } from "./api";
 import { currencyLabel, errorText, translator, type Lang } from "./i18n";
-import { addressLines } from "./text";
+import { addressLines, pick } from "./text";
 
 type Props = { shop: Shop; lang: Lang };
 
@@ -257,7 +257,11 @@ export default function Orders({ shop, lang }: Props) {
 
                 {open === order.id && (
                   <div className="ob-panel">
-                    <p className="ob-what">{order.items.map((item) => `${item.quantity} × ${item.name}`).join("، ")}</p>
+                    <p className="ob-what">
+                      {order.items
+                        .map((item) => `${item.quantity} × ${pick(lang, item.name_ar || item.name, item.name_en)}`)
+                        .join("، ")}
+                    </p>
                     <p className="ob-phone mono">{order.buyer_phone}</p>
                     {addressLines(lang, order).length > 0 && (
                       <div className="addr-show">

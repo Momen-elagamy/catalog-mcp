@@ -169,3 +169,6 @@ class AskOut(BaseModel):
     answer: str
     matched: list[dict]
     result: str
+    # The in-stock product the shop offers instead when the one asked about has
+    # run out. None when there is nothing else to offer, and never invented.
+    alternative: dict | None = None

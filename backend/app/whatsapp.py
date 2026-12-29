@@ -275,7 +275,7 @@ def handle_message(db: Session, shop: Shop, sender: str, text: str, base_url: st
     from app.discounts import active_discount
 
     window = active_discount(db, shop.id)
-    reply, result = answer(shop, matches, text, lang, window.percent if window else 0)
+    reply, result = answer(shop, matches, text, lang, window.percent if window else 0, catalog=products)
     # This channel used to answer and forget, so a whole counter was invisible
     # on the dashboard. Every question is kept now.
     _record_question(db, shop, text, result, matches[0].id if matches else None)

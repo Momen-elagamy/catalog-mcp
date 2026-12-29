@@ -11,6 +11,7 @@ from mcp.server.mcpserver import MCPServer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.answers import pick_alternative
 from app.db import SessionLocal
 from app.events import hub
 from app.matching import best as best_match
@@ -111,8 +112,11 @@ async def _announce(shop: Shop, question: Question, product_name: str | None) ->
 async def search_products(shop_slug: str, query: str, limit: int = 5) -> dict:
     """Search the shop catalogue with the customer's own words.
 
-    Returns matching products with price, currency and live stock. An empty list
-    means the shop does not list anything matching, so do not offer a substitute.
+    Returns matching products with price, currency and live stock. When everything
+    matching has run out, ``alternative`` holds the nearest product the shop does
+    have, and the caller should offer that instead of a bare "not available". An
+    empty list means the shop does not list anything matching, so do not offer a
+    substitute.
     """
     db, shop, products = _open(shop_slug)
     try:
@@ -120,19 +124,23 @@ async def search_products(shop_slug: str, query: str, limit: int = 5) -> dict:
             return {"error": "unknown_shop", "shop_slug": shop_slug, "products": []}
         limit = max(1, min(int(limit or 5), 20))
         matches = search_list(products, query, limit=limit)
+        ran_out = bool(matches) and all(p.stock <= 0 for p in matches)
         if matches:
             first = matches[0]
-            result = "out_of_stock" if all(p.stock <= 0 for p in matches) else "answered"
+            result = "out_of_stock" if ran_out else "answered"
             question = _record(db, shop, query, result, first.id)
             await _announce(shop, question, first.name)
         else:
             question = _record(db, shop, query, "no_match", None)
             await _announce(shop, question, None)
+        percent = _window_percent(db, shop)
+        alternative = pick_alternative(products, matches) if ran_out else None
         return {
             "shop": shop.name,
             "query": query,
             "count": len(matches),
-            "products": [_product_dict(shop, p, _window_percent(db, shop)) for p in matches],
+            "products": [_product_dict(shop, p, percent) for p in matches],
+            "alternative": _product_dict(shop, alternative, percent) if alternative else None,
         }
     finally:
         db.close()
@@ -157,10 +165,14 @@ async def get_stock(shop_slug: str, product_name: str) -> dict:
         result = "out_of_stock" if product.stock <= 0 else "answered"
         question = _record(db, shop, product_name, result, product.id)
         await _announce(shop, question, product.name)
+        suggestion = pick_alternative(products, [product]) if result == "out_of_stock" else None
         return {
             "found": True,
             "shop": shop.name,
             "product": _product_dict(shop, product, _window_percent(db, shop)),
+            "alternative": (
+                _product_dict(shop, suggestion, _window_percent(db, shop)) if suggestion else None
+            ),
         }
     finally:
         db.close()

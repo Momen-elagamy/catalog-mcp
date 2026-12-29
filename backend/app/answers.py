@@ -2,6 +2,7 @@
 
 import re
 
+from app.matching import score as match_score, tokens as match_tokens
 from app.models import Product, Shop
 from app.money import label as money_label
 
@@ -35,12 +36,78 @@ def price_line(shop: Shop, product: Product, lang: str = "en", percent: int = 0)
     return f"{float(price):g} {money_label(shop.currency, lang)}"
 
 
-def answer(
-    shop: Shop, products: list[Product], question: str, lang: str = "en", percent: int = 0
-) -> tuple[str, str]:
-    """Return (answer, result) where result is answered | out_of_stock | no_match."""
+def _same_category(one: Product, other: Product) -> bool:
+    """Two products on the same shelf of the shop."""
+    english = (one.category_en or "").strip().lower()
+    if english and (other.category_en or "").strip().lower() == english:
+        return True
+    arabic = (one.category_ar or "").strip()
+    return bool(arabic) and (other.category_ar or "").strip() == arabic
+
+
+def pick_alternative(catalog: list[Product], products: list[Product]) -> Product | None:
+    """The nearest thing the shop does have, when what was asked for has run out.
+
+    The catalogue is the only source: nothing is invented, and a shop with
+    nothing left in stock gets no suggestion at all. The order is the same
+    category first, then the product sharing the most words with the one that
+    ran out, then the closest price, so the suggestion is a real substitute and
+    not the cheapest thing on the shelf.
+    """
+    if not products:
+        return None
+    wanted = products[0]
+    asked = {id(product) for product in products}
+    taken = {product.id for product in products if product.id is not None}
+    pool = [
+        product
+        for product in catalog
+        if id(product) not in asked
+        and (product.id is None or product.id not in taken)
+        and product.stock > 0
+        and getattr(product, "active", True)
+    ]
+    if not pool:
+        return None
+    about = match_tokens(
+        f"{wanted.name_ar} {wanted.name_en} {wanted.category_ar} {wanted.category_en}"
+    )
+
+    def rank(product: Product) -> tuple:
+        return (
+            0 if _same_category(product, wanted) else 1,
+            -match_score(product, about),
+            abs(float(product.price) - float(wanted.price)),
+            product.name_ar,
+        )
+
+    return sorted(pool, key=rank)[0]
+
+
+def alternative_line(shop: Shop, product: Product, lang: str = "en", percent: int = 0) -> str:
+    """One sentence offering the substitute, in the buyer's language."""
+    price = price_line(shop, product, lang, percent)
     if lang == "ar":
-        return _answer_ar(shop, products, question, percent)
+        return f"أقرب بديل متوفر: {product.name_ar} بسعر {price}."
+    return f"The closest thing in stock: {product.name_for('en')} for {price}."
+
+
+def answer(
+    shop: Shop,
+    products: list[Product],
+    question: str,
+    lang: str = "en",
+    percent: int = 0,
+    catalog: list[Product] | None = None,
+) -> tuple[str, str]:
+    """Return (answer, result) where result is answered | out_of_stock | no_match.
+
+    ``catalog`` is everything the shop sells. When it is given, a product that
+    has run out is answered with the nearest alternative the shop does have, so
+    the buyer is not left at "not available".
+    """
+    if lang == "ar":
+        return _answer_ar(shop, products, question, percent, catalog)
 
     # Content is bilingual, so an English question is answered with the English side of it.
     sname = shop.name_for("en")
@@ -53,11 +120,14 @@ def answer(
     in_stock = [p for p in products if p.stock > 0]
     if not in_stock:
         product = products[0]
-        return (
+        text = (
             f"{sname} has {product.name_for('en')} for {price_line(shop, product, 'en', percent)}, "
-            f"but it is out of stock right now.",
-            "out_of_stock",
+            f"but it is out of stock right now."
         )
+        alternative = pick_alternative(catalog or [], products)
+        if alternative is not None:
+            text += " " + alternative_line(shop, alternative, "en", percent)
+        return text, "out_of_stock"
 
     product = in_stock[0]
     text = (
@@ -69,7 +139,13 @@ def answer(
     return text, "answered"
 
 
-def _answer_ar(shop: Shop, products: list[Product], question: str, percent: int = 0) -> tuple[str, str]:
+def _answer_ar(
+    shop: Shop,
+    products: list[Product],
+    question: str,
+    percent: int = 0,
+    catalog: list[Product] | None = None,
+) -> tuple[str, str]:
     """The same three outcomes, said the way a buyer here would hear them."""
     if not products:
         base = f"لا يوجد في {shop.name} منتج بهذا الاسم حاليًا."
@@ -80,11 +156,14 @@ def _answer_ar(shop: Shop, products: list[Product], question: str, percent: int 
     in_stock = [p for p in products if p.stock > 0]
     if not in_stock:
         product = products[0]
-        return (
+        text = (
             f"يوفّر {shop.name} {product.name} بسعر {price_line(shop, product, 'ar', percent)}، "
-            "لكنه غير متوفر في المخزون حاليًا.",
-            "out_of_stock",
+            "لكنه غير متوفر في المخزون حاليًا."
         )
+        alternative = pick_alternative(catalog or [], products)
+        if alternative is not None:
+            text += " " + alternative_line(shop, alternative, "ar", percent)
+        return text, "out_of_stock"
 
     product = in_stock[0]
     text = (

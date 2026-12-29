@@ -90,12 +90,36 @@ export type GroupedQuestion = {
   questions?: { id: number; query: string; result: string; source: string; created_at: string }[];
 };
 
+/** One product the week's buyers asked for and the shop could not give them. */
+export type DemandRow = {
+  rank: number;
+  key: string;
+  label: string;
+  name_ar: string;
+  name_en: string;
+  product_id: number | null;
+  count: number;
+  kind: "out_of_stock" | "not_stocked";
+  last_asked: string;
+  // Every wording behind the count, newest first.
+  wordings: { query: string; created_at: string }[];
+};
+
+export type Demand = {
+  window_days: number;
+  asks: number;
+  out_of_stock: number;
+  not_stocked: number;
+  rows: DemandRow[];
+};
+
 export type Dashboard = {
   shop: { slug: string; name: string; name_ar?: string; name_en?: string; currency: string };
   window_days: number;
   totals: { questions: number; answered: number; no_match: number; out_of_stock: number };
   top_questions: GroupedQuestion[];
   not_in_catalog: GroupedQuestion[];
+  demand: Demand;
   ran_out: { id: number; name: string; name_ar?: string; name_en?: string; price: number; asked: boolean }[];
   recent: { id: number; query: string; result: string; source: string; created_at: string }[];
   live_viewers: number;
@@ -266,7 +290,15 @@ export type OrderStatus = {
   coupon_code?: string;
   coupon_discount?: number;
   created_at: string;
-  items: { name: string; price: number; quantity: number; product_id?: number | null }[];
+  items: {
+    name: string;
+    // The bilingual pair, when the API sends it; the page falls back to name.
+    name_ar?: string;
+    name_en?: string;
+    price: number;
+    quantity: number;
+    product_id?: number | null;
+  }[];
 };
 
 export type Zone = { id: number; name_ar: string; name_en: string; fee: number; days_min: number; days_max: number };
@@ -305,7 +337,15 @@ export type Order = {
   addr_floor?: string;
   addr_apartment?: string;
   addr_landmark?: string;
-  items: { name: string; price: number; quantity: number; product_id?: number | null }[];
+  items: {
+    name: string;
+    // The bilingual pair, when the API sends it; the page falls back to name.
+    name_ar?: string;
+    name_en?: string;
+    price: number;
+    quantity: number;
+    product_id?: number | null;
+  }[];
 };
 
 export type AdminOverview = {
@@ -704,7 +744,24 @@ export const api = {
       { method: "POST", body: JSON.stringify({ text }) },
     ),
   ask: (slug: string, question: string, lang = "en") =>
-    request<{ answer: string; result: string; matched: any[] }>(`/shops/${slug}/ask`, {
+    request<{
+      answer: string;
+      result: string;
+      matched: any[];
+      // The in-stock product the shop offers instead when the one asked about has
+      // run out. Chosen from the catalogue by the server, never by the page.
+      alternative: {
+        id: number;
+        name_ar: string;
+        name_en: string;
+        price: number;
+        currency: string;
+        category_ar: string;
+        category_en: string;
+        has_image: boolean;
+        stock: number;
+      } | null;
+    }>(`/shops/${slug}/ask`, {
       method: "POST",
       body: JSON.stringify({ question, lang }),
     }),

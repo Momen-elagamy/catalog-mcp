@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, getToken, type CouponCheck, type Order, type PublicShop as ShopData, type Review } from "./api";
-import { Photo } from "./art";
+import { Photo, productImage } from "./art";
 import { applyLang, categoryLabel, currencyLabel, translator, type Lang, errorText } from "./i18n";
 import LangSwitch from "./LangSwitch";
 import { BagIcon, BrandMark, CheckIcon, MoonIcon, PlusIcon, SunIcon, UserIcon, XIcon } from "./icons";
@@ -16,6 +16,56 @@ type Props = {
 };
 
 type Line = { id: number; name: string; price: number; quantity: number };
+
+/** The in-stock product the assistant offers when the one asked about has run
+ *  out. Chosen from the shop's own catalogue by the server. */
+type Suggestion = {
+  id: number;
+  name_ar: string;
+  name_en: string;
+  price: number;
+  currency: string;
+  category_ar: string;
+  category_en: string;
+  has_image: boolean;
+  stock: number;
+};
+
+/** The alternative, shown as the product it is: photo, name, price, and the one
+ *  button that puts it in the cart. A sentence alone would leave the buyer to
+ *  search for it again. */
+function AlternativeCard({
+  suggestion,
+  slug,
+  lang,
+  onAdd,
+}: {
+  suggestion: Suggestion;
+  slug: string;
+  lang: Lang;
+  onAdd: () => void;
+}) {
+  const t = translator(lang);
+  const name = pick(lang, suggestion.name_ar, suggestion.name_en);
+  return (
+    <div className="ask-alt">
+      <span className="ask-alt-tag">{t("alt_suggested")}</span>
+      <Photo src={productImage(slug, suggestion)} className="ask-alt-photo" label={name} />
+      <span className="ask-alt-text">
+        <span className="ask-alt-name" dir="auto">
+          {name}
+        </span>
+        <span className="ask-alt-meta">
+          {pick(lang, suggestion.category_ar, suggestion.category_en)} · {suggestion.price}{" "}
+          {currencyLabel(suggestion.currency, lang)}
+        </span>
+      </span>
+      <button className="btn btn-secondary ask-alt-add" onClick={onAdd}>
+        {t("add")}
+      </button>
+    </div>
+  );
+}
 /** One step down on a cart line: at one unit the line leaves the cart. */
 function item_quantity_step(lines: Line[], id: number): Line[] {
   return lines
@@ -92,6 +142,7 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
   useEffect(() => () => { if (addTimer.current) window.clearTimeout(addTimer.current); }, []);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [asking, setAsking] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [buyer, setBuyer] = useState({
@@ -247,8 +298,10 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
     try {
       const result = await api.ask(slug, question, lang);
       setAnswer(result.answer);
+      setSuggestion(result.alternative ?? null);
     } catch (err) {
       setAnswer(errorText(err, lang));
+      setSuggestion(null);
     } finally {
       setAsking(false);
     }
@@ -774,6 +827,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 </button>
               </div>
               {answer && <p className="ask-answer">{answer}</p>}
+              {suggestion && (
+                <AlternativeCard
+                  suggestion={suggestion}
+                  slug={slug}
+                  lang={lang}
+                  onAdd={() => add(suggestion.id, pick(lang, suggestion.name_ar, suggestion.name_en), suggestion.price)}
+                />
+              )}
             </section>
             )}
 
@@ -1279,6 +1340,14 @@ export default function PublicShop({ slug, lang, onLang, theme, onToggleTheme }:
                 <XIcon size={15} />
               </button>
               {answer && <p className="ask-answer b-ask-answer">{answer}</p>}
+              {suggestion && (
+                <AlternativeCard
+                  suggestion={suggestion}
+                  slug={slug}
+                  lang={lang}
+                  onAdd={() => add(suggestion.id, pick(lang, suggestion.name_ar, suggestion.name_en), suggestion.price)}
+                />
+              )}
             </div>
           ) : (
             <button className="b-assist" onClick={() => setAskOpen(true)}>
